@@ -227,6 +227,12 @@ app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
 app.use('/l', require('./src/routes/shortlink.public'));
 app.use('/w', require('./src/routes/embed.public'));   // v1.19 web pages: GET /w/<name> shows another site under our domain
 
+// v1.20 SEO: robots.txt, sitemap.xml and the public /jamb /waec /neco /pricing /faq pages. Registered here — after /api and
+// before the clean routes, express.static and the catch-all below — so the catch-all can never shadow them.
+// privateNoindex adds `X-Robots-Tag: noindex` to the signed-in / account routes (dashboard, profile, login, ...).
+app.use(require('./src/services/seo.service').privateNoindex);
+app.use(require('./src/routes/seo.public')({ Course }));
+
 // ══════════════════════════════════════════════════════════════
 //  CLEAN ROUTES (v1.2)
 // ══════════════════════════════════════════════════════════════
