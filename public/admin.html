@@ -1384,10 +1384,20 @@ tbody td{padding:14px 16px;}
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px;">
             <div class="th-title">AI providers</div><span style="flex:1"></span>
             <button class="ab ab-edit" onclick="aiProvLoad()">Refresh</button>
-            <button class="ab ab-ok" id="ai-prov-test" onclick="aiProvTest()">Test both</button>
+            <button class="ab ab-ok" id="ai-prov-test" onclick="aiProvTest()">Test all</button>
           </div>
-          <div style="font-size:12px;color:var(--t3);margin-bottom:12px;">Groq answers students first; when it is rate-limited, slow or down, Gemini takes over automatically. Bulk jobs (notes, bulk question generation) go to Gemini first so Groq's limit stays free for students. Keys and models are set in your server environment.</div>
+          <div style="font-size:12px;color:var(--t3);margin-bottom:12px;">By default Groq answers students first and Gemini takes over when Groq is rate-limited, slow or down; bulk jobs go to Gemini first so Groq's limit stays free for students. Use the choices below to override that per job. Keys are set in your server environment (GROQ_API_KEY, GEMINI_API_KEY, OPENROUTER_API_KEY).</div>
           <div id="ai-prov-body" style="font-size:13px;display:grid;gap:8px;">Loading…</div>
+
+          <!-- v1.20: WHICH AI FOR WHICH JOB -->
+          <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--bd,rgba(128,128,128,.25));">
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <b style="font-size:14px;">Which AI for which job</b><span style="flex:1"></span>
+              <button class="ab ab-ok" id="ai-route-save" onclick="aiRouteSave()">Save choices</button>
+            </div>
+            <div style="font-size:12px;color:var(--t3);margin:4px 0 10px;">Pick a provider for each job, and optionally an exact model id (copy it from the provider's site). "Automatic" keeps the default behaviour. With "Use the others as backup" on, a rate-limited or failing provider hands over to the next one instead of showing an error.</div>
+            <div id="ai-route-body" style="display:grid;gap:10px;font-size:13px;">Loading…</div>
+          </div>
         </div>
 
         <!-- v1.4: SUBSCRIPTION PLANS ────────────────────────── -->
@@ -4534,14 +4544,56 @@ function aiProvRow(name, p, extra){
   const cool = p.coolingForSec > 0 ? `<span class="badge b-warn">Rate-limited, cooling ${p.coolingForSec}s</span>` : '<span class="badge b-ok">Ready</span>';
   return `<div style="padding:10px 12px;border-radius:12px;background:var(--bg);box-shadow:var(--press-sm);"><b>${name}</b> ${cool}<div style="color:var(--t3);font-size:12px;margin-top:4px;">${escHtml(p.model || '')}${p.bulkModel ? ' · bulk: ' + escHtml(p.bulkModel) : ''} · ${p.ok} ok · ${p.failed} failed${p.lastError ? ' · last error: ' + escHtml(p.lastError) : ''}</div>${extra || ''}</div>`;
 }
+const AI_PROV_NAME = { groq:'Groq', gemini:'Gemini', openrouter:'OpenRouter' };
+let aiRouteMeta = null;
+async function aiRouteLoad(){
+  const box = document.getElementById('ai-route-body'); if(!box) return;
+  try{
+    const r = await adminFetch('/api/admin/ai/routing', { headers:{} });
+    if(!r.ok){ box.textContent = 'Could not load AI choices'; return; }
+    const d = await r.json(); aiRouteMeta = d;
+    box.innerHTML = Object.keys(d.tasks).map(t => {
+      const k = d.tasks[t], v = d.routing[t] || {}, prov = v.provider || 'auto';
+      const opts = ['auto', ...d.providers].map(p => `<option value="${p}"${p === prov ? ' selected' : ''}>${p === 'auto' ? 'Automatic' : escHtml(AI_PROV_NAME[p] || p)}</option>`).join('');
+      return `<div class="ai-route-row" data-task="${t}" style="padding:10px 12px;border-radius:12px;background:var(--bg);box-shadow:var(--press-sm);">
+        <div><b>${escHtml(k.label)}</b>${k.reserved ? ' <span class="badge b-warn">used from the next step</span>' : ''}</div>
+        <div style="color:var(--t3);font-size:12px;margin:2px 0 8px;">${escHtml(k.hint)}</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <select class="ai-route-prov" onchange="aiRouteToggle(this)" style="min-width:140px;">${opts}</select>
+          <input class="ai-route-model" type="text" maxlength="120" placeholder="Model id (optional)" value="${escHtml(v.model || '')}" style="flex:1;min-width:180px;"${prov === 'auto' ? ' disabled' : ''}>
+          <label style="display:flex;gap:6px;align-items:center;font-size:12px;"><input class="ai-route-fb" type="checkbox"${v.fallback === false ? '' : ' checked'}${prov === 'auto' ? ' disabled' : ''}> Use the others as backup</label>
+        </div></div>`;
+    }).join('');
+  }catch(e){ box.textContent = 'Could not load AI choices'; }
+}
+function aiRouteToggle(sel){
+  const row = sel.closest('.ai-route-row'), auto = sel.value === 'auto';
+  row.querySelector('.ai-route-model').disabled = auto; row.querySelector('.ai-route-fb').disabled = auto;
+  if(auto) row.querySelector('.ai-route-model').value = '';
+}
+async function aiRouteSave(){
+  const btn = document.getElementById('ai-route-save'); btn.disabled = true; btn.textContent = 'Saving…';
+  try{
+    const body = {};
+    document.querySelectorAll('.ai-route-row').forEach(row => {
+      body[row.dataset.task] = { provider: row.querySelector('.ai-route-prov').value, model: row.querySelector('.ai-route-model').value.trim(), fallback: row.querySelector('.ai-route-fb').checked };
+    });
+    const r = await adminFetch('/api/admin/ai/routing', { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+    const d = await r.json().catch(()=>({}));
+    if(!r.ok) return toast(d.error || 'Could not save');
+    toast('AI choices saved. They apply to the very next request.');
+    aiRouteLoad();
+  }finally{ btn.disabled = false; btn.textContent = 'Save choices'; }
+}
 async function aiProvLoad(){
+  aiRouteLoad();
   const box = document.getElementById('ai-prov-body'); if(!box) return;
   try{
     const r = await adminFetch('/api/admin/ai/status', { headers:{} });
     if(r.status === 403){ document.getElementById('ai-prov-card').style.display = 'none'; return; }
     const d = await r.json();
-    const order = a => a.length ? a.map(x => x === 'groq' ? 'Groq' : 'Gemini').join(' → ') : 'none configured';
-    box.innerHTML = aiProvRow('Groq', d.groq) + aiProvRow('Gemini', d.gemini)
+    const order = a => a.length ? a.map(x => AI_PROV_NAME[x] || x).join(' → ') : 'none configured';
+    box.innerHTML = aiProvRow('Groq', d.groq) + aiProvRow('Gemini', d.gemini) + aiProvRow('OpenRouter', d.openrouter || { configured:false })
       + `<div style="font-size:12px;color:var(--t3);">Students: ${order(d.interactiveOrder)} · Bulk jobs: ${order(d.bulkOrder)} · Mode: ${escHtml(d.mode)}</div>`;
   }catch(e){ box.textContent = 'Could not load AI status'; }
 }
@@ -4551,10 +4603,10 @@ async function aiProvTest(){
     const r = await adminFetch('/api/admin/ai/test', { method:'POST', headers:{} });
     const d = await r.json().catch(()=>({}));
     if(!r.ok) return toast(d.error || 'Test failed');
-    const line = (n, p) => !p.configured ? `${n}: not configured` : p.ok ? `${n}: working (${p.ms} ms)` : `${n}: FAILED (${p.error})`;
-    alert(line('Groq', d.groq) + '\n' + line('Gemini', d.gemini));
+    const line = (n, p) => !p || !p.configured ? `${n}: not configured` : p.ok ? `${n}: working (${p.ms} ms)` : `${n}: FAILED (${p.error})`;
+    alert(line('Groq', d.groq) + '\n' + line('Gemini', d.gemini) + '\n' + line('OpenRouter', d.openrouter));
     aiProvLoad();
-  }finally{ btn.disabled = false; btn.textContent = 'Test both'; }
+  }finally{ btn.disabled = false; btn.textContent = 'Test all'; }
 }
 
 async function loadCreditSettings(){

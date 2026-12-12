@@ -2,6 +2,11 @@ const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
 const DEFAULT_MODEL = 'openai/gpt-oss-120b';
 const aiQueue = require('./aiQueue.service');
 const gemini = require('./gemini.service');          // v1.8.7 second provider
+const openrouter = require('./openrouter.service');  // v1.20 third provider
+const routing = require('./aiRouting.service');      // v1.20 admin's per-job choice
+const RL = require('./aiRouting.logic');
+const { AsyncLocalStorage } = require('async_hooks');
+const taskScope = new AsyncLocalStorage();           // which job (chat / questions / notes) the current call belongs to
 const P = require('./aiProviders.logic');
 const { fixBareLatex } = require('../../public/js/phq-latexfix.js');
 const { strip: stripMdOnly } = require('../../public/js/phq-mdclean.js');   // v1.8.5: no stray * or _ in AI text
@@ -61,23 +66,40 @@ async function callGroqOnce(body, timeoutMs = 30000) {
 // Every Groq call goes through the queue: spaced-out starts, automatic wait-and-retry on rate limits.
 // `opts.priority` = 'low' for bulk jobs (they yield to students), default 'high'.
 function callGroq(body, timeoutMs = 30000, opts = {}) {
-  return aiQueue.run(() => runProviders(body, timeoutMs, opts), opts);
+  // The job is read NOW (not when the queue gets round to it): queued calls run later, from other calls' contexts.
+  const o = { ...opts, task: opts.task || taskScope.getStore() || '' };
+  return aiQueue.run(() => runProviders(body, timeoutMs, o), o);
 }
 
 // v1.8.7 Groq + Gemini. Student-facing calls try Groq first and fall back to Gemini the moment Groq is rate-limited,
 // slow or down; bulk/background jobs (priority 'low') try Gemini first so students keep Groq's allowance.
 // Env: GROQ_API_KEY, GEMINI_API_KEY, GEMINI_MODEL, GEMINI_MODEL_BULK, AI_PROVIDER = auto | groq | gemini.
-const health = { groq: { coolUntil: 0, ok: 0, fail: 0, last: '' }, gemini: { coolUntil: 0, ok: 0, fail: 0, last: '' } };
+const health = { groq: { coolUntil: 0, ok: 0, fail: 0, last: '' }, gemini: { coolUntil: 0, ok: 0, fail: 0, last: '' }, openrouter: { coolUntil: 0, ok: 0, fail: 0, last: '' } };
 const groqConfigured = () => { const k = process.env.GROQ_API_KEY; return !!k && k !== 'REPLACE_WITH_YOUR_GROQ_KEY'; };
 const providerPlan = (priority) => P.planProviders({ groq: groqConfigured(), gemini: gemini.isConfigured(), pref: String(process.env.AI_PROVIDER || 'auto').toLowerCase(), priority, cooling: { groq: health.groq.coolUntil, gemini: health.gemini.coolUntil }, now: Date.now() });
+// v1.20 The admin can send each job (chat / questions / notes) to a chosen provider and model. No choice = the plan above.
+const configuredMap = () => ({ groq: groqConfigured(), gemini: gemini.isConfigured(), openrouter: openrouter.isConfigured() });
+async function routePlan(task, priority) {
+  const r = (await routing.get())[task] || RL.DEFAULT_ROUTE;
+  return RL.planRoute({
+    configured: configuredMap(), route: r, autoOrder: providerPlan(priority),
+    cooling: { groq: health.groq.coolUntil, gemini: health.gemini.coolUntil, openrouter: health.openrouter.coolUntil }, now: Date.now(),
+  });
+}
 async function runProviders(body, timeoutMs, opts) {
-  const order = providerPlan(opts.priority);
-  if (!order.length) { const err = new Error('No AI key is configured on the server (set GROQ_API_KEY or GEMINI_API_KEY)'); err.code = 'GROQ_NOT_CONFIGURED'; throw err; }
+  const plan = await routePlan(opts.task, opts.priority);
+  const order = plan.order;
+  if (!order.length) { const err = new Error('No AI key is configured on the server (set GROQ_API_KEY, GEMINI_API_KEY or OPENROUTER_API_KEY)'); err.code = 'GROQ_NOT_CONFIGURED'; throw err; }
   let firstErr = null;
   for (let i = 0; i < order.length; i++) {
     const p = order[i];
+    // the admin's model applies only to the provider they chose (the first one); backups use their own defaults
+    const pick = plan.usedChoice && i === 0 && plan.model ? plan.model : '';
+    const o = pick ? { ...opts, modelOverride: pick } : opts;
     try {
-      const out = p === 'gemini' ? await gemini.call(body, timeoutMs, opts) : await callGroqOnce(body, timeoutMs);
+      const out = p === 'gemini' ? await gemini.call(body, timeoutMs, o)
+        : p === 'openrouter' ? await openrouter.call(body, timeoutMs, o)
+        : await callGroqOnce(pick ? { ...body, model: pick } : body, timeoutMs);
       health[p].ok++; return out;
     } catch (e) {
       health[p].fail++; health[p].last = e.code || e.message;
@@ -96,6 +118,7 @@ function aiStatus() {
     interactiveOrder: providerPlan('high'), bulkOrder: providerPlan('low'),
     groq: { configured: groqConfigured(), model: process.env.GROQ_MODEL || DEFAULT_MODEL, coolingForSec: Math.max(0, Math.round((health.groq.coolUntil - now) / 1000)), ok: health.groq.ok, failed: health.groq.fail, lastError: health.groq.last },
     gemini: { configured: gemini.isConfigured(), model: g.model, bulkModel: g.bulkModel, coolingForSec: Math.max(0, Math.round((health.gemini.coolUntil - now) / 1000)), ok: health.gemini.ok, failed: health.gemini.fail, lastError: health.gemini.last },
+    openrouter: { configured: openrouter.isConfigured(), model: openrouter.config().model || '(chosen per job)', coolingForSec: Math.max(0, Math.round((health.openrouter.coolUntil - now) / 1000)), ok: health.openrouter.ok, failed: health.openrouter.fail, lastError: health.openrouter.last },
   };
 }
 
@@ -139,8 +162,8 @@ function fixLatexEscapes(v) {
 
 function requireGroqKey() {
   // v1.8.7: either provider is enough (the name is kept so existing error handling keeps working)
-  if (!groqConfigured() && !gemini.isConfigured()) {
-    const err = new Error('No AI key is configured on the server (set GROQ_API_KEY or GEMINI_API_KEY)');
+  if (!groqConfigured() && !gemini.isConfigured() && !openrouter.isConfigured()) {
+    const err = new Error('No AI key is configured on the server (set GROQ_API_KEY, GEMINI_API_KEY or OPENROUTER_API_KEY)');
     err.code = 'GROQ_NOT_CONFIGURED';
     throw err;
   }
@@ -550,11 +573,14 @@ async function testProviders() {
     try { const out = await fn(); return { configured: true, ok: true, ms: Date.now() - t, reply: String(out?.choices?.[0]?.message?.content || '').slice(0, 40) }; }
     catch (e) { return { configured: true, ok: false, ms: Date.now() - t, code: e.code || '', error: String(e.message || e).slice(0, 220) }; }
   };
-  const [groq, gem] = await Promise.all([
+  // OpenRouter has no built-in model: test whatever the admin picked for any job, so "Test" tells the truth.
+  const orModel = openrouter.config().model || Object.values(await routing.get()).find(r => r.provider === 'openrouter' && r.model)?.model || '';
+  const [groq, gem, orr] = await Promise.all([
     one('groq', groqConfigured(), () => callGroqOnce({ ...body, ...extraParams(body.model), max_tokens: tokenBudget(body.model, 20) }, 20000)),
     one('gemini', gemini.isConfigured(), () => gemini.call(body, 20000, {})),
+    one('openrouter', openrouter.isConfigured() && !!orModel, () => openrouter.call({ ...body, max_tokens: 60 }, 20000, { modelOverride: orModel })),
   ]);
-  return { groq, gemini: gem };
+  return { groq, gemini: gem, openrouter: openrouter.isConfigured() && !orModel ? { configured: true, ok: false, ms: 0, error: 'Key found, but no model chosen yet. Pick one under "Which AI for which job".' } : orr };
 }
 
 // v1.8.3 Brainiac. The persona + what-it-knows prompt is built in brainiac.logic.js and passed in as `system`.
@@ -582,4 +608,18 @@ async function extractStudentFacts(studentMessages, known = []) {
   try { const arr = JSON.parse(m[0]); return Array.isArray(arr) ? arr.filter(x => typeof x === 'string') : []; } catch (e) { return []; }
 }
 
-module.exports = { testProviders, aiStatus, suggestTopicsFromTitle, PLAIN_TEXT_RULE, brainiacReply, extractStudentFacts, generateTheoryQuestions, markTheoryAnswers, generateQuiz, explainAnswer, chatReply, generateStudyGuide, generateCourseOutline, generateCourseNote, generateStudentNote, cleanNoteText, fixLatexEscapes, SCI_FORMAT };
+// v1.20 Tag each public AI function with its job, so the admin's per-job choice (aiRouting) knows what a call is for.
+const forTask = (task, fn) => (...args) => taskScope.run(task, () => fn(...args));
+module.exports = {
+  testProviders, aiStatus, PLAIN_TEXT_RULE, cleanNoteText, fixLatexEscapes, SCI_FORMAT,
+  // chat
+  brainiacReply: forTask('chat', brainiacReply), extractStudentFacts: forTask('chat', extractStudentFacts),
+  explainAnswer: forTask('chat', explainAnswer), chatReply: forTask('chat', chatReply),
+  // questions
+  generateQuiz: forTask('questions', generateQuiz), generateTheoryQuestions: forTask('questions', generateTheoryQuestions),
+  markTheoryAnswers: forTask('questions', markTheoryAnswers),
+  // notes and outlines
+  suggestTopicsFromTitle: forTask('notes', suggestTopicsFromTitle), generateStudyGuide: forTask('notes', generateStudyGuide),
+  generateCourseOutline: forTask('notes', generateCourseOutline), generateCourseNote: forTask('notes', generateCourseNote),
+  generateStudentNote: forTask('notes', generateStudentNote),
+};

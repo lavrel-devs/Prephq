@@ -10,7 +10,7 @@ const isConfigured = () => !!cfg().key;
 async function call(body, timeoutMs = 30000, opts = {}) {
   const c = cfg();
   if (!c.key) { const e = new Error('GEMINI_API_KEY is not configured'); e.code = 'GROQ_NOT_CONFIGURED'; throw e; }
-  const model = opts.priority === 'low' ? c.bulkModel : c.model;
+  const model = opts.modelOverride || (opts.priority === 'low' ? c.bulkModel : c.model);   // v1.20: admin's per-job pick wins
   const controller = new AbortController(), timer = setTimeout(() => controller.abort(), timeoutMs);
   let res;
   try {

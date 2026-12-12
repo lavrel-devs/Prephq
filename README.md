@@ -2,6 +2,16 @@
 
 > Note: the changelog sections below are historical (last fully updated at v1.1.5) and don't yet cover v1.2–v1.4 (credit-tier economy, contests, study rooms, chat, GPA/grading tools, transfers, admin analytics). File structure and API route tables below are also out of date relative to `src/routes/`.
 
+## What's new in v1.20.0 — Choose which AI does which job
+
+**Admin → Credit Settings → AI providers → "Which AI for which job".** For each job (Chat and explanations, Questions, Notes and outlines, and Reading PDFs which the next step will use) pick a provider (Automatic, Groq, Gemini or OpenRouter) and, if you like, an exact model id. Changes apply to the very next request, no redeploy.
+
+- **Automatic** keeps the old behaviour (students: Groq first with Gemini as backup; bulk jobs: Gemini first).
+- **Use the others as backup** (on by default): if the chosen provider is rate-limited or failing, the next one answers instead of the student seeing an error. The model you picked applies only to the provider you picked.
+- **OpenRouter is new** (one key, many models, some free). Set `OPENROUTER_API_KEY` and type the model id you want for each job; there is deliberately no built-in default because free model lists change often. *Test all* checks every provider.
+- If you choose a provider whose key isn't on the server, the job quietly behaves as Automatic.
+- New: `src/services/aiRouting.logic.js` (rules, tested), `aiRouting.service.js`, `openrouter.service.js`, model `AiRouting`; endpoints `GET/PUT /api/admin/ai/routing`. Tests: `airouting.test.js`, `airouting-dispatch.test.js`.
+
 ## What's new in v1.19.0 — Web pages, and the Command centre repair
 
 **Web pages** (admin sidebar → *Web pages*, permission area `sites`). Give it any website address and it makes a page on your own domain, `yoursite.com/w/<name>`, that shows that website inside a frame under a slim bar naming the real site (with an *Open original* link). Pick the name yourself or let it generate one; the title is read from the site if you leave it empty.
