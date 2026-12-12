@@ -40,6 +40,7 @@ const RULES = [
   [/^\/support(\/|$)/, ['support']],
   [/^\/followups(\/|$)/, ['students']],
   [/^\/course-notes(\/|$)/, ['courses']],
+  [/^\/source-pages(\/|$)/, ['courses']],
   [/^\/admins(\/|$)/, 'FULL'],
   [/^\/activity(\/|$)/, 'OWNER'],
 

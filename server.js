@@ -185,6 +185,7 @@ app.use('/api/admin', require('./src/routes/admin/admin.aistatus.routes'));   //
 app.use('/api', require('./src/routes/invite.routes'));   // v1.7.5 public invite preview (no login)
 app.use('/api/admin', require('./src/routes/admin/admin.followups.routes'));
 app.use('/api/admin', require('./src/routes/admin/admin.notes.routes'));
+app.use('/api/admin', require('./src/routes/admin/admin.sources.routes'));   // v1.21 PDF source pages
 app.use('/api/admin', require('./src/routes/admin/admin.platform.routes'));   // v1.12 Secondary overview, security, search, health
 app.use('/api/admin', require('./src/routes/admin/admin.secondary.routes'));   // v1.14 Secondary control centre
 app.use('/api/admin', require('./src/routes/admin/admin.system.routes'));   // v1.14 monitoring, controls, database tools

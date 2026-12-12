@@ -2,6 +2,22 @@
 
 > Note: the changelog sections below are historical (last fully updated at v1.1.5) and don't yet cover v1.2–v1.4 (credit-tier economy, contests, study rooms, chat, GPA/grading tools, transfers, admin analytics). File structure and API route tables below are also out of date relative to `src/routes/`.
 
+## What's new in v1.21.0 - PDF sources: upload, read, check, save
+
+**Admin sidebar -> PDF sources** (uses the Courses permission). Pick a course, give the source a name, choose a PDF and press **Read PDF**.
+
+- **Free, no AI, nothing stored.** The text is read inside your browser with pdf.js (served from your own server, `public/vendor/pdfjs/`). The PDF is never uploaded and never saved; only text you approve is.
+- **Page-by-page preview.** Every page shows its text in a box you can edit. Pages with real text are marked *Text found*; pages with almost none are marked *No text found* / *Very little text* (scans). Approve pages one by one, or use *Approve all pages with text*, then *Save N approved pages*.
+- **Saved as `SourcePage`** (course, source name, page number, text, how it was read, who approved). Saving the same source again updates pages that changed and leaves unchanged pages alone, so you can fix a PDF and re-upload it. Long PDFs are sent in batches of 25 pages.
+- **Saved sources** list under the uploader: pages, characters, how each page was read, last saved; open a source to fix or delete single pages, or delete the whole source.
+- Scanned pages are not sent to any AI yet. Until the next step (scanned-page OCR) you can type their text in by hand, or leave them out.
+- Two-column pages are read straight across both columns; fix those in the preview.
+- New: `src/models/SourcePage.js`, `src/services/sourcePages.logic.js` (rules, tested), `src/routes/admin/admin.sources.routes.js` (`/api/admin/source-pages`), `public/js/pdf-extract.js`, `public/js/admin-sources.js`, `tests/sourcepages.test.js`.
+
+**Admin loading screen.** The full-screen "Loading admin panel" cover no longer reappears on every click. It shows once at first sign-in (dots only, no text); after that a thin bar at the top appears only if a request takes longer than 0.4 s.
+
+---
+
 ## What's new in v1.20.0 — Choose which AI does which job
 
 **Admin → Credit Settings → AI providers → "Which AI for which job".** For each job (Chat and explanations, Questions, Notes and outlines, and Reading PDFs which the next step will use) pick a provider (Automatic, Groq, Gemini or OpenRouter) and, if you like, an exact model id. Changes apply to the very next request, no redeploy.

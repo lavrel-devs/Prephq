@@ -181,3 +181,9 @@ Not run against a live MongoDB or a real Groq key: queue, charge/refund flow and
 - **pdf.js is no longer loaded on every dashboard open** (it was a blocking third-party script in the page head). It loads only when someone imports a PDF.
 - New `--nav-space` token (96px) for the space the bottom tab bar needs; `glass.css` and the views use it.
 - Removed `contests.html`, `study-rooms.html`, `chat.html`, `profile.html`, `leaderboard.html` (their routes serve the shell; the old `.html` URLs redirect).
+
+## v1.21.0 - PDF sources, admin loader
+- New **PDF sources** screen in the admin panel: PDF text is read in the browser (free, no AI), checked and approved page by page, then saved as `SourcePage`. The PDF is never stored. See README.
+- The admin full-screen loader covered the whole page on every request (it re-appeared with the words "Loading admin panel" on each click). It now shows once at start with no text, and slow requests show a thin top bar instead.
+- `npm test` note: `engagement.test.js` and `views.test.js` already failed before this release (the second because `public/chat.html` still exists next to its view); they are unrelated to this change.
+
