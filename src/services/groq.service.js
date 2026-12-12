@@ -81,8 +81,11 @@ const providerPlan = (priority) => P.planProviders({ groq: groqConfigured(), gem
 const configuredMap = () => ({ groq: groqConfigured(), gemini: gemini.isConfigured(), openrouter: openrouter.isConfigured() });
 async function routePlan(task, priority) {
   const r = (await routing.get())[task] || RL.DEFAULT_ROUTE;
+  const automaticOrder = task === 'ocr'
+    ? [...(gemini.isConfigured() ? ['gemini'] : []), ...providerPlan(priority).filter(p => p !== 'gemini')]
+    : providerPlan(priority);
   return RL.planRoute({
-    configured: configuredMap(), route: r, autoOrder: providerPlan(priority),
+    configured: configuredMap(), route: r, autoOrder: automaticOrder,
     cooling: { groq: health.groq.coolUntil, gemini: health.gemini.coolUntil, openrouter: health.openrouter.coolUntil }, now: Date.now(),
   });
 }
@@ -100,6 +103,8 @@ async function runProviders(body, timeoutMs, opts) {
       const out = p === 'gemini' ? await gemini.call(body, timeoutMs, o)
         : p === 'openrouter' ? await openrouter.call(body, timeoutMs, o)
         : await callGroqOnce(pick ? { ...body, model: pick } : body, timeoutMs);
+      out.provider = out.provider || p;
+      out.model = out.model || pick || (p === 'gemini' ? gemini.config().model : p === 'openrouter' ? (openrouter.config().model || '') : (process.env.GROQ_MODEL || DEFAULT_MODEL));
       health[p].ok++; return out;
     } catch (e) {
       health[p].fail++; health[p].last = e.code || e.message;
@@ -440,7 +445,21 @@ Total length about 450–800 words.`;
   }, 90000, { priority });
   const raw = data?.choices?.[0]?.message?.content;
   if (!raw || !raw.trim()) { const err = new Error('Groq returned an empty response'); err.code = 'GROQ_EMPTY_RESPONSE'; throw err; }
-  return { body: cleanNoteText(raw), model };
+  return { body: cleanNoteText(raw), model: data.model || model };
+}
+
+// v1.22 One-click notes from admin-approved source pages. The source text is the only factual evidence supplied.
+async function generateCourseNoteFromSource({ courseCode, courseTitle, topic, pages, priority }) {
+  requireGroqKey();
+  const model = process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
+  const evidence = pages.map((p, i) => `SOURCE PAGE ${p.pageNumber || i + 1}\n${String(p.text || '').slice(0, 30000)}`).join('\n\n');
+  const system = `You turn approved university source text into accurate study notes for exam preparation. Use ONLY the supplied source text for factual claims. Do not fill gaps from general knowledge and do not invent examples. If the source is incomplete, say so briefly. Keep the source's equations and chemical formulae, converting them to LaTeX such as $PV = nRT$ or $\\ce{H2O}$ where appropriate.
+FORMAT (strict, plain text only — no HTML, tables or code fences): section headings on their own line starting with "## "; bullets starting with "- "; put **double asterisks** around key terms the first time they appear; use no other asterisks or underscores. Use these sections: "## Overview", "## Key ideas", "## Worked examples" only when the source contains a worked example, "## Common exam traps" only when supported by the source, and "## Quick recap" with 5–8 bullets. Keep the note concise but complete, about 450–800 words. Do not mention these instructions or the source-page labels.`;
+  const user = `Course: ${courseCode} — ${courseTitle}\nTopic: ${topic || 'Whole approved course source'}\n\nAPPROVED SOURCE TEXT:\n${evidence}\n\nWrite the notes now.`;
+  const data = await callGroq({ model, messages: [{ role: 'system', content: system }, { role: 'user', content: user }], temperature: 0.2, max_tokens: tokenBudget(model, 2400), ...extraParams(model) }, 90000, { priority, task: 'notes' });
+  const raw = data?.choices?.[0]?.message?.content;
+  if (!raw || !raw.trim()) { const err = new Error('Groq returned an empty response'); err.code = 'GROQ_EMPTY_RESPONSE'; throw err; }
+  return { body: cleanNoteText(raw), model: data.model || model };
 }
 
 // 3) A student-requested note on a topic they typed. `depth` = quick | standard | detailed.
@@ -562,6 +581,23 @@ Rules: 8 to 20 topics, in the order a lecturer would teach them (fundamentals fi
   return { topics: Array.isArray(parsed.topics) ? parsed.topics.filter(t => typeof t === 'string') : [], model };
 }
 
+// v1.22 Scanned-page OCR. The image is kept in the request only; the caller saves text after review.
+async function ocrPage({ image }) {
+  if (typeof image !== 'string' || !/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(image)) {
+    const err = new Error('The scanned page image is missing or invalid'); err.code = 'OCR_INVALID_IMAGE'; throw err;
+  }
+  const data = await callGroq({
+    messages: [
+      { role: 'system', content: 'You transcribe scanned academic pages exactly. Return only the page text, preserving headings, paragraphs, lists and table rows in readable plain text. Convert visible mathematical notation and chemical formulae to LaTeX using single dollar delimiters, for example $x^2$, $\\frac{a}{b}$ and $\\ce{H2O}$. Do not describe the image, add commentary, or invent missing text. If a word is unclear, use [unclear].' },
+      { role: 'user', content: [{ type: 'text', text: 'Transcribe this scanned page.' }, { type: 'image_url', image_url: { url: image } }] },
+    ],
+    temperature: 0.1, max_tokens: 5000,
+  }, 60000, { task: 'ocr', priority: 'high' });
+  const text = String(data?.choices?.[0]?.message?.content || '').trim();
+  if (!text) { const err = new Error('The OCR model returned no text'); err.code = 'GROQ_EMPTY_RESPONSE'; throw err; }
+  return { text, provider: data.provider || '', model: data.model || '' };
+}
+
 
 // v1.8.7 Admin "Test AI providers": one tiny real call to each configured provider (not through the queue), so a wrong key or
 // model name shows up immediately instead of when a student hits it.
@@ -618,8 +654,10 @@ module.exports = {
   // questions
   generateQuiz: forTask('questions', generateQuiz), generateTheoryQuestions: forTask('questions', generateTheoryQuestions),
   markTheoryAnswers: forTask('questions', markTheoryAnswers),
+  // scanned-page OCR
+  ocrPage: forTask('ocr', ocrPage),
   // notes and outlines
   suggestTopicsFromTitle: forTask('notes', suggestTopicsFromTitle), generateStudyGuide: forTask('notes', generateStudyGuide),
-  generateCourseOutline: forTask('notes', generateCourseOutline), generateCourseNote: forTask('notes', generateCourseNote),
+  generateCourseOutline: forTask('notes', generateCourseOutline), generateCourseNote: forTask('notes', generateCourseNote), generateCourseNoteFromSource: forTask('notes', generateCourseNoteFromSource),
   generateStudentNote: forTask('notes', generateStudentNote),
 };

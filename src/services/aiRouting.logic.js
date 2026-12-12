@@ -9,7 +9,7 @@ const TASKS = {
   chat:      { label: 'Chat and explanations', hint: 'Study Assistant, Brainiac, "explain this answer"' },
   questions: { label: 'Questions',             hint: 'AI quizzes and theory questions' },
   notes:     { label: 'Notes and outlines',    hint: 'Course notes, student notes, topic outlines, study guides' },
-  ocr:       { label: 'Reading PDFs (OCR)',    hint: 'Used by the PDF upload screen (coming in the next step)', reserved: true },
+  ocr:       { label: 'AI OCR fallback',       hint: 'Legacy provider OCR endpoint; normal scanned-page OCR runs locally in the browser with no AI credits' },
 };
 
 const DEFAULT_ROUTE = Object.freeze({ provider: 'auto', model: '', fallback: true });

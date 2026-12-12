@@ -942,12 +942,12 @@ tbody td{padding:14px 16px;}
 
         <div class="tw" style="padding:18px;">
           <div class="th-title" style="margin-bottom:2px;">Generate practice questions</div>
-          <div style="font-size:12px;color:var(--t3);margin-bottom:12px;">The AI writes multiple-choice questions for a course, in batches of 10. They are added to the list below — nothing reaches students until you approve it.</div>
+          <div style="font-size:12px;color:var(--t3);margin-bottom:12px;">The AI writes 20–50 multiple-choice questions for a course or topic, in short batches of 10. They are previewed in the review list below — nothing reaches students until you approve it.</div>
           <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;align-items:end;">
             <div class="field" style="margin:0;"><label>Course</label><select id="rv-course"></select></div>
             <div class="field" style="margin:0;"><label>Topic <span style="color:var(--t4)">(optional)</span></label><input type="text" id="rv-topic" maxlength="80" placeholder="e.g. Bonding"></div>
             <div class="field" style="margin:0;"><label>Difficulty</label><select id="rv-diff"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select></div>
-            <div class="field" style="margin:0;"><label>How many (1–100)</label><input type="number" id="rv-count" min="1" max="100" value="20"></div>
+            <div class="field" style="margin:0;"><label>How many (20–50)</label><input type="number" id="rv-count" min="20" max="50" value="20"></div>
             <button class="btn-main" id="rv-gen-btn" style="width:auto;padding:11px 18px;font-size:13px;" onclick="rvGenerate()">Generate</button>
           </div>
           <div id="rv-progress" style="display:none;margin-top:14px;">
@@ -1262,7 +1262,16 @@ tbody td{padding:14px 16px;}
         <div class="tw" style="padding:14px 18px;"><select class="f-input" id="cn-course" onchange="cnCourseChanged()" style="min-width:220px;"></select></div>
         <div class="tw" style="padding:18px;">
           <div style="font-weight:800;font-size:15px;">✨ AI note builder</div>
-          <div style="font-size:12.5px;color:var(--t3);margin:4px 0 12px;line-height:1.5;">Reads the past questions already uploaded for this course, arranges their topics in a sensible order, then writes simple, thorough notes for each topic. Everything it writes is saved as a <b>draft</b> — students only see a note after you approve it.</div>
+          <div style="font-size:12.5px;color:var(--t3);margin:4px 0 12px;line-height:1.5;">Build notes from approved source text or from the past questions already uploaded for this course. Everything AI writes is saved as a <b>draft</b> — students only see a note after you approve it.</div>
+          <div style="padding:14px;border-radius:14px;background:var(--bg);box-shadow:var(--press-sm);margin-bottom:14px;">
+            <div style="font-weight:800;font-size:13.5px;">One-click notes from approved text</div>
+            <div id="cn-source-meta" style="font-size:12px;color:var(--t3);margin:3px 0 10px;">Checking approved source pages…</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <select class="f-input" id="cn-source-topic" style="min-width:220px;flex:1;"><option value="">Whole course</option></select>
+              <button class="btn-main" id="cn-source-btn" style="width:auto;padding:9px 16px;font-size:12.5px;" onclick="generateSourceNote()">Generate draft note</button>
+            </div>
+            <div id="cn-source-status" style="font-size:11.5px;color:var(--t3);margin-top:7px;min-height:15px;"></div>
+          </div>
           <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
             <button class="btn-main" id="cn-outline-btn" style="width:auto;padding:9px 18px;font-size:13px;" onclick="aiOutline()">Build topic outline</button>
             <button class="btn-main" id="cn-approve-all" style="width:auto;padding:9px 18px;font-size:13px;display:none;" onclick="approveAllDrafts()">Approve all drafts</button>
@@ -2440,7 +2449,7 @@ async function rvGenerate(){
   const course = document.getElementById('rv-course').value;
   const total = parseInt(document.getElementById('rv-count').value, 10);
   if(!course) return toast('Choose a course first');
-  if(!(total >= 1 && total <= 100)) return toast('Enter a number between 1 and 100');
+  if(!(total >= 20 && total <= 50)) return toast('Enter a number between 20 and 50');
   rv.busy = true;
   const btn = document.getElementById('rv-gen-btn'), box = document.getElementById('rv-progress'), bar = document.getElementById('rv-bar'), txt = document.getElementById('rv-progress-txt');
   btn.disabled = true; box.style.display = 'block'; bar.style.width = '0';
@@ -2648,12 +2657,40 @@ function toggleNotePreview(){
   if(el.style.display==='none'){ el.innerHTML = renderNoteHtml(document.getElementById('note-body').value) || '<span style="color:var(--t3)">Nothing to preview yet</span>'; el.style.display='block'; }
   else el.style.display='none';
 }
-function cnCourseChanged(){ document.getElementById('cn-outline').innerHTML=''; document.getElementById('cn-ai-status').textContent=''; loadNotesAdmin(); }
+function cnCourseChanged(){ document.getElementById('cn-outline').innerHTML=''; document.getElementById('cn-ai-status').textContent=''; loadNotesAdmin(); loadSourceTopics(); }
+
+async function loadSourceTopics(){
+  const course = document.getElementById('cn-course')?.value, sel = document.getElementById('cn-source-topic'), meta = document.getElementById('cn-source-meta');
+  if(!sel || !course) return;
+  sel.innerHTML = '<option value="">Whole course</option>'; meta.textContent = 'Checking approved source pages…';
+  try{
+    const r = await adminFetch(`/api/admin/course-notes/ai/source-topics?course=${encodeURIComponent(course)}`, { headers:{} });
+    const d = await r.json(); if(!r.ok) throw new Error(d.error || 'Could not load source topics');
+    sel.innerHTML = '<option value="">Whole course</option>' + (d.topics||[]).map(t=>`<option value="${escHtml(t.topic)}">${escHtml(t.topic)} · ${t.pages} page${t.pages===1?'':'s'}</option>`).join('');
+    meta.textContent = d.totalPages ? `${d.totalPages} approved source page${d.totalPages===1?'':'s'} available. Pick a topic or use the whole course.` : 'No approved source pages yet — approve text in PDF sources first.';
+    document.getElementById('cn-source-btn').disabled = !d.totalPages;
+  }catch(e){ meta.textContent = 'Could not check approved source pages'; document.getElementById('cn-source-btn').disabled = true; }
+}
+
+async function generateSourceNote(){
+  const course = document.getElementById('cn-course').value, topic = document.getElementById('cn-source-topic').value;
+  const btn = document.getElementById('cn-source-btn'), status = document.getElementById('cn-source-status');
+  if(!course || btn.disabled) return;
+  btn.disabled = true; status.textContent = 'Writing a grounded draft from approved text…';
+  try{
+    const r = await adminFetch('/api/admin/course-notes/ai/from-source', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ course, topic }) });
+    const d = await r.json(); if(!r.ok) throw new Error(d.error || 'Could not generate the note');
+    status.textContent = `Draft ready${d.model ? ` · ${d.model}` : ''}. Review it below before approving.`;
+    toast('Draft note written from approved text'); loadNotesAdmin();
+  }catch(e){ status.textContent = e.message || 'Could not generate the note'; }
+  finally{ btn.disabled = false; }
+}
 
 async function loadNotesAdmin(){
   const sel = document.getElementById('cn-course');
   if(!allCourses.length){ try{ await loadCourses(); }catch(e){} }
   if(!sel.options.length) sel.innerHTML = allCourses.map(c=>`<option value="${escHtml(c.key)}">${escHtml(c.courseCode)} — ${escHtml(c.courseTitle)}</option>`).join('');
+  loadSourceTopics();
   const body = document.getElementById('cn-body');
   if(!sel.value){ body.innerHTML = '<tr class="empty-row"><td colspan="5">Add a course first</td></tr>'; return; }
   body.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--t3);padding:20px;">Loading…</td></tr>';
@@ -2665,7 +2702,7 @@ async function loadNotesAdmin(){
     body.innerHTML = cnNotes.map(n=>{
       const aiDraft = n.source==='ai' && !n.published;
       const badge = n.published ? '<span class="badge b-ok">Published</span>' : aiDraft ? '<span class="badge b-warn">AI draft · needs review</span>' : '<span class="badge b-gray">Draft</span>';
-      return `<tr><td>${n.order}</td><td style="font-weight:700">${escHtml(n.title)}${n.source==='ai'?' <span style="color:var(--t4);font-size:11px;">✨</span>':''}</td><td>${escHtml(n.topic)||'<span style="color:var(--t4)">general</span>'}</td><td>${badge}</td>
+      return `<tr><td>${n.order}</td><td style="font-weight:700">${escHtml(n.title)}${n.source==='ai'?' <span style="color:var(--t4);font-size:11px;">✨</span>':''}${n.model?`<div style="font-size:10.5px;color:var(--t4);font-weight:500;margin-top:2px;">${escHtml(n.model)}</div>`:''}</td><td>${escHtml(n.topic)||'<span style="color:var(--t4)">general</span>'}</td><td>${badge}</td>
       <td><div class="act-row"><button class="ab ab-edit" onclick="openNoteModal('${n._id}')">${aiDraft?'Review':'Edit'}</button>${n.published?'':`<button class="ab ab-ok" onclick="approveNote('${n._id}')">Approve</button>`}<button class="ab ab-del" onclick="delNote('${n._id}')">Del</button></div></td></tr>`;
     }).join('') || '<tr class="empty-row"><td colspan="5">No notes for this course yet — try the AI note builder above</td></tr>';
   }catch(e){ body.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--no);padding:20px;">Could not load</td></tr>'; }

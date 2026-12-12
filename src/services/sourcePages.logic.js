@@ -46,7 +46,8 @@ function validateSave(body) {
     if (!text) return { error: `Page ${n} has no text. Leave it out, or type the text in before approving it` };
     if (text.length > MAX_PAGE_CHARS) return { error: `Page ${n} is too long (over ${MAX_PAGE_CHARS.toLocaleString('en-US')} characters)` };
     const method = METHODS.includes(p.method) ? p.method : 'digital';
-    byNumber.set(n, { pageNumber: n, text, method });
+    const model = method === 'ocr' ? cleanName(p.model, 180) : '';
+    byNumber.set(n, { pageNumber: n, text, method, model });
   }
   return { value: { sourceName, topic, pages: [...byNumber.values()].sort((a, b) => a.pageNumber - b.pageNumber) } };
 }

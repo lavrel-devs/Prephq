@@ -1,5 +1,5 @@
-/* v1.21 - reads the text out of a PDF in the browser. Free, no AI, and the PDF never leaves this computer.
-   Works page by page. Pages with almost no text are flagged as "looks scanned" (the next step reads those with an AI model).
+  /* v1.25 - reads the text out of a PDF in the browser. Free, no API, and the PDF never leaves this computer.
+     Works page by page. Pages with almost no text are flagged as "looks scanned" and can be read locally with bundled Tesseract.js.
    linesFromItems() is pure and is tested in Node (tests/sourcepages.test.js). */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
@@ -8,6 +8,11 @@
   'use strict';
   var MIN_TEXT_CHARS = 25;
   var LIB = '/vendor/pdfjs/pdf.min.js', WORKER = '/vendor/pdfjs/pdf.worker.min.js';
+  var OCR_LIB = '/vendor/tesseract/tesseract.min.js';
+  var OCR_WORKER = '/vendor/tesseract/worker.min.js';
+  var OCR_LANG = '/vendor/tesseract/lang/';
+  var OCR_CORE = '/vendor/tesseract';
+  var ocrWorkerPromise = null;
 
   // pdf.js text items -> readable text. Items on the same baseline become one line (left to right); a bigger vertical gap
   // than a normal line break becomes a blank line, so paragraphs survive. Columns are not detected: a two-column page
@@ -56,7 +61,51 @@
     });
   }
 
-  // extract(file, { onProgress(done, total), shouldStop() }) -> { pageCount, pages: [{ pageNumber, text, scanned }] }
+  async function renderPage(page, maxWidth) {
+    var base = page.getViewport({ scale: 1 });
+    var scale = Math.min(2, Math.max(1, (maxWidth || 1600) / base.width));
+    var viewport = page.getViewport({ scale: scale });
+    var canvas = document.createElement('canvas');
+    canvas.width = Math.ceil(viewport.width); canvas.height = Math.ceil(viewport.height);
+    await page.render({ canvasContext: canvas.getContext('2d'), viewport: viewport }).promise;
+    return canvas.toDataURL('image/png');
+  }
+
+  function loadOcrLib() {
+    if (typeof window === 'undefined') return Promise.reject(new Error('Local OCR needs a browser'));
+    if (window.Tesseract) return Promise.resolve(window.Tesseract);
+    return new Promise(function (resolve, reject) {
+      var s = document.createElement('script'); s.src = OCR_LIB;
+      s.onload = function () { resolve(window.Tesseract); };
+      s.onerror = function () { reject(new Error('Could not load the local OCR engine. Check that the app assets are installed.')); };
+      document.head.appendChild(s);
+    });
+  }
+
+  async function localOcr(image, opts) {
+    opts = opts || {};
+    var tess = await loadOcrLib();
+    if (!ocrWorkerPromise) {
+      ocrWorkerPromise = tess.createWorker('eng', 1, {
+        workerPath: OCR_WORKER,
+        langPath: OCR_LANG,
+        corePath: OCR_CORE,
+        logger: function (m) { if (opts.onProgress && m && typeof m.progress === 'number') opts.onProgress(m); },
+      });
+      ocrWorkerPromise.catch(function () { ocrWorkerPromise = null; });
+    }
+    var worker = await ocrWorkerPromise;
+    try {
+      var result = await worker.recognize(image);
+      return { text: result && result.data ? String(result.data.text || '') : '', confidence: result && result.data ? result.data.confidence : null, engine: 'Tesseract.js 5.1.1 · eng (local)' };
+    } catch (e) {
+      ocrWorkerPromise = null;
+      try { await worker.terminate(); } catch (ignore) {}
+      throw e;
+    }
+  }
+
+  // extract(file, { onProgress(done, total), shouldStop(), renderScanned }) -> { pageCount, pages: [{ pageNumber, text, scanned, image }] }
   async function extract(file, opts) {
     opts = opts || {};
     var lib = await loadLib();
@@ -75,9 +124,12 @@
         var page = await pdf.getPage(n);
         var tc = await page.getTextContent();
         text = linesFromItems(tc.items);
+        var scanned = isScanned(text);
+        var image = scanned && opts.renderScanned ? await renderPage(page, opts.renderWidth || 1600) : '';
         page.cleanup();
+        pages.push({ pageNumber: n, text: text, scanned: scanned, image: image });
       } catch (e) { text = ''; }
-      pages.push({ pageNumber: n, text: text, scanned: isScanned(text) });
+      if (!pages.length || pages[pages.length - 1].pageNumber !== n) pages.push({ pageNumber: n, text: text, scanned: isScanned(text), image: '' });
       if (opts.onProgress) opts.onProgress(n, pdf.numPages);
       if (n % 5 === 0) await new Promise(function (r) { setTimeout(r, 0); });       // let the screen breathe on big files
     }
@@ -85,5 +137,5 @@
     return { pageCount: pdf.numPages, pages: pages };
   }
 
-  return { extract: extract, linesFromItems: linesFromItems, isScanned: isScanned, MIN_TEXT_CHARS: MIN_TEXT_CHARS };
+  return { extract: extract, ocrImage: localOcr, linesFromItems: linesFromItems, isScanned: isScanned, MIN_TEXT_CHARS: MIN_TEXT_CHARS };
 });

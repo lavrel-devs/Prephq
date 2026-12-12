@@ -1,5 +1,6 @@
 // Shared by the single-topic admin buttons and the background bulk job.
 const CourseNote = require('../models/CourseNote');
+const SourcePage = require('../models/SourcePage');
 const Course = require('../models/Course');
 const Question = require('../models/Question');
 const { escapeRegex } = require('../utils/validate');
@@ -45,16 +46,37 @@ async function writeNoteForTopic({ course, topic, tags = [], questionIds = [], a
     const qs = await Question.find({ $and: [await courseMatchFilter(course.key), { $or: match }] }).select('q opts ans exp').limit(25).lean();
     if (!qs.length) return { bad: 'No past questions were found for this topic.' };
 
-    const { body } = await generateCourseNote({
+    const { body, model } = await generateCourseNote({
       courseCode: course.courseCode, courseTitle: course.courseTitle, topic, priority,
       questions: qs.map(q => ({ q: strip(q.q).slice(0, 400), correct: strip((q.opts || [])[q.ans]).slice(0, 200), exp: strip(q.exp).slice(0, 300) })),
     });
-    if (existing) { existing.body = body; existing.updatedBy = `${actor} (AI)`; await existing.save(); return { note: existing }; }
+    if (existing) { existing.body = body; existing.model = model || ''; existing.updatedBy = `${actor} (AI)`; await existing.save(); return { note: existing }; }
     const order = (await CourseNote.countDocuments({ courseKey: course.key })) + 1;
-    return { note: await CourseNote.create({ courseKey: course.key, topic, title: topic, body, order, published: false, source: 'ai', updatedBy: `${actor} (AI)` }) };
+    return { note: await CourseNote.create({ courseKey: course.key, topic, title: topic, body, model: model || '', order, published: false, source: 'ai', updatedBy: `${actor} (AI)` }) };
+  });
+}
+
+// Writes one draft from admin-approved source pages. `topic` is optional: blank means the whole approved course source.
+async function writeSourceNoteForTopic({ course, topic = '', actor = 'admin', priority }) {
+  topic = strip(topic).slice(0, 100);
+  const pageFilter = { courseKey: course.key };
+  if (topic) pageFilter.topic = new RegExp(`^${escapeRegex(topic)}$`, 'i');
+  const pages = await SourcePage.find(pageFilter).sort({ pageNumber: 1 }).select('pageNumber text topic').limit(80).lean();
+  if (!pages.length) return { bad: topic ? `No approved source pages were found for “${topic}”.` : 'No approved source pages have been saved for this course yet.' };
+  return withLock(`source-notegen:${course.key}:${topic.toLowerCase() || 'course'}`, async () => {
+    const title = topic || 'Course overview';
+    const re = `^${escapeRegex(title)}$`;
+    const existing = await CourseNote.findOne({ courseKey: course.key, $or: [{ topic: new RegExp(re, 'i') }, { title: new RegExp(re, 'i') }] });
+    if (existing && !(existing.source === 'ai' && !existing.published)) return { conflict: existing.published ? 'This topic already has a published note.' : 'This topic already has a note.' };
+    const { body, model } = await require('./groq.service').generateCourseNoteFromSource({
+      courseCode: course.courseCode, courseTitle: course.courseTitle, topic, pages, priority,
+    });
+    if (existing) { existing.body = body; existing.model = model || ''; existing.updatedBy = `${actor} (AI · approved source)`; await existing.save(); return { note: existing }; }
+    const order = (await CourseNote.countDocuments({ courseKey: course.key })) + 1;
+    return { note: await CourseNote.create({ courseKey: course.key, topic, title, body, model: model || '', order, published: false, source: 'ai', updatedBy: `${actor} (AI · approved source)` }) };
   });
 }
 
 async function loadCourseByKey(key) { return Course.findOne({ key }).lean(); }
 
-module.exports = { buildOutline, writeNoteForTopic, loadCourseByKey };
+module.exports = { buildOutline, writeNoteForTopic, writeSourceNoteForTopic, loadCourseByKey };

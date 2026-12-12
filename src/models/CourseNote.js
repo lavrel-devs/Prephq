@@ -11,6 +11,7 @@ const CourseNoteSchema = new mongoose.Schema({
   published: { type: Boolean, default: true },   // false = draft (not visible to students)
   // 'ai' notes are written by the AI note builder as drafts and only go live once an admin approves them.
   source:    { type: String, enum: ['manual', 'ai'], default: 'manual' },
+  model:     { type: String, default: '' },
   updatedBy: { type: String, default: '' },
 }, { timestamps: true });
 

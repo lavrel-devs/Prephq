@@ -4,10 +4,26 @@ const Course = require('../../models/Course');
 const { requireAdmin } = require('../../middleware/auth');
 const { isObjectId, normCourseKey } = require('../../utils/validate');
 const L = require('../../services/sourcePages.logic');
+const { ocrPage } = require('../../services/groq.service');
 
 const router = express.Router();
 router.use(requireAdmin);
 // "courses" area - enforced by adminGate (utils/adminAccess.js).
+
+// POST /source-pages/ocr  { image: data:image/...;base64,... }
+// Legacy explicit AI fallback. The normal admin source UI uses bundled local Tesseract.js instead, so scanned pages
+// do not consume provider credits or leave the browser. The page image is transient and is never persisted here either.
+router.post('/source-pages/ocr', async (req, res) => {
+  try {
+    const image = req.body && req.body.image;
+    if (typeof image !== 'string' || image.length > 30 * 1024 * 1024) return res.status(400).json({ error: 'That scanned page image is too large' });
+    const out = await ocrPage({ image });
+    res.json({ text: out.text, provider: out.provider, model: out.model });
+  } catch (e) {
+    const status = e.code === 'OCR_INVALID_IMAGE' ? 400 : 502;
+    res.status(status).json({ error: e.message || 'Could not read the scanned page', code: e.code || 'OCR_FAILED' });
+  }
+});
 
 // GET /api/admin/source-pages?course=<key|code>
 // One row per source: page count, characters, how it was read, last saved.
@@ -56,7 +72,7 @@ router.post('/source-pages', async (req, res) => {
       have.has(p.pageNumber) ? updated++ : added++;
       ops.push({ updateOne: {
         filter: { courseKey, sourceName, pageNumber: p.pageNumber },
-        update: { $set: { text: p.text, method: p.method, model: '', hash, topic, approvedBy: String(req.admin && req.admin.sub || '').slice(0, 80) },
+        update: { $set: { text: p.text, method: p.method, model: p.model || '', hash, topic, approvedBy: String(req.admin && req.admin.sub || '').slice(0, 80) },
                   $setOnInsert: { courseKey, sourceName, pageNumber: p.pageNumber } },
         upsert: true } });
     }

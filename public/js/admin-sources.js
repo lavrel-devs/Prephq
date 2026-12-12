@@ -1,5 +1,6 @@
-/* PDF sources (admin, v1.21): upload a PDF, read its text in the browser (free, no AI), check and approve page by page,
-   then save the approved text. The PDF itself is never uploaded or stored.
+/* PDF sources (admin, v1.25): upload a PDF, read its text in the browser (free, no API), check and approve page by page,
+   then save the approved text. The PDF itself is never uploaded or stored. Scanned pages use bundled Tesseract.js locally;
+   no page image is sent to an AI provider during the normal OCR flow.
    Depends on admin.html globals: toast, canView, myAccess, allCourses, loadCourses; AdminUI (admin-ui.js); PdfExtract (pdf-extract.js). */
 (function () {
   'use strict';
@@ -21,7 +22,7 @@
     var opts = (allCourses || []).slice().sort(function (a, b) { return String(a.courseCode).localeCompare(String(b.courseCode)); })
       .map(function (c) { return '<option value="' + E(c.key) + '">' + E(c.courseCode) + ' - ' + E(c.courseTitle) + '</option>'; }).join('');
     root.innerHTML =
-      '<div class="xal" style="margin-bottom:12px">Pick a course and a PDF. The text is read <b>in your browser</b> (free, no AI) and the PDF is <b>never uploaded or stored</b>. You check each page, approve it, and only the approved text is saved.</div>' +
+      '<div class="xal" style="margin-bottom:12px">Pick a course and a PDF. Digital text and scanned pages are read <b>in your browser</b> with bundled Tesseract.js — no API call or AI credit is used. The PDF itself is <b>never stored</b>. You check each page, approve it, and only the approved text is saved.</div>' +
       (canChange() ? '<div class="xcard" id="src-form"><h3>Add a PDF</h3><div class="xgrid">' +
         field('Course', '<select class="f-input" id="src-course"><option value="">Choose a course</option>' + opts + '</select>') +
         field('Source name', '<input class="f-input" id="src-name" maxlength="120" placeholder="e.g. General Chemistry, Chapter 3">') +
@@ -51,9 +52,9 @@
     reading = true; stop = false; work = null; $('src-work').innerHTML = '';
     var prog = $('src-prog'); prog.textContent = 'Opening...';
     try {
-      var r = await PdfExtract.extract(f, { shouldStop: function () { return stop; }, onProgress: function (d, t) { prog.textContent = 'Reading page ' + d + ' of ' + t + '...'; } });
+      var r = await PdfExtract.extract(f, { renderScanned: true, renderWidth: 1800, shouldStop: function () { return stop; }, onProgress: function (d, t) { prog.textContent = 'Reading page ' + d + ' of ' + t + '...'; } });
       work = { course: course, name: name, topic: topic, fileName: f.name, view: 0,
-        pages: r.pages.map(function (p) { return { n: p.pageNumber, text: p.text, scanned: p.scanned, approved: false, skip: false, edited: false, saved: false }; }) };
+        pages: r.pages.map(function (p) { return { n: p.pageNumber, text: p.text, scanned: p.scanned, image: p.image || '', approved: false, skip: false, edited: false, saved: false, ocr: false, ocring: false, model: '' }; }) };
       prog.textContent = '';
       render();
     } catch (e) { prog.textContent = ''; toast(e.message || 'Could not read that PDF', 'warn'); }
@@ -61,8 +62,8 @@
   }
 
   function counts() {
-    var c = { total: work.pages.length, text: 0, scanned: 0, approved: 0, saved: 0 };
-    work.pages.forEach(function (p) { if (p.scanned && !p.text.trim()) c.scanned++; else c.text++; if (p.approved && !p.saved) c.approved++; if (p.saved) c.saved++; });
+    var c = { total: work.pages.length, text: 0, scanned: 0, ocr: 0, approved: 0, saved: 0 };
+    work.pages.forEach(function (p) { if (p.scanned) c.scanned++; else c.text++; if (p.ocr) c.ocr++; if (p.approved && !p.saved) c.approved++; if (p.saved) c.saved++; });
     return c;
   }
 
@@ -71,19 +72,20 @@
     var c = counts(), from = work.view * PER_VIEW, to = Math.min(work.pages.length, from + PER_VIEW), pages = work.pages.slice(from, to);
     var nPages = Math.ceil(work.pages.length / PER_VIEW);
     box.innerHTML = '<div class="xcard"><h3>' + E(work.name) + ' <span class="xmut">' + E(work.fileName) + '</span></h3>' +
-      '<div class="xs">' + nf(c.total) + ' pages: <b>' + nf(c.text) + '</b> with text' + (c.scanned ? ', <b style="color:' + WARN + '">' + nf(c.scanned) + ' look scanned</b> (no text found; the next step reads these with an AI model, or you can type them in)' : '') +
+      '<div class="xs">' + nf(c.total) + ' pages: <b>' + nf(c.text) + '</b> with digital text' + (c.scanned ? ', <b style="color:' + WARN + '">' + nf(c.scanned) + ' scanned</b>' : '') + (c.ocr ? ', <b style="color:' + BRAND + '">' + nf(c.ocr) + ' OCR ready</b>' : '') +
       '. <b style="color:' + GOOD + '">' + nf(c.approved) + '</b> approved, waiting to save' + (c.saved ? ', ' + nf(c.saved) + ' saved' : '') + '.</div>' +
       '<div class="xbar" style="margin:10px 0">' +
-        btn('Approve all pages with text', 'AdminSources.approveAll()') + btn('Clear approvals', 'AdminSources.clearAll()') +
+        (c.scanned ? btn('OCR scanned pages', 'AdminSources.ocrAll()', 'btn-main', 'width:auto;padding:9px 18px;font-size:13px') : '') + btn('Approve all pages with text', 'AdminSources.approveAll()') + btn('Clear approvals', 'AdminSources.clearAll()') +
         btn('Save ' + nf(c.approved) + ' approved page' + (c.approved === 1 ? '' : 's'), 'AdminSources.save()', 'btn-main', 'width:auto;padding:9px 18px;font-size:13px' + (c.approved ? '' : ';opacity:.5')) +
         btn('Discard', 'AdminSources.discard()') + '<span class="xmut" id="src-save-msg"></span></div>' +
       pages.map(function (p) {
         var i = work.pages.indexOf(p), empty = !p.text.trim();
         return '<div class="xcard" style="margin:8px 0;padding:12px' + (p.saved ? ';opacity:.7' : '') + '"><div class="xbar" style="margin-bottom:6px">' +
-          '<b style="flex:1">Page ' + p.n + ' ' + (p.saved ? chip('Saved', BRAND) : empty ? chip('No text found', WARN) : p.scanned ? chip('Very little text', WARN) : chip('Text found', GOOD)) + '</b>' +
+          '<b style="flex:1">Page ' + p.n + ' ' + (p.saved ? chip('Saved', BRAND) : p.ocr ? chip('OCR text', BRAND) : empty ? chip('No text found', WARN) : p.scanned ? chip('Scanned page', WARN) : chip('Text found', GOOD)) + '</b>' +
+          (p.scanned && !p.saved ? btn(p.ocring ? 'Reading…' : p.ocr ? 'Read again' : 'Read with OCR', 'AdminSources.ocr(' + i + ')', 'ab ab-edit', 'margin-right:8px;' + (p.ocring ? 'opacity:.6;pointer-events:none' : '')) : '') +
           '<label style="display:flex;gap:6px;align-items:center;font-weight:700;font-size:13px"><input type="checkbox" ' + (p.approved ? 'checked ' : '') + (p.saved ? 'disabled ' : '') + 'onchange="AdminSources.approve(' + i + ',this.checked)"> Approve</label></div>' +
           '<textarea class="f-input" rows="' + Math.min(14, Math.max(4, p.text.split('\\n').length + 1)) + '" style="width:100%;font:13px/1.5 ui-monospace,Menlo,monospace" ' + (p.saved ? 'readonly ' : '') +
-          'placeholder="No text was found on this page. Type it here if you want it saved." oninput="AdminSources.edit(' + i + ',this.value)">' + E(p.text) + '</textarea></div>';
+          'placeholder="No text was found on this page. Read it with OCR or type it here if you want it saved." oninput="AdminSources.edit(' + i + ',this.value)">' + E(p.text) + '</textarea>' + (p.model ? '<div class="xmut" style="margin-top:5px;font-size:11px">OCR model: ' + E(p.model) + '</div>' : '') + '</div>';
       }).join('') +
       (nPages > 1 ? '<div class="xpg">' + btn('Prev', 'AdminSources.go(' + (work.view - 1) + ')', 'ab ab-gray', work.view === 0 ? 'opacity:.5;pointer-events:none' : '') +
         'Pages ' + (from + 1) + ' to ' + to + ' of ' + work.pages.length + btn('Next', 'AdminSources.go(' + (work.view + 1) + ')', 'ab ab-gray', work.view >= nPages - 1 ? 'opacity:.5;pointer-events:none' : '') + '</div>' : '') +
@@ -91,6 +93,30 @@
   }
 
   function go(v) { var n = Math.ceil(work.pages.length / PER_VIEW); work.view = Math.max(0, Math.min(n - 1, v)); render(); window.scrollTo({ top: $('src-work').offsetTop - 20 }); }
+  async function ocr(i) {
+    var p = work && work.pages[i];
+    if (!p || !p.image || p.ocring) return toast('This page has no renderable scan image', 'warn');
+    p.ocring = true; render();
+    try {
+      var out = await PdfExtract.ocrImage(p.image, { onProgress: function (m) {
+        var pct = m && typeof m.progress === 'number' ? Math.round(m.progress * 100) : 0;
+        var label = m && m.status ? String(m.status).replace(/_/g, ' ') : 'reading';
+        var msg = $('src-prog'); if (msg) msg.textContent = 'Local OCR: ' + label + (pct ? ' ' + pct + '%' : '') + '…';
+      } });
+      p.text = String(out.text || '').trim();
+      var confidence = typeof out.confidence === 'number' ? ' · ' + Math.round(out.confidence) + '% confidence' : '';
+      p.model = String(out.engine || 'Tesseract.js · eng (local)') + confidence;
+      p.ocr = true; p.edited = false;
+      var msg = $('src-prog'); if (msg) msg.textContent = '';
+      toast('Page ' + p.n + ' read locally — no AI credits used');
+    } catch (e) { toast(e.message || 'Could not read this scanned page', 'warn'); }
+    p.ocring = false; render();
+  }
+  async function ocrAll() {
+    var todo = work.pages.filter(function (p) { return p.scanned && p.image && !p.ocr && !p.saved; });
+    if (!todo.length) return toast('All scanned pages already have OCR text');
+    for (var i = 0; i < todo.length; i++) { await ocr(work.pages.indexOf(todo[i])); }
+  }
   function approve(i, on) { var p = work.pages[i]; if (on && !p.text.trim()) { toast('Type some text before approving this page', 'warn'); render(); return; } p.approved = !!on; refreshHead(); }
   function edit(i, v) { var p = work.pages[i]; p.text = v; p.edited = true; if (p.approved && !v.trim()) p.approved = false; }
   function approveAll() { work.pages.forEach(function (p) { if (!p.saved && p.text.trim()) p.approved = true; }); render(); }
@@ -106,7 +132,7 @@
       var chunk = todo.slice(i, i + SEND);
       msg.textContent = 'Saving ' + Math.min(i + SEND, todo.length) + ' of ' + todo.length + '...';
       var r = await api('POST', '/api/admin/source-pages', { course: work.course, sourceName: work.name, topic: work.topic,
-        pages: chunk.map(function (p) { return { pageNumber: p.n, text: p.text, method: (p.scanned && p.edited) ? 'manual' : 'digital' }; }) });
+        pages: chunk.map(function (p) { return { pageNumber: p.n, text: p.text, method: p.ocr ? 'ocr' : ((p.scanned && p.edited) ? 'manual' : 'digital'), model: p.ocr ? p.model : '' }; }) });
       if (!r.ok) { msg.textContent = ''; toast((r.data && r.data.error) || 'Could not save', 'warn'); render(); list(); return; }
       added += r.data.added; updated += r.data.updated; unchanged += r.data.unchanged;
       chunk.forEach(function (p) { p.saved = true; });
@@ -142,7 +168,7 @@
     var ch = canChange();
     U.modal('<h3>' + E(x.source) + ' <span class="xmut">' + E(x.course.toUpperCase()) + '</span></h3><div style="max-height:60vh;overflow:auto">' +
       r.data.map(function (p) {
-        return '<div class="xcard" style="margin:8px 0;padding:10px"><div class="xbar"><b style="flex:1">Page ' + p.pageNumber + ' <span class="xmut">' + E(p.method) + '</span></b>' +
+        return '<div class="xcard" style="margin:8px 0;padding:10px"><div class="xbar"><b style="flex:1">Page ' + p.pageNumber + ' <span class="xmut">' + E(p.method) + (p.model ? ' · ' + E(p.model) : '') + '</span></b>' +
           (ch ? btn('Save', "AdminSources.savePage('" + p._id + "')") + ' ' + btn('Delete', "AdminSources.removePage('" + p._id + "','" + k.replace(/'/g, '') + "')", 'ab ab-del') : '') + '</div>' +
           '<textarea class="f-input" id="sp-' + p._id + '" rows="6" style="width:100%;font:13px/1.5 ui-monospace,Menlo,monospace;margin-top:6px"' + (ch ? '' : ' readonly') + '>' + E(p.text) + '</textarea></div>';
       }).join('') + '</div><div class="xbar" style="margin-top:10px">' + btn('Close', 'AdminUI.closeModal()') + '</div>', true);
@@ -166,6 +192,6 @@
     toast(r.ok ? 'Deleted ' + r.data.deleted + ' pages' : ((r.data && r.data.error) || 'Could not delete'), r.ok ? undefined : 'warn'); list();
   }
 
-  window.AdminSources = { open: open, picked: picked, read: read, go: go, approve: approve, edit: edit, approveAll: approveAll, clearAll: clearAll,
+  window.AdminSources = { open: open, picked: picked, read: read, ocr: ocr, ocrAll: ocrAll, go: go, approve: approve, edit: edit, approveAll: approveAll, clearAll: clearAll,
     discard: discard, save: save, list: list, view: view, savePage: savePage, removePage: removePage, removeSource: removeSource };
 })();

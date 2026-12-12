@@ -21,13 +21,25 @@ function geminiConfig(env = process.env) {
 function buildGeminiRequest(body) {
   const sys = [], turns = [];
   for (const m of body.messages || []) {
-    const text = typeof m.content === 'string' ? m.content : '';
-    if (!text) continue;
-    if (m.role === 'system') { sys.push(text); continue; }
+    const content = Array.isArray(m.content) ? m.content : [{ type: 'text', text: typeof m.content === 'string' ? m.content : '' }];
+    const parts = content.map(part => {
+      if (!part || typeof part !== 'object') return null;
+      if (part.type === 'image_url' && part.image_url && typeof part.image_url.url === 'string') {
+        const match = part.image_url.url.match(/^data:([^;,]+);base64,(.+)$/);
+        return match ? { inlineData: { mimeType: match[1], data: match[2] } } : null;
+      }
+      const text = part.type === 'text' ? part.text : (typeof part.text === 'string' ? part.text : '');
+      return text ? { text } : null;
+    }).filter(Boolean);
+    if (!parts.length) continue;
+    if (m.role === 'system') { sys.push(parts.filter(p => typeof p.text === 'string').map(p => p.text).join('\n\n')); continue; }
     const role = m.role === 'assistant' ? 'model' : 'user';
     const last = turns[turns.length - 1];
-    if (last && last.role === role) last.parts[0].text += '\n\n' + text;
-    else turns.push({ role, parts: [{ text }] });
+    if (last && last.role === role && last.parts.every(p => typeof p.text === 'string') && parts.every(p => typeof p.text === 'string')) {
+      last.parts[0].text += '\n\n' + parts.map(p => p.text).join('\n');
+    }
+    else if (last && last.role === role) last.parts.push(...parts);
+    else turns.push({ role, parts });
   }
   while (turns.length && turns[0].role === 'model') turns.shift();
   if (!turns.length) turns.push({ role: 'user', parts: [{ text: sys.length ? 'Please respond as instructed.' : '.' }] });

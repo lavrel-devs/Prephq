@@ -2,13 +2,14 @@ const express = require('express');
 const CourseNote = require('../../models/CourseNote');
 const NoteJob = require('../../models/NoteJob');
 const Course = require('../../models/Course');
+const SourcePage = require('../../models/SourcePage');
 const { requireAdmin } = require('../../middleware/auth');
 const Question = require('../../models/Question');
 const { isObjectId, normCourseKey, escapeRegex } = require('../../utils/validate');
 const { courseMatchFilter } = require('../../utils/courseMatch');
 const { withLock } = require('../../utils/lock');
 const { strip } = require('../../services/notes.service');
-const { buildOutline, writeNoteForTopic } = require('../../services/noteBuilder.service');
+const { buildOutline, writeNoteForTopic, writeSourceNoteForTopic } = require('../../services/noteBuilder.service');
 const jobs = require('../../services/noteJob.service');
 
 const router = express.Router();
@@ -80,6 +81,33 @@ async function loadCourse(req, res) {
   if (!course) { res.status(400).json({ error: 'Pick an existing course' }); return null; }
   return course;
 }
+
+// GET /api/admin/course-notes/ai/source-topics?course=<key> — only topics with approved source text
+router.get('/course-notes/ai/source-topics', async (req, res) => {
+  try {
+    const key = normCourseKey(req.query.course);
+    const course = await Course.findOne({ key }).select('key').lean();
+    if (!course) return res.status(400).json({ error: 'Pick an existing course' });
+    const rows = await SourcePage.aggregate([
+      { $match: { courseKey: key } },
+      { $group: { _id: '$topic', pages: { $sum: 1 }, chars: { $sum: { $strLenCP: '$text' } } } },
+      { $sort: { _id: 1 } },
+    ]);
+    res.json({ totalPages: rows.reduce((n, x) => n + x.pages, 0), topics: rows.filter(x => String(x._id || '').trim()).map(x => ({ topic: x._id, pages: x.pages, chars: x.chars })) });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// POST /api/admin/course-notes/ai/from-source { course, topic? } — one approved-text note, saved as a draft
+router.post('/course-notes/ai/from-source', async (req, res) => {
+  try {
+    const course = await loadCourse(req, res); if (!course) return;
+    const topic = strip(req.body.topic).slice(0, 100);
+    const r = await writeSourceNoteForTopic({ course, topic, actor: req.admin.sub });
+    if (r.conflict) return res.status(409).json({ error: r.conflict });
+    if (r.bad) return res.status(400).json({ error: r.bad });
+    res.status(201).json(r.note);
+  } catch (e) { return aiError(res, e); }
+});
 
 // POST /api/admin/course-notes/ai/outline  { course }
 router.post('/course-notes/ai/outline', async (req, res) => {
