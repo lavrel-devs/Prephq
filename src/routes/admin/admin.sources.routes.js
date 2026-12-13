@@ -1,8 +1,12 @@
 const express = require('express');
 const SourcePage = require('../../models/SourcePage');
 const Course = require('../../models/Course');
+const Question = require('../../models/Question');
+const CourseNote = require('../../models/CourseNote');
+const AIQuestionReview = require('../../models/AIQuestionReview');
 const { requireAdmin } = require('../../middleware/auth');
 const { isObjectId, normCourseKey } = require('../../utils/validate');
+const { courseMatchFilter } = require('../../utils/courseMatch');
 const L = require('../../services/sourcePages.logic');
 const { ocrPage } = require('../../services/groq.service');
 
@@ -51,6 +55,25 @@ router.get('/source-pages/pages', async (req, res) => {
     const courseKey = normCourseKey(req.query.course), sourceName = L.cleanName(req.query.source, 120);
     if (!courseKey || !sourceName) return res.status(400).json({ error: 'Course and source are required' });
     res.json(await SourcePage.find({ courseKey, sourceName }).sort({ pageNumber: 1 }).select('-hash').lean());
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// GET /api/admin/source-pages/export?course=<key|code> — restore-friendly course backup.
+// Theory questions are intentionally excluded from this workflow.
+router.get('/source-pages/export', async (req, res) => {
+  try {
+    const courseKey = normCourseKey(req.query.course);
+    const course = await Course.findOne({ key: courseKey }).select('-__v').lean();
+    if (!course) return res.status(400).json({ error: 'Pick an existing course' });
+    const [sourcePages, questions, notes, reviewDrafts] = await Promise.all([
+      SourcePage.find({ courseKey, approvedBy: { $nin: ['', null] } }).sort({ sourceName: 1, pageNumber: 1 }).select('-hash -__v').lean(),
+      Question.find(await courseMatchFilter(courseKey)).sort({ createdAt: 1 }).select('-__v').lean(),
+      CourseNote.find({ courseKey }).sort({ order: 1, createdAt: 1 }).select('-__v').lean(),
+      AIQuestionReview.find({ courseKey, kind: 'mcq' }).sort({ createdAt: 1 }).select('-__v').lean(),
+    ]);
+    const bundle = { format: 'wreddi-course-backup', version: 1, exportedAt: new Date().toISOString(), includes: ['approved-source-pages', 'mcq-question-bank', 'course-notes', 'mcq-ai-review-drafts'], excludes: ['theory-questions'], course, sourcePages, questions, notes, reviewDrafts };
+    const name = `${course.courseCode || courseKey}-wreddi-backup-${new Date().toISOString().slice(0, 10)}.json`.replace(/[^A-Za-z0-9._-]/g, '_');
+    res.set('Content-Type', 'application/json; charset=utf-8').set('Content-Disposition', `attachment; filename="${name}"`).send(JSON.stringify(bundle, null, 2));
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 

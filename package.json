@@ -1,6 +1,6 @@
 {
   "name": "wreddi",
-  "version": "1.25.0",
+  "version": "1.30.0",
   "description": "Wreddi \u2014 Exam Prep Platform",
   "main": "server.js",
   "scripts": {

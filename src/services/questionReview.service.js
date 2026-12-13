@@ -2,8 +2,10 @@ const AIQuestionReview = require('../models/AIQuestionReview');
 const TheoryQuestion = require('../models/TheoryQuestion');
 const Question = require('../models/Question');
 const Course = require('../models/Course');
+const SourcePage = require('../models/SourcePage');
 const { courseMatchFilter } = require('../utils/courseMatch');
 const { generateQuiz } = require('./groq.service');
+const RL = require('./aiRouting.logic');
 
 // ── AI question review (v1.8.1) ───────────────────────────────
 const courseKeyOf = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -13,6 +15,15 @@ const clean = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
 
 class ReviewError extends Error { constructor(status, message) { super(message); this.status = status; } }
 
+function questionRoute(input) {
+  if (!input || typeof input !== 'object') return undefined;
+  const cleanInput = {};
+  for (const k of ['provider', 'model', 'fallback']) if (input[k] !== undefined) cleanInput[k] = input[k];
+  if (!Object.keys(cleanInput).length) return undefined;
+  try { return RL.sanitize({ questions: cleanInput }, {}).questions; }
+  catch (e) { throw new ReviewError(400, e.message); }
+}
+
 // A valid MCQ: a question, 2–6 options, and an answer index that points at one of them.
 function validMcq(it) {
   return it && clean(it.q, 800) && Array.isArray(it.opts) && it.opts.length >= 2 && it.opts.length <= 6
@@ -21,7 +32,7 @@ function validMcq(it) {
 
 // Put AI-written questions in the review queue. Safe to call fire-and-forget: duplicates (same course + same question
 // text, in any status) are skipped silently. Returns { queued, skipped }.
-async function queueQuestions({ kind, course, items, source, submittedBy = '', difficulty = 'medium', tag = '' }) {
+async function queueQuestions({ kind, course, items, source, submittedBy = '', difficulty = 'medium', tag = '', grounded = false }) {
   const courseKey = courseKeyOf(course);
   if (!courseKey || !Array.isArray(items) || !items.length) return { queued: 0, skipped: 0 };
   const docs = [], seen = new Set();
@@ -31,8 +42,8 @@ async function queueQuestions({ kind, course, items, source, submittedBy = '', d
     if (!norm || seen.has(norm)) continue;
     seen.add(norm);
     docs.push(kind === 'mcq'
-      ? { kind, course: clean(course, 60), courseKey, tag: clean(tag, 80), difficulty, q: clean(it.q, 800), opts: it.opts.map(o => clean(o, 400)), ans: it.ans, exp: clean(it.exp, 800), source, submittedBy, norm }
-      : { kind, course: clean(course, 60), courseKey, tag: clean(tag, 80), difficulty, q: clean(it.q, 800), rubric: it.rubric.map(r => ({ point: clean(r.point, 240), marks: r.marks })), model: clean(it.model, 1800), source, submittedBy, norm });
+      ? { kind, course: clean(course, 60), courseKey, tag: clean(tag, 80), difficulty, q: clean(it.q, 800), opts: it.opts.map(o => clean(o, 400)), ans: it.ans, exp: clean(it.exp, 800), source, submittedBy, grounded, norm }
+      : { kind, course: clean(course, 60), courseKey, tag: clean(tag, 80), difficulty, q: clean(it.q, 800), rubric: it.rubric.map(r => ({ point: clean(r.point, 240), marks: r.marks })), model: clean(it.model, 1800), source, submittedBy, grounded, norm });
   }
   if (!docs.length) return { queued: 0, skipped: items.length };
   let queued = 0;
@@ -65,6 +76,34 @@ async function generateForAdmin({ course, topic = '', difficulty = 'medium', cou
   const { questions } = await generateQuiz({ course: courseDoc.courseCode || courseDoc.key, difficulty: diff, count: n, studyMaterial: material });
   const r = await queueQuestions({ kind: 'mcq', course: courseDoc.key, items: questions, source: 'admin-ai', submittedBy: admin, difficulty: diff, tag: String(topic || '').slice(0, 80) });
   return { requested: n, generated: questions.length, queued: r.queued, duplicates: r.skipped };
+}
+
+// Admin: generate MCQs strictly from approved PDF/OCR source text. The source is capped before it reaches the model,
+// and the questions still wait in the normal review queue until an admin approves them.
+async function generateForAdminFromSource({ course, topic = '', difficulty = 'medium', count = 10, admin = '', routeOverride, priority = 'high', allowedProviders }) {
+  const courseDoc = await Course.findOne({ $or: [{ key: courseKeyOf(course) }, { courseCode: String(course).trim() }] }).lean();
+  if (!courseDoc) throw new ReviewError(400, 'Choose a course from the catalogue');
+  const n = Number(count);
+  if (!Number.isInteger(n) || n < 1 || n > 10) throw new ReviewError(400, 'Ask for 1 to 10 questions per request');
+  const diff = ['easy', 'medium', 'hard'].includes(difficulty) ? difficulty : 'medium';
+  const cleanTopic = clean(topic, 80);
+  const filter = { courseKey: courseDoc.key, approvedBy: { $nin: ['', null] } };
+  if (cleanTopic) filter.topic = new RegExp(`^${escapeRe(cleanTopic)}$`, 'i');
+  const pages = await SourcePage.find(filter).sort({ pageNumber: 1 }).select('pageNumber text topic').limit(80).lean();
+  if (!pages.length) throw new ReviewError(400, cleanTopic ? `No approved source pages were found for “${cleanTopic}”.` : 'No approved source pages have been saved for this course yet.');
+  // Keep enough context for a grounded batch without crowding out the required JSON answer.
+  const sourceLimit = 24000;
+  let used = 0;
+  const evidence = pages.map(p => {
+    if (used >= sourceLimit) return '';
+    const text = String(p.text || '').slice(0, Math.min(6000, sourceLimit - used));
+    used += text.length;
+    return `SOURCE PAGE ${p.pageNumber}\n${text}`;
+  }).filter(Boolean).join('\n\n');
+  const material = `Use ONLY the approved source text below. Do not add facts from general knowledge. If a detail is unclear in the source, do not test it.\n\n${evidence}`;
+  const { questions } = await generateQuiz({ course: courseDoc.courseCode || courseDoc.key, difficulty: diff, count: n, studyMaterial: material, routeOverride: questionRoute(routeOverride), priority, allowedProviders });
+  const r = await queueQuestions({ kind: 'mcq', course: courseDoc.key, items: questions, source: 'admin-ai', submittedBy: admin, difficulty: diff, tag: cleanTopic, grounded: true });
+  return { requested: n, generated: questions.length, queued: r.queued, duplicates: r.skipped, sourcePages: pages.length, sourceChars: used };
 }
 
 // Admin: approve queued questions. `items` = [{ id, course? }] — `course` overrides the queued course (the student's
@@ -105,4 +144,4 @@ async function reject(ids, admin) {
   return { rejected: r.modifiedCount != null ? r.modifiedCount : r.nModified || 0 };
 }
 
-module.exports = { queueQuestions, generateForAdmin, approve, reject, validMcq, normText, courseKeyOf, ReviewError };
+module.exports = { queueQuestions, generateForAdmin, generateForAdminFromSource, approve, reject, validMcq, normText, courseKeyOf, ReviewError };

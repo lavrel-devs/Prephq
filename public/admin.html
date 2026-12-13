@@ -944,7 +944,7 @@ tbody td{padding:14px 16px;}
           <div class="th-title" style="margin-bottom:2px;">Generate practice questions</div>
           <div style="font-size:12px;color:var(--t3);margin-bottom:12px;">The AI writes 20–50 multiple-choice questions for a course or topic, in short batches of 10. They are previewed in the review list below — nothing reaches students until you approve it.</div>
           <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;align-items:end;">
-            <div class="field" style="margin:0;"><label>Course</label><select id="rv-course"></select></div>
+            <div class="field" style="margin:0;"><label>Course</label><select id="rv-course" onchange="rvLoadSourceTopics()"></select></div>
             <div class="field" style="margin:0;"><label>Topic <span style="color:var(--t4)">(optional)</span></label><input type="text" id="rv-topic" maxlength="80" placeholder="e.g. Bonding"></div>
             <div class="field" style="margin:0;"><label>Difficulty</label><select id="rv-diff"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select></div>
             <div class="field" style="margin:0;"><label>How many (20–50)</label><input type="number" id="rv-count" min="20" max="50" value="20"></div>
@@ -954,6 +954,40 @@ tbody td{padding:14px 16px;}
             <div style="height:8px;border-radius:99px;background:var(--bg);box-shadow:var(--press-sm);overflow:hidden;"><div id="rv-bar" style="height:100%;width:0;background:linear-gradient(90deg,var(--brand),var(--purple));transition:width .3s;"></div></div>
             <div id="rv-progress-txt" style="font-size:12px;color:var(--t3);margin-top:6px;"></div>
           </div>
+        </div>
+
+        <div class="tw" style="padding:18px;margin-top:12px;border:1px solid color-mix(in srgb,var(--brand) 28%,transparent);">
+          <div class="th-title" style="margin-bottom:2px;">Approved OCR/source text</div>
+          <div style="font-size:12px;color:var(--t3);margin-bottom:12px;">Generate questions from the extracted source pages you have approved. The selected pages are sent as grounding text; drafts still appear below and require approval before entering the bank.</div>
+          <div class="bp-tabs" id="rv-provider-tabs" style="margin-bottom:12px;">
+            <button class="bp-tab on" type="button" data-rv-provider="auto" onclick="rvPickProvider('auto')">Automatic</button>
+            <button class="bp-tab" type="button" data-rv-provider="groq" onclick="rvPickProvider('groq')">Groq</button>
+            <button class="bp-tab" type="button" data-rv-provider="gemini" onclick="rvPickProvider('gemini')">Gemini</button>
+            <button class="bp-tab" type="button" data-rv-provider="openrouter" onclick="rvPickProvider('openrouter')">OpenRouter</button>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;align-items:end;">
+            <div class="field" style="margin:0;"><label>Source topic</label><select id="rv-source-topic"><option value="">Choose a course first…</option></select></div>
+            <input type="hidden" id="rv-source-provider" value="auto">
+            <div class="field" style="margin:0;"><label>Model <span style="color:var(--t4)">(optional)</span></label><input type="text" id="rv-source-model" maxlength="120" placeholder="Provider default"></div>
+            <div class="field" style="margin:0;"><label>Difficulty</label><select id="rv-source-diff"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select></div>
+            <div class="field" style="margin:0;"><label>How many (20–50)</label><input type="number" id="rv-source-count" min="20" max="50" value="20"></div>
+            <button class="btn-main" id="rv-source-btn" style="width:auto;padding:11px 18px;font-size:13px;" onclick="rvGenerateFromSource()">Generate from approved source</button>
+          </div>
+          <label style="display:flex;gap:6px;align-items:center;font-size:12px;margin-top:10px;"><input type="checkbox" id="rv-source-fallback" checked> Use another configured provider as backup if this provider is unavailable</label>
+          <div id="rv-source-status" style="font-size:12px;color:var(--t3);margin-top:10px;">Choose a course to see available approved source topics.</div>
+        </div>
+
+        <div class="tw" style="padding:18px;margin-top:12px;">
+          <div class="th-title" style="margin-bottom:2px;">Bulk / overnight queue</div>
+          <div style="font-size:12px;color:var(--t3);margin-bottom:12px;">Generate up to 10 review drafts per approved source topic in the background. It continues after you close this page, switches between Groq and Gemini when one is limited, and rests briefly if both are cooling down.</div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end;">
+            <div class="field" style="margin:0;"><label>Questions per source topic</label><input type="number" id="rv-bulk-per-topic" min="1" max="10" value="10" class="f-input" style="width:150px;"></div>
+            <button class="btn-main" id="rv-bulk-course" style="width:auto;padding:10px 16px;font-size:12.5px;" onclick="rvStartBulk(false)">This course</button>
+            <button class="btn-main" id="rv-bulk-all" style="width:auto;padding:10px 16px;font-size:12.5px;" onclick="rvStartBulk(true)">All courses</button>
+            <button class="ab ab-del" id="rv-bulk-cancel" style="display:none;" onclick="rvCancelBulk()">Stop queue</button>
+            <button class="ab ab-edit" id="rv-bulk-retry" style="display:none;" onclick="rvRetryBulk()">Retry failed</button>
+          </div>
+          <div id="rv-bulk-status" style="font-size:12px;color:var(--t3);margin-top:12px;">No bulk question job has run yet.</div>
         </div>
 
         <div class="tw" style="padding:18px;">
@@ -2329,7 +2363,36 @@ async function loadAIReview(){
   if(!(allCourses || []).length) await loadCourses();
   const sel = document.getElementById('rv-course');
   if(!sel.options.length) sel.innerHTML = rvCourseOptions('');
+  rvLoadSourceTopics();
+  rvPickProvider('auto');
+  rvBulkRefresh();
   await rvFetch(true); refreshReviewBadge();
+}
+async function rvLoadSourceTopics(){
+  const course = document.getElementById('rv-course')?.value;
+  const sel = document.getElementById('rv-source-topic'), status = document.getElementById('rv-source-status');
+  if(!sel || !status) return;
+  if(!course){ sel.innerHTML = '<option value="">Choose a course first…</option>'; status.textContent = 'Choose a course to see available approved source topics.'; return; }
+  sel.innerHTML = '<option value="">Loading approved source…</option>';
+  try{
+    const r = await adminFetch('/api/admin/ai-review/source-topics?course=' + encodeURIComponent(course), { headers:{} });
+    const d = await r.json().catch(()=>({}));
+    if(!r.ok) throw new Error(d.error || 'Could not load source topics');
+    sel.innerHTML = '<option value="">Whole approved course source</option>' + (d.topics || []).map(t => `<option value="${escHtml(t)}">${escHtml(t)}</option>`).join('');
+    status.textContent = `${d.pages || 0} approved source page${d.pages === 1 ? '' : 's'} available${d.topics?.length ? ` across ${d.topics.length} topic${d.topics.length === 1 ? '' : 's'}` : ''}.`;
+  }catch(e){ sel.innerHTML = '<option value="">No approved source found</option>'; status.textContent = e.message; }
+}
+function rvPickProvider(provider){
+  const input = document.getElementById('rv-source-provider'); if(!input) return;
+  input.value = provider;
+  document.querySelectorAll('[data-rv-provider]').forEach(b => b.classList.toggle('on', b.dataset.rvProvider === provider));
+  rvSourceProviderChanged();
+}
+function rvSourceProviderChanged(){
+  const auto = document.getElementById('rv-source-provider').value === 'auto';
+  const model = document.getElementById('rv-source-model'), fallback = document.getElementById('rv-source-fallback');
+  model.disabled = auto; fallback.disabled = auto;
+  if(auto) model.value = '';
 }
 function rvSetStatus(s){
   rv.status = s;
@@ -2364,7 +2427,7 @@ function rvRender(){
   const badge = (t, c) => `<span class="badge ${c}" style="margin-right:6px;">${t}</span>`;
   document.getElementById('rv-list').innerHTML = rv.items.length ? rv.items.map(it => {
     const matched = (allCourses || []).some(c => c.key === rvCourseKey(it.course));
-    const head = badge(it.kind === 'mcq' ? 'MCQ' : 'Written', 'b-ok') + badge(it.source === 'student-ai' ? 'Student AI' : 'Admin AI', 'b-warn') + badge(escHtml(it.difficulty || 'medium'), 'b-no')
+    const head = badge(it.kind === 'mcq' ? 'MCQ' : 'Written', 'b-ok') + badge(it.source === 'student-ai' ? 'Student AI' : 'Admin AI', 'b-warn') + (it.grounded ? badge('Approved source', 'b-brand') : '') + badge(escHtml(it.difficulty || 'medium'), 'b-no')
       + `<span style="font-size:11.5px;color:var(--t3);">${escHtml(it.course)}${it.tag ? ' · ' + escHtml(it.tag) : ''}${it.source === 'student-ai' && it.submittedBy ? ' · by ' + escHtml(it.submittedBy) : ''} · ${fmtWhen(it.createdAt)}</span>`;
     const body = it.kind === 'mcq'
       ? `<div style="margin-top:8px;display:grid;gap:4px;">${it.opts.map((o,i) => `<div style="font-size:13px;${i === it.ans ? 'font-weight:800;color:var(--ok);' : 'color:var(--t2);'}">${'ABCDEF'[i]}. ${escHtml(cf(o))}${i === it.ans ? ' ✓' : ''}</div>`).join('')}</div>${it.exp ? `<div style="font-size:12px;color:var(--t3);margin-top:6px;">${escHtml(it.exp)}</div>` : ''}`
@@ -2469,6 +2532,73 @@ async function rvGenerate(){
   txt.textContent = `${error ? 'Stopped: ' + error + '. ' : 'Done. '}${queued} question${queued === 1 ? '' : 's'} added for review${dupes ? ` (${dupes} skipped as duplicates or unusable)` : ''}.`;
   rv.busy = false; btn.disabled = false;
   if(queued){ rv.status = 'pending'; document.querySelectorAll('[data-rs]').forEach(b => b.classList.toggle('on', b.dataset.rs === 'pending')); rvFetch(true); refreshReviewBadge(); }
+}
+
+// Generate from approved source pages in short requests, matching the existing review generator's 20–50 UX.
+async function rvGenerateFromSource(){
+  if(rv.busy) return;
+  const course = document.getElementById('rv-course').value, total = parseInt(document.getElementById('rv-source-count').value, 10);
+  if(!course) return toast('Choose a course first');
+  if(!(total >= 20 && total <= 50)) return toast('Enter a number between 20 and 50');
+  rv.busy = true;
+  const btn = document.getElementById('rv-source-btn'), status = document.getElementById('rv-source-status'), topic = document.getElementById('rv-source-topic').value;
+  btn.disabled = true; let asked = 0, queued = 0, dupes = 0, error = '';
+  try{
+    while(asked < total){
+      const n = Math.min(10, total - asked);
+      status.textContent = `Generating from approved source… ${asked}/${total}`;
+      const provider = document.getElementById('rv-source-provider').value;
+      const r = await adminFetch('/api/admin/ai-review/generate-from-source', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({
+        course, topic, difficulty: document.getElementById('rv-source-diff').value, count: n, provider,
+        model: provider === 'auto' ? '' : document.getElementById('rv-source-model').value.trim(),
+        fallback: provider === 'auto' ? true : document.getElementById('rv-source-fallback').checked
+      }) });
+      const d = await r.json().catch(()=>({}));
+      if(!r.ok){ error = d.error || 'The source-grounded request failed'; break; }
+      asked += n; queued += d.queued || 0; dupes += (d.duplicates || 0) + Math.max(0, (d.requested || n) - (d.generated || 0));
+    }
+  }catch(e){ error = 'Network error'; }
+  status.textContent = `${error ? 'Stopped: ' + error + '. ' : 'Done. '}${queued} draft${queued === 1 ? '' : 's'} added from approved source${dupes ? ` (${dupes} skipped as duplicates or unusable)` : ''}.`;
+  rv.busy = false; btn.disabled = false;
+  if(queued){ rv.status = 'pending'; document.querySelectorAll('[data-rs]').forEach(b => b.classList.toggle('on', b.dataset.rs === 'pending')); rvFetch(true); refreshReviewBadge(); }
+}
+
+let rvBulkTimer = null, rvBulkJob = null;
+async function rvBulkRefresh(){
+  try{
+    const r = await adminFetch('/api/admin/ai-review/bulk-jobs/current', { headers:{} });
+    const j = await r.json().catch(()=>null); rvBulkJob = j;
+    const st = document.getElementById('rv-bulk-status'); if(!st) return;
+    if(!j){ st.textContent = 'No bulk question job has run yet.'; return; }
+    const c = j.counts || {}, finished = (c.done || 0) + (c.skipped || 0) + (c.failed || 0), pct = c.total ? Math.min(100, Math.round(finished / c.total * 100)) : 0;
+    const wait = j.waitUntil ? Math.max(0, Math.ceil((new Date(j.waitUntil) - Date.now()) / 1000)) : 0;
+    st.innerHTML = `<b>${escHtml(j.status)}</b> · ${finished}/${c.total || 0} source batches (${pct}%) · ${c.done || 0} completed · ${c.skipped || 0} skipped · ${c.failed || 0} failed${j.current ? ` · <b>Now:</b> ${escHtml(j.current)}` : ''}${wait ? ` · Both providers cooling down; retrying in about ${wait}s` : ''}<br>${escHtml(j.message || '')}`;
+    const active = j.status === 'queued' || j.status === 'running';
+    ['rv-bulk-course','rv-bulk-all'].forEach(id => { const b = document.getElementById(id); if(b) b.disabled = active; });
+    document.getElementById('rv-bulk-cancel').style.display = active ? '' : 'none';
+    document.getElementById('rv-bulk-retry').style.display = !active && (c.failed || 0) ? '' : 'none';
+    if(active){ clearTimeout(rvBulkTimer); rvBulkTimer = setTimeout(rvBulkRefresh, 4000); }
+    else if(finished){ rvFetch(true); refreshReviewBadge(); }
+  }catch(e){}
+}
+async function rvStartBulk(all){
+  const course = document.getElementById('rv-course').value, perTopic = parseInt(document.getElementById('rv-bulk-per-topic').value, 10);
+  if(!all && !course) return toast('Choose a course first');
+  if(!(perTopic >= 1 && perTopic <= 10)) return toast('Enter between 1 and 10 questions per source topic');
+  if(all && !confirm('Start an overnight question job for every course with approved source text? It will use AI requests and keep every result as a review draft.')) return;
+  const r = await adminFetch('/api/admin/ai-review/bulk-jobs', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ all, course, perTopic }) });
+  const d = await r.json().catch(()=>({})); if(!r.ok) return toast(d.error || 'Could not start bulk queue');
+  toast(d.already ? 'An overnight question job is already running' : 'Overnight question queue started'); rvBulkRefresh();
+}
+async function rvCancelBulk(){
+  if(!rvBulkJob?.id) return;
+  const r = await adminFetch('/api/admin/ai-review/bulk-jobs/' + rvBulkJob.id + '/cancel', { method:'POST', headers:{} });
+  const d = await r.json().catch(()=>({})); if(!r.ok) return toast(d.error || 'Could not stop queue'); toast(d.stopped ? 'Question queue stopped' : 'Queue was already finished'); rvBulkRefresh();
+}
+async function rvRetryBulk(){
+  if(!rvBulkJob?.id) return;
+  const r = await adminFetch('/api/admin/ai-review/bulk-jobs/' + rvBulkJob.id + '/retry', { method:'POST', headers:{} });
+  const d = await r.json().catch(()=>({})); if(!r.ok) return toast(d.error || 'Could not retry failed batches'); toast('Retry started'); rvBulkRefresh();
 }
 
 async function refreshSupportBadge(){

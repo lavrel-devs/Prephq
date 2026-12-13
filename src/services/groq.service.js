@@ -79,18 +79,23 @@ const groqConfigured = () => { const k = process.env.GROQ_API_KEY; return !!k &&
 const providerPlan = (priority) => P.planProviders({ groq: groqConfigured(), gemini: gemini.isConfigured(), pref: String(process.env.AI_PROVIDER || 'auto').toLowerCase(), priority, cooling: { groq: health.groq.coolUntil, gemini: health.gemini.coolUntil }, now: Date.now() });
 // v1.20 The admin can send each job (chat / questions / notes) to a chosen provider and model. No choice = the plan above.
 const configuredMap = () => ({ groq: groqConfigured(), gemini: gemini.isConfigured(), openrouter: openrouter.isConfigured() });
-async function routePlan(task, priority) {
+async function routePlan(task, priority, routeOverride, allowedProviders) {
   const r = (await routing.get())[task] || RL.DEFAULT_ROUTE;
   const automaticOrder = task === 'ocr'
     ? [...(gemini.isConfigured() ? ['gemini'] : []), ...providerPlan(priority).filter(p => p !== 'gemini')]
     : providerPlan(priority);
+  const allowed = Array.isArray(allowedProviders) && allowedProviders.length ? new Set(allowedProviders) : null;
+  const order = allowed ? automaticOrder.filter(p => allowed.has(p)) : automaticOrder;
+  const configured = configuredMap();
+  if (allowed) Object.keys(configured).forEach(p => { if (!allowed.has(p)) configured[p] = false; });
+  const chosen = routeOverride ? RL.sanitize({ [task]: routeOverride }, {})[task] : r;
   return RL.planRoute({
-    configured: configuredMap(), route: r, autoOrder: automaticOrder,
+    configured, route: chosen, autoOrder: order,
     cooling: { groq: health.groq.coolUntil, gemini: health.gemini.coolUntil, openrouter: health.openrouter.coolUntil }, now: Date.now(),
   });
 }
 async function runProviders(body, timeoutMs, opts) {
-  const plan = await routePlan(opts.task, opts.priority);
+  const plan = await routePlan(opts.task, opts.priority, opts.routeOverride, opts.allowedProviders);
   const order = plan.order;
   if (!order.length) { const err = new Error('No AI key is configured on the server (set GROQ_API_KEY, GEMINI_API_KEY or OPENROUTER_API_KEY)'); err.code = 'GROQ_NOT_CONFIGURED'; throw err; }
   let firstErr = null;
@@ -177,11 +182,11 @@ function requireGroqKey() {
 // Asks Groq to generate a set of multiple-choice questions for a course
 // at a given difficulty, and returns them as a parsed array of:
 //   { q, opts: [4 strings], ans: <index 0-3>, exp: <short explanation> }
-async function generateQuiz({ course, difficulty = 'medium', count = 10, studyMaterial = '' }) {
+async function generateQuiz({ course, difficulty = 'medium', count = 10, studyMaterial = '', routeOverride, priority, allowedProviders }) {
   requireGroqKey();
   const model = process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
 
-  const systemPrompt = `You are a quiz question generator for Nigerian university students preparing for exams. You output ONLY valid JSON — no markdown fences, no commentary, no preamble. The JSON must be an array of exactly ${count} objects, each with this exact shape:
+  const systemPrompt = `You are a quiz question generator for Nigerian university students preparing for exams. You output ONLY valid JSON — no markdown fences, no commentary, no preamble. The JSON must be an object with a "questions" array containing exactly ${count} objects, each with this exact shape:
 {"q": "question text", "opts": ["option A", "option B", "option C", "option D"], "ans": 0, "exp": "one-sentence explanation of the correct answer"}
 "ans" is the zero-based index into "opts" of the correct option. Questions must be at "${difficulty}" difficulty, specific to the course code "${course}" as taught in a Nigerian university curriculum, and must not repeat the same question twice.
 ${SCI_FORMAT} Inside JSON strings every backslash must be doubled (write "$\\\\frac{1}{2}$" for \\frac{1}{2}). Keep <sub>/<sup> out — use LaTeX instead.`;
@@ -194,7 +199,7 @@ ${SCI_FORMAT} Inside JSON strings every backslash must be doubled (write "$\\\\f
     ? `\n\nThe student has supplied their own study material below. Prioritize generating questions that test the specific content, terms, and topics found in it, rather than generic course questions:\n"""\n${studyMaterial}\n"""`
     : '';
 
-  const userPrompt = `Generate ${count} multiple-choice questions for the course "${course}" at "${difficulty}" difficulty. Return only the JSON array.${materialBlock}`;
+  const userPrompt = `Generate ${count} multiple-choice questions for the course "${course}" at "${difficulty}" difficulty. Return only the JSON object with the questions array.${materialBlock}`;
 
   const data = await callGroq({
     model,
@@ -203,9 +208,10 @@ ${SCI_FORMAT} Inside JSON strings every backslash must be doubled (write "$\\\\f
       { role: 'user', content: userPrompt },
     ],
     temperature: 0.6,
+    max_tokens: tokenBudget(model, Math.max(1800, count * 360)),
     ...extraParams(model),
     response_format: { type: 'json_object' }, // some Groq models require an object wrapper; we handle both shapes below
-  });
+  }, 30000, { ...(routeOverride ? { routeOverride } : {}), ...(priority ? { priority } : {}), ...(allowedProviders ? { allowedProviders } : {}) });
 
   const raw = data?.choices?.[0]?.message?.content;
   if (!raw) {
@@ -222,14 +228,22 @@ ${SCI_FORMAT} Inside JSON strings every backslash must be doubled (write "$\\\\f
 // under a key (common when response_format=json_object is enforced).
 // This normalizes either shape into a plain array.
 function parseQuestionsFromModelOutput(raw) {
-  let cleaned = raw.trim().replace(/^```json\s*|^```\s*|```$/g, '');
+  let cleaned = raw.trim().replace(/^```json\s*|^```\s*|```$/g, '').trim();
   let parsed;
   try {
     parsed = JSON.parse(cleaned);
   } catch (e) {
-    const err = new Error('Could not parse quiz JSON from AI response');
-    err.code = 'GROQ_PARSE_FAILED';
-    throw err;
+    const starts = ['[', '{'].map(ch => cleaned.indexOf(ch)).filter(i => i >= 0);
+    const start = starts.length ? Math.min(...starts) : -1;
+    const end = Math.max(cleaned.lastIndexOf(']'), cleaned.lastIndexOf('}'));
+    if (start >= 0 && end > start) {
+      try { parsed = JSON.parse(cleaned.slice(start, end + 1)); } catch (_) { /* use the standard error below */ }
+    }
+    if (!parsed) {
+      const err = new Error('Could not parse quiz JSON from AI response');
+      err.code = 'GROQ_PARSE_FAILED';
+      throw err;
+    }
   }
 
   let list = Array.isArray(parsed) ? parsed : null;

@@ -1,6 +1,6 @@
-/* PDF sources (admin, v1.25): upload a PDF, read its text in the browser (free, no API), check and approve page by page,
-   then save the approved text. The PDF itself is never uploaded or stored. Scanned pages use bundled Tesseract.js locally;
-   no page image is sent to an AI provider during the normal OCR flow.
+/* PDF sources (admin, v1.26): upload a PDF, read its text in the browser (free, no API), OCR the whole document locally in one action,
+   then review and save the extracted text. The PDF itself is never uploaded or stored. Scanned pages use bundled Tesseract.js locally;
+   no page image is sent anywhere.
    Depends on admin.html globals: toast, canView, myAccess, allCourses, loadCourses; AdminUI (admin-ui.js); PdfExtract (pdf-extract.js). */
 (function () {
   'use strict';
@@ -22,17 +22,17 @@
     var opts = (allCourses || []).slice().sort(function (a, b) { return String(a.courseCode).localeCompare(String(b.courseCode)); })
       .map(function (c) { return '<option value="' + E(c.key) + '">' + E(c.courseCode) + ' - ' + E(c.courseTitle) + '</option>'; }).join('');
     root.innerHTML =
-      '<div class="xal" style="margin-bottom:12px">Pick a course and a PDF. Digital text and scanned pages are read <b>in your browser</b> with bundled Tesseract.js — no API call or AI credit is used. The PDF itself is <b>never stored</b>. You check each page, approve it, and only the approved text is saved.</div>' +
+      '<div class="xal" style="margin-bottom:12px">Pick a course and one or more PDFs. Click <b>Read PDF</b> once: the browser combines the selected files into one course source, and bundled Tesseract.js reads scanned pages locally with no API call or credit. Review and approve the text before saving; the PDFs themselves are <b>never stored</b>.</div>' +
       (canChange() ? '<div class="xcard" id="src-form"><h3>Add a PDF</h3><div class="xgrid">' +
         field('Course', '<select class="f-input" id="src-course"><option value="">Choose a course</option>' + opts + '</select>') +
         field('Source name', '<input class="f-input" id="src-name" maxlength="120" placeholder="e.g. General Chemistry, Chapter 3">') +
         field('Topic (optional)', '<input class="f-input" id="src-topic" maxlength="100" placeholder="e.g. Chemical bonding">') +
-        field('PDF file', '<input class="f-input" type="file" id="src-file" accept="application/pdf,.pdf" onchange="AdminSources.picked()">') +
+        field('PDF files', '<input class="f-input" type="file" id="src-file" accept="application/pdf,.pdf" multiple onchange="AdminSources.picked()">') +
         '</div><div class="xbar" style="margin-top:10px">' + btn('Read PDF', 'AdminSources.read()', 'btn-main', 'width:auto;padding:9px 18px;font-size:13px') +
         '<span class="xmut" id="src-prog"></span></div></div>' : '') +
       '<div id="src-work"></div>' +
       '<div class="xcard"><div class="xbar" style="margin-bottom:10px"><h3 style="margin:0;flex:1">Saved sources</h3>' +
-        '<select class="f-input" id="src-filter" style="max-width:240px" onchange="AdminSources.list()"><option value="">All courses</option>' + opts + '</select></div>' +
+        '<select class="f-input" id="src-filter" style="max-width:240px" onchange="AdminSources.list()"><option value="">All courses</option>' + opts + '</select>' + btn('Export course backup', 'AdminSources.exportCourse()', 'ab ab-ok') + '</div>' +
         '<div id="src-list" class="xmut">Loading...</div></div>';
     list();
   }
@@ -44,17 +44,23 @@
 
   async function read() {
     if (reading) return;
-    var course = $('src-course').value, name = $('src-name').value.trim(), topic = $('src-topic').value.trim(), f = $('src-file').files[0];
+    var course = $('src-course').value, name = $('src-name').value.trim(), topic = $('src-topic').value.trim(), files = Array.prototype.slice.call(($('src-file') && $('src-file').files) || []);
     if (!course) return toast('Choose a course first', 'warn');
     if (!name) return toast('Give this source a name', 'warn');
-    if (!f) return toast('Choose a PDF file', 'warn');
-    if (!/\.pdf$/i.test(f.name) && f.type !== 'application/pdf') return toast('That is not a PDF', 'warn');
+    if (!files.length) return toast('Choose at least one PDF file', 'warn');
+    if (files.some(function (f) { return !/\.pdf$/i.test(f.name) && f.type !== 'application/pdf'; })) return toast('Every selected file must be a PDF', 'warn');
     reading = true; stop = false; work = null; $('src-work').innerHTML = '';
     var prog = $('src-prog'); prog.textContent = 'Opening...';
     try {
-      var r = await PdfExtract.extract(f, { renderScanned: true, renderWidth: 1800, shouldStop: function () { return stop; }, onProgress: function (d, t) { prog.textContent = 'Reading page ' + d + ' of ' + t + '...'; } });
-      work = { course: course, name: name, topic: topic, fileName: f.name, view: 0,
-        pages: r.pages.map(function (p) { return { n: p.pageNumber, text: p.text, scanned: p.scanned, image: p.image || '', approved: false, skip: false, edited: false, saved: false, ocr: false, ocring: false, model: '' }; }) };
+      var pages = [], offset = 0;
+      for (var fi = 0; fi < files.length; fi++) {
+        var f = files[fi];
+        prog.textContent = 'Opening PDF ' + (fi + 1) + ' of ' + files.length + '…';
+        var r = await PdfExtract.extract(f, { renderScanned: true, renderWidth: 1800, shouldStop: function () { return stop; }, onProgress: function (d, t) { prog.textContent = 'Reading PDF ' + (fi + 1) + ' of ' + files.length + ', page ' + d + ' of ' + t + '...'; } });
+        r.pages.forEach(function (p) { pages.push({ n: offset + p.pageNumber, text: p.text, scanned: p.scanned, image: p.image || '', approved: false, skip: false, edited: false, saved: false, ocr: false, ocring: false, model: '' }); });
+        offset += r.pages.length;
+      }
+      work = { course: course, name: name, topic: topic, fileName: files.length + ' PDF file' + (files.length === 1 ? '' : 's'), view: 0, batchOcring: false, pages: pages };
       prog.textContent = '';
       render();
     } catch (e) { prog.textContent = ''; toast(e.message || 'Could not read that PDF', 'warn'); }
@@ -75,14 +81,15 @@
       '<div class="xs">' + nf(c.total) + ' pages: <b>' + nf(c.text) + '</b> with digital text' + (c.scanned ? ', <b style="color:' + WARN + '">' + nf(c.scanned) + ' scanned</b>' : '') + (c.ocr ? ', <b style="color:' + BRAND + '">' + nf(c.ocr) + ' OCR ready</b>' : '') +
       '. <b style="color:' + GOOD + '">' + nf(c.approved) + '</b> approved, waiting to save' + (c.saved ? ', ' + nf(c.saved) + ' saved' : '') + '.</div>' +
       '<div class="xbar" style="margin:10px 0">' +
-        (c.scanned ? btn('OCR scanned pages', 'AdminSources.ocrAll()', 'btn-main', 'width:auto;padding:9px 18px;font-size:13px') : '') + btn('Approve all pages with text', 'AdminSources.approveAll()') + btn('Clear approvals', 'AdminSources.clearAll()') +
+        (c.scanned ? btn(work.batchOcring ? 'OCR entire PDF locally…' : 'OCR entire PDF locally', 'AdminSources.ocrAll()', 'btn-main', 'width:auto;padding:9px 18px;font-size:13px' + (work.batchOcring ? ';opacity:.65;pointer-events:none' : '')) : '') + btn('Approve all pages with text', 'AdminSources.approveAll()') + btn('Clear approvals', 'AdminSources.clearAll()') +
         btn('Save ' + nf(c.approved) + ' approved page' + (c.approved === 1 ? '' : 's'), 'AdminSources.save()', 'btn-main', 'width:auto;padding:9px 18px;font-size:13px' + (c.approved ? '' : ';opacity:.5')) +
         btn('Discard', 'AdminSources.discard()') + '<span class="xmut" id="src-save-msg"></span></div>' +
+      '<div class="xcard" style="margin:8px 0;padding:12px"><div class="xbar" style="margin-bottom:6px"><b style="flex:1">Combined extracted text</b>' + btn('Copy all text', 'AdminSources.copyCombined()', 'ab ab-edit') + btn('Download .txt', 'AdminSources.downloadCombined()', 'ab ab-gray') + btn('Apply corrected text to pages', 'AdminSources.applyCombined()', 'ab ab-ok') + '</div><div class="xmut" style="font-size:11px;margin-bottom:6px">Page markers are included. Copy this whole document to your own correction tool, paste the corrected version here, then apply it back to the page records before approving and saving.</div><textarea id="src-combined" class="f-input" rows="12" style="width:100%;font:13px/1.5 ui-monospace,Menlo,monospace"></textarea></div>' +
       pages.map(function (p) {
         var i = work.pages.indexOf(p), empty = !p.text.trim();
         return '<div class="xcard" style="margin:8px 0;padding:12px' + (p.saved ? ';opacity:.7' : '') + '"><div class="xbar" style="margin-bottom:6px">' +
           '<b style="flex:1">Page ' + p.n + ' ' + (p.saved ? chip('Saved', BRAND) : p.ocr ? chip('OCR text', BRAND) : empty ? chip('No text found', WARN) : p.scanned ? chip('Scanned page', WARN) : chip('Text found', GOOD)) + '</b>' +
-          (p.scanned && !p.saved ? btn(p.ocring ? 'Reading…' : p.ocr ? 'Read again' : 'Read with OCR', 'AdminSources.ocr(' + i + ')', 'ab ab-edit', 'margin-right:8px;' + (p.ocring ? 'opacity:.6;pointer-events:none' : '')) : '') +
+          (p.scanned && !p.saved && p.ocring ? chip('Reading locally', BRAND) : '') +
           '<label style="display:flex;gap:6px;align-items:center;font-weight:700;font-size:13px"><input type="checkbox" ' + (p.approved ? 'checked ' : '') + (p.saved ? 'disabled ' : '') + 'onchange="AdminSources.approve(' + i + ',this.checked)"> Approve</label></div>' +
           '<textarea class="f-input" rows="' + Math.min(14, Math.max(4, p.text.split('\\n').length + 1)) + '" style="width:100%;font:13px/1.5 ui-monospace,Menlo,monospace" ' + (p.saved ? 'readonly ' : '') +
           'placeholder="No text was found on this page. Read it with OCR or type it here if you want it saved." oninput="AdminSources.edit(' + i + ',this.value)">' + E(p.text) + '</textarea>' + (p.model ? '<div class="xmut" style="margin-top:5px;font-size:11px">OCR model: ' + E(p.model) + '</div>' : '') + '</div>';
@@ -90,13 +97,19 @@
       (nPages > 1 ? '<div class="xpg">' + btn('Prev', 'AdminSources.go(' + (work.view - 1) + ')', 'ab ab-gray', work.view === 0 ? 'opacity:.5;pointer-events:none' : '') +
         'Pages ' + (from + 1) + ' to ' + to + ' of ' + work.pages.length + btn('Next', 'AdminSources.go(' + (work.view + 1) + ')', 'ab ab-gray', work.view >= nPages - 1 ? 'opacity:.5;pointer-events:none' : '') + '</div>' : '') +
       '</div>';
+    var combined = $('src-combined'); if (combined) combined.value = combinedText();
+  }
+
+  function combinedText() {
+    return (work ? work.pages : []).map(function (p) { return '--- Page ' + p.n + ' ---\n' + String(p.text || '').trim(); }).join('\n\n');
   }
 
   function go(v) { var n = Math.ceil(work.pages.length / PER_VIEW); work.view = Math.max(0, Math.min(n - 1, v)); render(); window.scrollTo({ top: $('src-work').offsetTop - 20 }); }
-  async function ocr(i) {
+  async function ocr(i, quiet) {
     var p = work && work.pages[i];
-    if (!p || !p.image || p.ocring) return toast('This page has no renderable scan image', 'warn');
+    if (!p || !p.image || p.ocring) { if (!quiet) toast('This page has no renderable scan image', 'warn'); return false; }
     p.ocring = true; render();
+    var ok = false;
     try {
       var out = await PdfExtract.ocrImage(p.image, { onProgress: function (m) {
         var pct = m && typeof m.progress === 'number' ? Math.round(m.progress * 100) : 0;
@@ -107,18 +120,41 @@
       var confidence = typeof out.confidence === 'number' ? ' · ' + Math.round(out.confidence) + '% confidence' : '';
       p.model = String(out.engine || 'Tesseract.js · eng (local)') + confidence;
       p.ocr = true; p.edited = false;
+      ok = true;
       var msg = $('src-prog'); if (msg) msg.textContent = '';
-      toast('Page ' + p.n + ' read locally — no AI credits used');
-    } catch (e) { toast(e.message || 'Could not read this scanned page', 'warn'); }
+      if (!quiet) toast('Page ' + p.n + ' read locally — no API or credits used');
+    } catch (e) { if (!quiet) toast(e.message || 'Could not read this scanned page', 'warn'); }
     p.ocring = false; render();
+    return ok;
   }
   async function ocrAll() {
     var todo = work.pages.filter(function (p) { return p.scanned && p.image && !p.ocr && !p.saved; });
     if (!todo.length) return toast('All scanned pages already have OCR text');
-    for (var i = 0; i < todo.length; i++) { await ocr(work.pages.indexOf(todo[i])); }
+    work.batchOcring = true; render();
+    var failed = 0;
+    for (var i = 0; i < todo.length; i++) {
+      var p = todo[i], idx = work.pages.indexOf(p), msg = $('src-prog');
+      if (msg) msg.textContent = 'Local OCR: page ' + (i + 1) + ' of ' + todo.length + '…';
+      if (!await ocr(idx, true)) failed++;
+    }
+    work.batchOcring = false; render();
+    toast(failed ? 'Local OCR finished with ' + failed + ' failed page' + (failed === 1 ? '' : 's') + ' — review the page list' : 'Entire PDF OCR complete — no API or credits used');
   }
   function approve(i, on) { var p = work.pages[i]; if (on && !p.text.trim()) { toast('Type some text before approving this page', 'warn'); render(); return; } p.approved = !!on; refreshHead(); }
-  function edit(i, v) { var p = work.pages[i]; p.text = v; p.edited = true; if (p.approved && !v.trim()) p.approved = false; }
+  function edit(i, v) { var p = work.pages[i]; p.text = v; p.edited = true; if (p.approved && !v.trim()) p.approved = false; var combined = $('src-combined'); if (combined) combined.value = combinedText(); }
+  async function copyCombined() { var text = combinedText(); try { await navigator.clipboard.writeText(text); toast('Combined text copied'); } catch (e) { var el = $('src-combined'); if (el) { el.focus(); el.select(); document.execCommand('copy'); toast('Combined text copied'); } } }
+  function downloadCombined() { var blob = new Blob([combinedText()], { type: 'text/plain;charset=utf-8' }), a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = (work.name || 'source') + '-ocr.txt'; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000); }
+  function applyCombined() {
+    var el = $('src-combined'), raw = el && el.value || '', re = /---\s*Page\s+(\d+)\s*---\s*\n([\s\S]*?)(?=\n---\s*Page\s+\d+\s*---|$)/gi, match, seen = 0;
+    if (!raw.trim()) return toast('Paste corrected combined text first', 'warn');
+    while ((match = re.exec(raw))) {
+      var page = work.pages.find(function (p) { return p.n === Number(match[1]); });
+      if (!page || page.saved) continue;
+      page.text = match[2].trim(); page.edited = true; if (page.approved && !page.text) page.approved = false; seen++;
+    }
+    if (!seen) return toast('No editable page markers found. Keep the --- Page N --- lines intact.', 'warn');
+    render(); toast('Applied corrected text to ' + seen + ' page' + (seen === 1 ? '' : 's') + '. Review, approve, and save.');
+  }
   function approveAll() { work.pages.forEach(function (p) { if (!p.saved && p.text.trim()) p.approved = true; }); render(); }
   function clearAll() { work.pages.forEach(function (p) { if (!p.saved) p.approved = false; }); render(); }
   function discard() { if (!confirm('Throw away this reading? Nothing saved is affected.')) return; work = null; $('src-work').innerHTML = ''; }
@@ -159,6 +195,13 @@
       }).join('') + '</tbody></table></div>';
   }
 
+  function exportCourse() {
+    var course = $('src-filter') && $('src-filter').value;
+    if (!course) return toast('Choose one course in the Saved sources filter first', 'warn');
+    var a = document.createElement('a'); a.href = '/api/admin/source-pages/export?course=' + encodeURIComponent(course); a.download = ''; document.body.appendChild(a); a.click(); a.remove();
+    toast('Course backup download started');
+  }
+
   function parseKey(k) { var a = String(k).split('|'); return { course: decodeURIComponent(a[0]), source: decodeURIComponent(a[1] || '') }; }
 
   async function view(k) {
@@ -192,6 +235,6 @@
     toast(r.ok ? 'Deleted ' + r.data.deleted + ' pages' : ((r.data && r.data.error) || 'Could not delete'), r.ok ? undefined : 'warn'); list();
   }
 
-  window.AdminSources = { open: open, picked: picked, read: read, ocr: ocr, ocrAll: ocrAll, go: go, approve: approve, edit: edit, approveAll: approveAll, clearAll: clearAll,
-    discard: discard, save: save, list: list, view: view, savePage: savePage, removePage: removePage, removeSource: removeSource };
+  window.AdminSources = { open: open, picked: picked, read: read, ocr: ocr, ocrAll: ocrAll, copyCombined: copyCombined, downloadCombined: downloadCombined, applyCombined: applyCombined, go: go, approve: approve, edit: edit, approveAll: approveAll, clearAll: clearAll,
+    discard: discard, save: save, list: list, exportCourse: exportCourse, view: view, savePage: savePage, removePage: removePage, removeSource: removeSource };
 })();

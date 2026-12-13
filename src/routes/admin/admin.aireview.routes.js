@@ -1,9 +1,12 @@
 const express = require('express');
 const AIQuestionReview = require('../../models/AIQuestionReview');
+const SourcePage = require('../../models/SourcePage');
+const QuestionJob = require('../../models/QuestionJob');
 const { requireAdmin } = require('../../middleware/auth');
-const { generateForAdmin, approve, reject, validMcq, normText, courseKeyOf, ReviewError } = require('../../services/questionReview.service');
+const { generateForAdmin, generateForAdminFromSource, approve, reject, validMcq, normText, courseKeyOf, ReviewError } = require('../../services/questionReview.service');
 const { isObjectId } = require('../../utils/validate');
 const { logActivity } = require('../../services/activity.service');
+const questionJobs = require('../../services/questionJob.service');
 
 // ── AI question review (v1.8.1) ───────────────────────────────
 // Area: "questions" (see utils/adminAccess.js). Everything students generate with the AI, plus anything the admin asks
@@ -13,7 +16,7 @@ router.use(requireAdmin);
 
 const fail = (res, e) => res.status(e instanceof ReviewError ? e.status : (e.code === 'GROQ_NOT_CONFIGURED' ? 503 : 500)).json({ error: e.message, code: e.code });
 const view = (d) => ({ _id: d._id, kind: d.kind, course: d.course, courseKey: d.courseKey, tag: d.tag, difficulty: d.difficulty, q: d.q, opts: d.opts, ans: d.ans, exp: d.exp,
-  rubric: d.rubric, model: d.model, source: d.source, submittedBy: d.submittedBy, status: d.status, createdAt: d.createdAt, reviewedAt: d.reviewedAt, reviewedBy: d.reviewedBy, note: d.note });
+  rubric: d.rubric, model: d.model, source: d.source, submittedBy: d.submittedBy, grounded: !!d.grounded, status: d.status, createdAt: d.createdAt, reviewedAt: d.reviewedAt, reviewedBy: d.reviewedBy, note: d.note });
 
 // GET /api/admin/ai-review?status=pending&kind=mcq|written&source=student-ai|admin-ai&limit=40&skip=0
 router.get('/ai-review', async (req, res) => {
@@ -46,6 +49,50 @@ router.post('/ai-review/generate', async (req, res) => {
     logActivity({ actorType: 'admin', actor: req.admin.sub, action: 'ai_review.generate', detail: { course: b.course, requested: out.requested, queued: out.queued } });
     res.status(201).json(out);
   } catch (e) { fail(res, e); }
+});
+
+// Topics available in approved OCR/source pages for the selected course.
+router.get('/ai-review/source-topics', async (req, res) => {
+  try {
+    const courseKey = courseKeyOf(req.query.course);
+    if (!courseKey) return res.status(400).json({ error: 'Choose a course' });
+    const filter = { courseKey, approvedBy: { $nin: ['', null] } };
+    const [topics, pages] = await Promise.all([SourcePage.distinct('topic', filter), SourcePage.countDocuments(filter)]);
+    res.json({ pages, topics: topics.filter(Boolean).map(String).sort((a, b) => a.localeCompare(b)) });
+  } catch (e) { fail(res, e); }
+});
+
+// Generate drafts using only approved SourcePage text; drafts still require explicit approval.
+router.post('/ai-review/generate-from-source', async (req, res) => {
+  try {
+    const b = req.body || {};
+    const out = await generateForAdminFromSource({ course: b.course, topic: b.topic, difficulty: b.difficulty, count: b.count, admin: req.admin.sub,
+      routeOverride: { provider: b.provider, model: b.model, fallback: b.fallback } });
+    logActivity({ actorType: 'admin', actor: req.admin.sub, action: 'ai_review.generate_from_source', detail: { course: b.course, topic: b.topic || '', requested: out.requested, queued: out.queued, sourcePages: out.sourcePages } });
+    res.status(201).json(out);
+  } catch (e) { fail(res, e); }
+});
+
+// Background overnight generation from every approved source topic in one course or all courses.
+router.post('/ai-review/bulk-jobs', async (req, res) => {
+  try {
+    const all = req.body && req.body.all === true;
+    const course = courseKeyOf(req.body && req.body.course);
+    const r = await questionJobs.startJob({ courseKey: all ? null : course, all, perTopic: req.body && req.body.perTopic, admin: req.admin.sub });
+    res.status(r.already ? 200 : 201).json({ ...questionJobs.summary(r.job.toObject()), already: r.already });
+  } catch (e) { res.status(e.status || 500).json({ error: e.message }); }
+});
+router.get('/ai-review/bulk-jobs/current', async (req, res) => {
+  try { const j = (await questionJobs.activeJob()) || (await QuestionJob.findOne({}).sort({ createdAt: -1 })); res.json(j ? questionJobs.summary(j.toObject()) : null); }
+  catch (e) { res.status(500).json({ error: e.message }); }
+});
+router.post('/ai-review/bulk-jobs/:id/cancel', async (req, res) => {
+  try { if (!isObjectId(req.params.id)) return res.status(404).json({ error: 'Job not found' }); res.json({ stopped: await questionJobs.cancelJob(req.params.id) }); }
+  catch (e) { res.status(500).json({ error: e.message }); }
+});
+router.post('/ai-review/bulk-jobs/:id/retry', async (req, res) => {
+  try { if (!isObjectId(req.params.id)) return res.status(404).json({ error: 'Job not found' }); res.json(questionJobs.summary((await questionJobs.retryFailed(req.params.id)).toObject())); }
+  catch (e) { res.status(e.status || 500).json({ error: e.message }); }
 });
 
 // POST /api/admin/ai-review/approve { items: [{ id, course? }] }

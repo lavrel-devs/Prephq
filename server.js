@@ -80,6 +80,7 @@ connectDB().then(async () => {
   startTelegramBot();
   // Pick up a bulk note-writing job that was running when the server last restarted.
   require('./src/services/noteJob.service').resumeInterrupted().then(n => n && console.log(`Resumed ${n} interrupted note job(s).`)).catch(e => console.error('Note job resume failed:', e.message));
+  require('./src/services/questionJob.service').resumeInterrupted().then(n => n && console.log(`Resumed ${n} interrupted question job(s).`)).catch(e => console.error('Question job resume failed:', e.message));
 }).catch(e => console.error('Startup tasks failed:', e));
 
 // One stray rejected promise must not take the whole server down.
