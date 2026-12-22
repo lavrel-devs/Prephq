@@ -3,6 +3,9 @@ const { runBulkDailyRefresh } = require('./credit.service');
 const { transitionContestStates, spawnRecurringContests } = require('./contest.service');
 const { logActivity, purgeOldActivity } = require('./activity.service');
 const { runNightly: runAutopilotNightly } = require('./autopilot.service');
+const { sendStudyReminders } = require('./reminder.service');
+const { runOnce } = require('./jobRun.service');
+const { processCampaigns } = require('./campaign.service');
 
 // ── Scheduler ─────────────────────────────────────────────────
 // New in v1.2. Two jobs:
@@ -17,21 +20,43 @@ const { runNightly: runAutopilotNightly } = require('./autopilot.service');
 //      also checks recurring contest templates and spawns a fresh
 //      Contest the moment one's scheduled slot arrives.
 let contestTickRunning = false; // a slow tick must not overlap the next one (double settlement risk)
-let refreshRunning = false;
-let autopilotRunning = false;
+let dailyRunning = false;
+
+// Daily jobs, in order, with their Nigerian start time. Each is recorded per day (models/JobRun.js).
+const DAILY_JOBS = [
+  ['daily-refresh', '00:00', async () => {
+    const { applied } = await runBulkDailyRefresh();
+    console.log(`[scheduler] Daily credit refresh applied to ${applied} students`);
+    logActivity({ actor: 'scheduler', action: 'system.daily_refresh', detail: { applied } });
+  }],
+  // v1.9.0 Weakness Autopilot: builds every active student's plan for the new day, after the credit refresh.
+  ['autopilot', '00:30', async () => {
+    const r = await runAutopilotNightly();
+    console.log(`[scheduler] Autopilot plans for ${r.day}: ${r.built} built, ${r.skipped} skipped, ${r.failed} failed`);
+    logActivity({ actor: 'scheduler', action: 'system.autopilot_nightly', detail: r });
+  }],
+  // Old activity-log rows are dropped after ACTIVITY_LOG_RETENTION_DAYS (default 365, 0 = keep forever).
+  ['activity-purge', '03:30', async () => {
+    const n = await purgeOldActivity();
+    if (n) console.log(`[scheduler] Purged ${n} old activity-log rows`);
+  }],
+];
+
+async function runDueJobs() {
+  if (dailyRunning) return;
+  dailyRunning = true;
+  try {
+    for (const [name, at, fn] of DAILY_JOBS) {
+      try { await runOnce(name, at, fn); }
+      catch (e) { console.error(`[scheduler] ${name} failed:`, e.message); }
+    }
+  } finally { dailyRunning = false; }
+}
 
 function startScheduler() {
-  cron.schedule('0 0 * * *', async () => {
-    if (refreshRunning) return;
-    refreshRunning = true;
-    try {
-      const { applied } = await runBulkDailyRefresh();
-      console.log(`[scheduler] Daily credit refresh applied to ${applied} students`);
-      logActivity({ actor: 'scheduler', action: 'system.daily_refresh', detail: { applied } });
-    } catch (e) {
-      console.error('[scheduler] Daily refresh failed:', e.message);
-    } finally { refreshRunning = false; }
-  }, { timezone: 'Africa/Lagos' });
+  // Daily jobs: checked every half hour and at startup, so one missed while the server was down runs when it is back.
+  cron.schedule('*/30 * * * *', runDueJobs);
+  runDueJobs();
 
   cron.schedule('* * * * *', async () => {
     if (contestTickRunning) return;
@@ -44,26 +69,25 @@ function startScheduler() {
     } finally { contestTickRunning = false; }
   });
 
-  // v1.9.0 Weakness Autopilot — builds every active student's plan for the new day. Runs just after the credit refresh.
-  cron.schedule('30 0 * * *', async () => {
-    if (autopilotRunning) return;
-    autopilotRunning = true;
-    try {
-      const r = await runAutopilotNightly();
-      console.log(`[scheduler] Autopilot plans for ${r.day}: ${r.built} built, ${r.skipped} skipped, ${r.failed} failed`);
-      logActivity({ actor: 'scheduler', action: 'system.autopilot_nightly', detail: r });
-    } catch (e) {
-      console.error('[scheduler] Autopilot nightly failed:', e.message);
-    } finally { autopilotRunning = false; }
-  }, { timezone: 'Africa/Lagos' });
+  // Study reminders: every 30 minutes in the daytime, plus once at startup, so a sleeping or restarted server catches up.
+  // Only on Render unless REMINDERS_ENABLED=true, so a local dev server never emails real students.
+  if (process.env.RENDER || process.env.REMINDERS_ENABLED === 'true') {
+    const remind = async () => {
+      try {
+        const r = await sendStudyReminders();
+        if (r.sent || r.stopped) console.log(`[scheduler] Study reminders: ${r.sent} sent${r.stopped ? `, stopped: ${r.stopped}` : ''}`);
+      } catch (e) { console.error('[scheduler] Study reminders failed:', e.message); }
+    };
+    cron.schedule('*/30 9-19 * * *', remind, { timezone: 'Africa/Lagos' });
+    remind();
 
-  // Old activity-log rows are dropped after ACTIVITY_LOG_RETENTION_DAYS (default 365, 0 = keep forever).
-  cron.schedule('30 3 * * *', async () => {
-    try {
-      const n = await purgeOldActivity();
-      if (n) console.log(`[scheduler] Purged ${n} old activity-log rows`);
-    } catch (e) { console.error('[scheduler] Activity purge failed:', e.message); }
-  }, { timezone: 'Africa/Lagos' });
+    // Admin emails still queued (daily limit reached, or the server restarted) carry on here.
+    const campaigns = () => processCampaigns().catch((e) => console.error('[scheduler] Campaign send failed:', e.message));
+    // From 10am, so the morning's study reminders get the new day's quota first.
+    cron.schedule('*/30 10-19 * * *', campaigns, { timezone: 'Africa/Lagos' });
+    const hour = new Date(Date.now() + 60 * 60 * 1000).getUTCHours(); // Lagos
+    if (hour >= 10 && hour < 20) campaigns();
+  }
 
   console.log('[scheduler] Started: daily credit refresh (00:00 WAT), contest transitions + recurring spawns (every minute), Autopilot plans (00:30 WAT)');
 }

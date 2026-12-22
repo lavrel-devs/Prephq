@@ -35,6 +35,7 @@ async function spawnRecurringContests() {
   const nowMin = parseInt(now.hhmm.slice(0, 2), 10) * 60 + parseInt(now.hhmm.slice(3, 5), 10);
   const dayStart = new Date(`${now.dateStr}T00:00:00+01:00`);
   const GRACE_MIN = 15; // still spawn if the exact minute was missed (server asleep/restarting)
+  const CATCH_UP_MIN = 180; // ...or up to 3 hours late, if the template already existed at its slot
 
   const templates = await ContestTemplate.find({ active: true });
   for (const tpl of templates) {
@@ -42,7 +43,9 @@ async function spawnRecurringContests() {
     const m = /^(\d{2}):(\d{2})$/.exec(tpl.timeOfDay || '');
     if (!m) continue;
     const late = nowMin - (parseInt(m[1], 10) * 60 + parseInt(m[2], 10));
-    if (late < 0 || late > GRACE_MIN) continue;
+    if (late < 0 || late > CATCH_UP_MIN) continue;
+    // A template made after today's slot waits for the next one.
+    if (late > GRACE_MIN && !(tpl.createdAt <= new Date(Date.now() - late * 60 * 1000))) continue;
 
     // Claim today's slot atomically so overlapping ticks can't double-spawn.
     const claimed = await ContestTemplate.findOneAndUpdate(

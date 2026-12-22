@@ -15,4 +15,9 @@ async function reserve(name, limit) {
   }
   return false;
 }
-module.exports = { reserve };
+/** How many of today's (UTC) slots a provider has used, as counted by this app. */
+async function used(name) {
+  const row = await MailUsage.findById(`${name}:${new Date().toISOString().slice(0, 10)}`).lean();
+  return row ? row.count : 0;
+}
+module.exports = { reserve, used };

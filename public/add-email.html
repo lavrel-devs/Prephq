@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Add your email — Wreddi</title>
+<link rel="stylesheet" href="/vendor/fonts.css">
+<script src="/js/auth-guard.js"></script>
+<style>
+  :root { color-scheme: light dark; --bg:#F3F4FC; --card:#fff; --text:#171a2b; --muted:#5d627a; --line:#d5d8ea; --brand:#4f46e5; --err:#c0262d; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#10111a; --card:#1a1c29; --text:#eef0fb; --muted:#a7abc4; --line:#34374d; --brand:#6d66f0; --err:#ff8087; } }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:24px 16px; background:var(--bg); color:var(--text); font-family:system-ui,sans-serif; }
+  main { max-width:420px; margin:24px auto; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:24px; }
+  h1 { font-size:22px; margin:0 0 8px; }
+  p { color:var(--muted); line-height:1.5; }
+  label.f { display:block; font-weight:600; font-size:14px; margin:16px 0 6px; }
+  input[type=email], input[type=text] { width:100%; padding:12px; font-size:16px; border-radius:10px; border:1px solid var(--line); background:transparent; color:inherit; }
+  button { width:100%; padding:13px; margin-top:14px; font-size:16px; font-weight:700; border-radius:10px; border:0; background:var(--brand); color:#fff; cursor:pointer; }
+  button.alt { background:transparent; color:var(--muted); border:1px solid var(--line); }
+  button:disabled { opacity:.6; }
+  .promo { display:flex; gap:12px; align-items:center; margin-top:18px; padding:16px; border:2px solid var(--brand); border-radius:12px; font-size:18px; font-weight:700; cursor:pointer; }
+  .promo input { width:26px; height:26px; flex:none; accent-color:var(--brand); }
+  .promo small { display:block; font-size:13px; font-weight:400; color:var(--muted); margin-top:2px; }
+  #msg { min-height:1.2em; margin:14px 0 0; }
+  #msg.err { color:var(--err); }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Add your email</h1>
+  <p id="why">We use it for login and password reset codes.</p>
+
+  <label class="f" for="email">Email address</label>
+  <input type="email" id="email" autocomplete="email">
+  <button id="send">Send code</button>
+
+  <div id="step2" hidden>
+    <label class="f" for="code">6-digit code</label>
+    <input type="text" id="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
+    <label class="promo">
+      <input type="checkbox" id="promo" autocomplete="off">
+      <span>Send me offers and updates<small>Optional. You can unsubscribe at any time.</small></span>
+    </label>
+    <button id="verify">Verify email</button>
+  </div>
+
+  <p id="msg" role="status"></p>
+  <button class="alt" id="skip" hidden>Skip for now</button>
+  <button class="alt" id="logout">Log out</button>
+</main>
+<script>
+(function () {
+  if (!PhqAuth.requireSession('student')) return;
+  const $ = (id) => document.getElementById(id);
+  let me = {};
+  const home = () => { location.replace(me.track === 'secondary' ? '/secondary' : PhqAuth.postLoginPath()); };
+  const say = (text, bad) => { $('msg').textContent = text; $('msg').className = bad ? 'err' : ''; };
+
+  async function call(btn, path, body) {
+    btn.disabled = true; say('');
+    try {
+      const res = await PhqAuth.authFetch('/api/email-gate' + path, body && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) { say(data.error || 'Something went wrong. Please try again.', true); return null; }
+      return data;
+    } catch (e) { say('Network problem. Please try again.', true); return null; }
+    finally { btn.disabled = false; }
+  }
+
+  (async () => {
+    const d = await call($('send'), '');
+    if (!d) return;
+    me = d;
+    if (!d.needsEmail) return home();
+    $('email').value = d.email;
+    if (d.required) { $('why').textContent = 'A verified email is now required to keep using Wreddi. We use it for login and password reset codes.'; return; }
+    $('skip').hidden = false;
+    if (d.deadline) $('why').textContent += ' It becomes required on ' + new Date(d.deadline).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'Africa/Lagos' }) + '.';
+  })();
+
+  $('send').onclick = async () => {
+    if (!await call($('send'), '/code', { email: $('email').value })) return;
+    $('step2').hidden = false; $('send').textContent = 'Send a new code';
+    say('Code sent. Check your inbox and spam folder.'); $('code').focus();
+  };
+  $('verify').onclick = async () => {
+    if (await call($('verify'), '/verify', { email: $('email').value, code: $('code').value, promo: $('promo').checked })) home();
+  };
+  $('skip').onclick = () => { localStorage.setItem('phq_email_skip', me.matric); home(); };
+  $('logout').onclick = () => PhqAuth.logout();
+})();
+</script>
+</body>
+</html>

@@ -573,6 +573,9 @@ tbody td{padding:14px 16px;}
       <div class="nav-item" data-v="announcements" onclick="go('announcements',this)">
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M18 11V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h9l4 4v-6h1a2 2 0 0 0 2-2z"/></svg>Announcements
       </div>
+      <div class="nav-item" data-v="email" onclick="go('email',this)">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>Email
+      </div>
       <div class="nav-item" data-v="support" onclick="go('support',this)">
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg>Support <span id="nav-support-badge" class="badge b-no" style="display:none;margin-left:auto;">0</span>
       </div>
@@ -1225,6 +1228,12 @@ tbody td{padding:14px 16px;}
         <div id="sit-root"></div>
       </div>
 
+      <!-- ═══ EMAIL ═════════════════════════════════════ -->
+      <div id="v-email" class="view">
+        <div class="ph"><div><div class="ph-title">Email</div><div class="ph-sub">Offers and updates for students who asked for them</div></div></div>
+        <div id="eml-root"></div>
+      </div>
+
       <!-- ═══ PDF SOURCES ═══════════════════════════════ -->
       <div id="v-sources" class="view">
         <div class="ph"><div><div class="ph-title">PDF sources</div><div class="ph-sub">Read a PDF, check it page by page, and save the approved text</div></div></div>
@@ -1615,6 +1624,7 @@ tbody td{padding:14px 16px;}
       <input id="st-username" placeholder="e.g. goodnews_23" autocapitalize="none" autocomplete="off" oninput="checkAddStudentUsername()">
       <div style="font-size:11px;margin-top:4px;" id="st-username-hint">3–20 characters: letters, numbers, and underscores only</div>
     </div>
+    <div class="field" id="st-email-field" style="display:none;"><label>Email <span style="color:var(--t4);font-weight:400">(changing it means the student must verify again)</span></label><input id="st-email" type="email" autocomplete="off"></div>
     <div class="field"><label>Phone Number</label><input id="st-phone" type="tel" placeholder="e.g. 08012345678"></div>
     <div class="field"><label>WhatsApp Number</label><input id="st-whatsapp" type="tel" placeholder="e.g. 08012345678"></div>
     <div class="field"><label>Password <span style="color:var(--t4);font-weight:400">(leave blank = matric number)</span></label><input id="st-pass" placeholder="Custom password"></div>
@@ -1872,6 +1882,7 @@ tbody td{padding:14px 16px;}
 <script src="/js/admin-command.js"></script>
 <script src="/js/admin-links.js"></script>
 <script src="/js/admin-sites.js"></script>
+<script src="/js/admin-email.js"></script>
 <script src="/js/pdf-extract.js"></script>
 <script src="/js/admin-sources.js"></script>
 <script>
@@ -2119,7 +2130,7 @@ const VIEW_AREA = {
   dashboard:'analytics', analytics:'analytics', students:'students', payments:'payments',
   courses:'courses', questions:'questions', 'bulk-upload':'questions', 'ai-review':'questions', contests:'contests', recurring:'contests',
   transfers:'credits', announcements:'announcements', 'credit-settings':'settings', admins:'FULL', activity:'OWNER', support:'support', followups:'students', 'course-notes':'courses',
-  secondary:'secondary', security:'students', system:'system', command:'COMMAND', links:'links', sites:'sites', sources:'courses',
+  secondary:'secondary', security:'students', system:'system', command:'COMMAND', links:'links', sites:'sites', sources:'courses', email:'email',
 };
 function canView(area){
   if(area==='COMMAND') return ['analytics','bulk','crm','data','access'].some(a => canView(a));   // v1.15 Command centre: any of its four tools
@@ -3070,6 +3081,7 @@ function go(v, el) {
   if(v==='command') AdminCommand.open();
   if(v==='links') AdminLinks.open();
   if(v==='sites') AdminSites.open();
+  if(v==='email') AdminEmail.open();
   if(v==='sources') AdminSources.open();
   if(v==='followups') loadFollowups();
   if(v==='course-notes') loadJob();
@@ -3389,6 +3401,7 @@ async function moveTrack(matric, cur) {
 function openAddStudent() {
   editingSt = null;
   document.getElementById('m-st-title').textContent = 'Add Student';
+  document.getElementById('st-email-field').style.display = 'none';
   document.getElementById('m-st-btn').textContent = 'Add Student';
   document.getElementById('m-st-err').classList.remove('on');
   document.getElementById('st-reveal').style.display = 'none';
@@ -3414,6 +3427,8 @@ function editStudent(matric) {
   document.getElementById('st-matric').value = s.matric;
   document.getElementById('st-matric').disabled = true;
   document.getElementById('st-username').closest('.field').style.display = 'none'; // username is set post-signup for existing students
+  document.getElementById('st-email-field').style.display = '';
+  document.getElementById('st-email').value = s.email||'';
   document.getElementById('st-phone').value = s.phone||'';
   document.getElementById('st-whatsapp').value = s.whatsapp||'';
   document.getElementById('st-pass').value = '';
@@ -3479,9 +3494,14 @@ async function saveStudent() {
   try {
     let r, data;
     if (editingSt) {
+      // Sent only when changed. Reset codes can go to this address, so confirm it.
+      const typed = document.getElementById('st-email').value.trim().toLowerCase();
+      const before = (allStudents.find(x => x.matric === editingSt) || {}).email || '';
+      const email = typed === before ? undefined : typed;
+      if (email !== undefined && !confirm(email ? `Change this student's email to ${email}? Check the spelling: codes are sent there.` : "Remove this student's email?")) return;
       r = await adminFetch(`/api/admin/students/${editingSt}`, {
         method: 'PUT', headers: {'Content-Type':'application/json'},
-        body: JSON.stringify({ name, phone, whatsapp, password: pass||undefined })
+        body: JSON.stringify({ name, phone, whatsapp, email, password: pass||undefined })
       });
     } else {
       r = await adminFetch('/api/admin/students', {

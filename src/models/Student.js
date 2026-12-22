@@ -17,6 +17,7 @@ const StudentSchema = new mongoose.Schema({
   email:           { type: String, trim: true, lowercase: true },   // no default: missing must stay missing
   emailVerifiedAt: { type: Date, default: null },
   promoOptInAt:    { type: Date, default: null },                   // set only if they tick the promo box
+  lastReminderAt:  { type: Date, default: null },                   // last study-reminder email (at most one a day)
   phone:        { type: String, default: '' },
   whatsapp:     { type: String, default: '' },
   // Optional Telegram integration. The bot stores only the chat identifier,

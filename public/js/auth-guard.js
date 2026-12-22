@@ -28,6 +28,7 @@
   }
   function clearSession() {
     localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem('phq_email_skip'); // ask again after the next login
   }
 
   // ── Device fingerprint ────────────────────────────────────────

@@ -239,6 +239,52 @@ router.post('/recovery', recoveryLimiter, async (req, res) => {
   } catch (e) { res.status(500).json({ error: 'Could not send your request. Please try again.' }); }
 });
 
+// ── Forgot password by email code. The WhatsApp route above stays as the fallback. ──
+const resetLimiter = (max) => rateLimit({
+  windowMs: 15 * 60 * 1000, max, standardHeaders: true, legacyHeaders: false,
+  message: { error: 'Too many attempts from this network. Try again in a few minutes.' },
+});
+// Only an active account with a verified email can be reset this way.
+async function resettable(matric) {
+  const s = await Student.findOne({ matric }).select('email emailVerifiedAt active').lean();
+  return s && s.active !== false && s.email && s.emailVerifiedAt ? s : null;
+}
+
+// POST /api/auth/forgot-code  { matric }
+router.post('/forgot-code', resetLimiter(20), (req, res) => {
+  const matric = cleanMatric(req.body.matric);
+  if (!matric) return res.status(400).json({ error: 'Enter your matric number exactly as you registered it' });
+  // Answer BEFORE looking the account up, so neither the reply nor its timing shows whether it exists.
+  res.json({ message: 'If that account has a verified email, we have sent a code to it.' });
+  resettable(matric)
+    .then((s) => s && otp.requestOtp({ email: s.email, purpose: 'reset', subject: matric }))
+    .catch((e) => console.error('[auth] forgot-code', e.message));
+});
+
+// POST /api/auth/forgot-reset  { matric, otp, newPassword }  ("otp" so the activity log redacts it)
+router.post('/forgot-reset', resetLimiter(30), async (req, res) => {
+  try {
+    const matric = cleanMatric(req.body.matric);
+    const { newPassword } = req.body;
+    if (!matric) return res.status(400).json({ error: 'Enter your matric number exactly as you registered it' });
+    // Checked before the code, so a rejected password doesn't use the code up.
+    if (typeof newPassword !== 'string' || newPassword.length < 8 || newPassword.length > 72)
+      return res.status(400).json({ error: 'Choose a password of 8–72 characters' });
+    if (newPassword.trim().toUpperCase() === matric)
+      return res.status(400).json({ error: "Your password can't be the same as your matric number" });
+
+    const s = await resettable(matric);
+    const check = await otp.verifyOtp({ email: s ? s.email : '', purpose: 'reset', code: String(req.body.otp || '').trim(), subject: matric });
+    if (!s || !check.ok) return res.status(400).json({ error: 'Wrong or expired code' });
+
+    const passwordHash = await bcrypt.hash(newPassword, 10);
+    await Student.updateOne({ matric }, { passwordHash, password: '', mustChangePassword: false });
+    await Session.updateMany({ subjectId: matric, role: 'student', revoked: { $ne: true } }, { revoked: true, revokedAt: new Date() });
+    forgetSubject('student', matric);
+    res.json({ success: true });
+  } catch (e) { console.error('[auth] forgot-reset', e.message); res.status(500).json({ error: 'Could not reset your password. Please try again.' }); }
+});
+
 // POST /api/auth/change-password  { currentPassword, newPassword }
 // Used for the forced change after an admin-issued temporary password, and for changing it any time.
 router.post('/change-password', requireStudent, rateLimit({ windowMs: 15 * 60 * 1000, max: 10, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many attempts. Try again in a few minutes.' } }), async (req, res) => {

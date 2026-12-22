@@ -47,6 +47,11 @@ async function sendEmail({ to, subject, html, text, category = 'auth', idempoten
         // Log the reason only, never the body: it may contain a one-time code.
         console.error('[mail]', p.name, err.message);
         error = err.message;
+        // No answer from the provider: it may have accepted the message. Another provider could send a second copy,
+        // which is harmless for a code but not for bulk mail.
+        if (category !== 'auth' && ['TimeoutError', 'AbortError', 'TypeError'].includes(err.name)) {
+          return { ok: false, error: `No reply from ${p.name}, may have been delivered` };
+        }
       }
     }
     return { ok: false, error };

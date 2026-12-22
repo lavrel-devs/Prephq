@@ -443,6 +443,14 @@
     transition-duration:.001ms !important;
   }
 }
+#view-profile .mail-row{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;padding:8px 0;}
+#view-profile .mail-row b{display:block;font-size:15px;font-family:var(--ff-h);}
+#view-profile .mail-row small{display:block;font-size:12.5px;color:var(--t3);margin-top:3px;line-height:1.45;}
+#view-profile .mail-switch{appearance:none;-webkit-appearance:none;position:relative;flex:none;width:46px;height:28px;border-radius:14px;background:var(--t4);cursor:pointer;transition:background .2s;}
+#view-profile .mail-switch::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s;}
+#view-profile .mail-switch:checked{background:var(--brand);}
+#view-profile .mail-switch:checked::after{transform:translateX(18px);}
+#view-profile .mail-switch:disabled{opacity:.5;cursor:default;}
 </style>
 <div class="wrap">
   <div class="v-topbar">
@@ -502,6 +510,19 @@
     </div>
     <div class="referral-box" id="referral-code">—</div>
     <div style="font-size:12px;color:var(--t3);margin-top:10px;line-height:1.5;">Or share just the code: <b style="color:var(--t1);" id="p-referral-code-only">—</b> · <span id="referral-count">0</span> friends referred</div>
+  </div>
+
+  <div class="v-sec-title">Email</div>
+  <div class="card">
+    <label class="mail-row">
+      <span><b>Study reminders</b><small>An email when you have been away for 2 days or more.</small></span>
+      <input type="checkbox" role="switch" class="mail-switch" id="mail-reminder" autocomplete="off" disabled onchange="saveMailPref('reminder', this.checked)">
+    </label>
+    <label class="mail-row">
+      <span><b>Offers and updates</b><small>News and discounts from Wreddi.</small></span>
+      <input type="checkbox" role="switch" class="mail-switch" id="mail-promo" autocomplete="off" disabled onchange="saveMailPref('promo', this.checked)">
+    </label>
+    <div id="mail-note" style="font-size:12px;color:var(--t3);margin-top:12px;" role="status"></div>
   </div>
 
   <div class="v-sec-title">App Settings</div>
@@ -630,7 +651,36 @@ if (IS_SEC) root.classList.add('is-secondary');
 const API_BASE = '';
 let profileData = null;
 
+// The switches always show what the server says; they stay disabled until it has answered.
+function paintMail(p){
+  ['reminder','promo'].forEach(k => { const el = document.getElementById('mail-' + k); el.checked = p[k]; el.disabled = !p.verified; });
+  document.getElementById('mail-note').innerHTML = p.verified
+    ? 'Sent to ' + escHtml(p.email) + '. Login and reset codes are always sent.'
+    : '<a href="/add-email.html" style="color:var(--brand);font-weight:700;">Add and verify your email</a> to turn these on.';
+}
+async function loadMailPrefs(){
+  try{
+    const r = await PhqAuth.authFetch('/api/email-preferences', {}, 'student');
+    if(!r.ok) throw new Error();
+    paintMail(await r.json());
+  }catch(e){
+    ['reminder','promo'].forEach(k => { document.getElementById('mail-' + k).disabled = true; });
+    document.getElementById('mail-note').textContent = 'Could not load your email settings. Please try again.';
+  }
+}
+async function saveMailPref(category, on){
+  document.getElementById('mail-' + category).disabled = true;
+  try{
+    const r = await PhqAuth.authFetch('/api/email-preferences', { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ category, on }) }, 'student');
+    if(!r.ok) throw new Error();
+    paintMail(await r.json());
+  }catch(e){ toast('Could not save that'); await loadMailPrefs(); }
+}
+// Back from the unsubscribe page in another tab: show the new state.
+window.addEventListener('focus', loadMailPrefs);
+
 async function loadProfile(){
+  loadMailPrefs();
   try{
     const r = await PhqAuth.authFetch('/api/profile', {}, 'student');
     if(!r.ok){
@@ -1083,6 +1133,7 @@ window.generateStudyGuide = generateStudyGuide;
 window.copyReferral = copyReferral;
 window.toggleLowPower = toggleLowPower;
 window.toggleLite = toggleLite;
+window.saveMailPref = saveMailPref;
 window.spCreate = spCreate;
 window.spNew = spNew;
 window.spOff = spOff;

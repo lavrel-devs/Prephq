@@ -29,6 +29,7 @@ const AREAS = [
   { key: 'links',         label: 'Short links',             desc: 'Create, edit, switch off and delete short links, and see how many times each was opened' },
   // v1.19 Web pages
   { key: 'sites',         label: 'Web pages',               desc: 'Create, edit, switch off and delete web pages that show another website under our domain' },
+  { key: 'email',         label: 'Email',                   desc: 'Send offers and updates to students who opted in, and see (not change) opt-in status' },
   { key: 'access',        label: 'Access control',          desc: 'Block network addresses, see and end student sessions' },
 ];
 const AREA_KEYS = AREAS.map(a => a.key);
@@ -88,6 +89,7 @@ const RULES = [
   [/^\/data(\/|$)/, ['data']],
   [/^\/links(\/|$)/, ['links']],
   [/^\/sites(\/|$)/, ['sites']],                         // v1.19 Web pages                         // v1.18 Short links
+  [/^\/email(\/|$)/, ['email']],
   [/^\/access\/admin-sessions(\/|$)/, 'OWNER'],           // who is signed in to the admin panel
   [/^\/access(\/|$)/, ['access']],
 ];

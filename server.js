@@ -193,9 +193,11 @@ app.use('/api/admin', require('./src/routes/admin/admin.secondary.routes'));   /
 app.use('/api/admin', require('./src/routes/admin/admin.system.routes'));   // v1.14 monitoring, controls, database tools
 app.use('/api/admin', require('./src/routes/admin/admin.command.routes'));   // v1.15-v1.17 Command centre: insights, bulk, notes, data, access
 app.use('/api/admin', require('./src/routes/admin/admin.links.routes'));   // v1.18 short links (admin)
+app.use('/api/admin', require('./src/routes/admin/admin.email.routes'));   // promotional email
 app.use('/api/admin', require('./src/routes/admin/admin.sites.routes'));   // v1.19 web pages (admin)
 // v1.13.1: Secondary / JAMB accounts can only reach what utils/secondaryFence.js lists, on every student API below.
 app.use('/api', require('./src/middleware/auth').secondaryFence);
+app.use('/api/email-gate', require('./src/routes/emailGate.routes'));   // add-your-email screen
 app.use('/api/quiz', require('./src/routes/quiz.routes'));
 app.use('/api/written', require('./src/routes/written.routes'));   // v1.8.0 written (theory) exams
 app.use('/api/flashcards', require('./src/routes/flashcards.routes'));

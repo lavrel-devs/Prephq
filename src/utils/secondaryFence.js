@@ -10,6 +10,8 @@
 const RULES = [
   [/^\/secondary(\/|$)/,                 null],                       // the Secondary app itself (also guarded by requireTrack)
   [/^\/me$/,                             ['GET']],
+  [/^\/email-preferences$/,              ['GET', 'PUT']],
+  [/^\/email-gate(\/(code|verify))?$/,   ['GET', 'POST']],
   [/^\/profile$/,                        ['GET']],
   [/^\/profile\/display-name$/,          ['PUT']],
   [/^\/username(\/check\/[^/]+)?$/,      ['GET', 'POST']],

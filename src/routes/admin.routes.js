@@ -233,13 +233,32 @@ router.put('/students/:matric', async (req, res) => {
     }
 
     const matric = req.params.matric.toUpperCase();
+
+    // Correcting an email leaves it unverified, and consent does not carry over: the student verifies again.
+    let emailChanged = false;
+    if (req.body.email !== undefined) {
+      const email = String(req.body.email || '').trim().toLowerCase();
+      if (email && (email.length > 254 || !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(email)))
+        return res.status(400).json({ error: 'Enter a valid email address' });
+      const current = await Student.findOne({ matric }).select('email').lean();
+      if (!current) return res.status(404).json({ error: 'Student not found' });
+      if (email !== (current.email || '')) {
+        if (email && await Student.exists({ email, matric: { $ne: matric } }))
+          return res.status(409).json({ error: 'This email is already registered' });
+        emailChanged = true;
+        if (email) update.email = email; else update.$unset = { email: 1 };
+        update.emailVerifiedAt = null;
+        update.promoOptInAt = null;
+      }
+    }
+
     const r = await Student.updateOne({ matric }, update);
     if (!r.matchedCount) return res.status(404).json({ error: 'Student not found' });
 
     // Suspending here must cut off live sessions too (the dedicated
     // /users/:matric/status endpoint already did; this one didn't).
     // A changed password also signs out existing devices.
-    if (update.track) forgetSubject('student', matric);
+    if (update.track || emailChanged) forgetSubject('student', matric);
     if (update.active === false || update.passwordHash) {
       await Session.updateMany({ subjectId: matric, role: 'student', revoked: { $ne: true } }, { revoked: true, revokedAt: new Date() });
       forgetSubject('student', matric);

@@ -1,6 +1,7 @@
 const express = require('express');
 const Question = require('../models/Question');
 const Student = require('../models/Student');
+const MailOptOut = require('../models/MailOptOut');
 const Course = require('../models/Course');
 const Score = require('../models/Score');
 const QuestionAttempt = require('../models/QuestionAttempt');
@@ -237,6 +238,43 @@ router.post('/gpa/calculate', requireStudent, async (req, res) => {
 // GET /api/me — current logged-in student's profile + live credit balance.
 // The dashboard calls this on load/refresh so the credits shown are
 // never stale after an admin top-up or a quiz spend.
+// ── Email preferences (Profile > Email) ──
+// Reported as "on" only if that email really can be sent, so an unsubscribe link shows up here straight away.
+async function emailPreferences(matric) {
+  const s = await Student.findOne({ matric }).select('email emailVerifiedAt promoOptInAt').lean();
+  if (!s) return null;
+  if (!s.email || !s.emailVerifiedAt) return { verified: false, email: '', reminder: false, promo: false };
+  const out = (await MailOptOut.find({ email: s.email }).select('category').lean()).map((o) => o.category);
+  return { verified: true, email: s.email, reminder: !out.includes('reminder'), promo: !!s.promoOptInAt && !out.includes('promo') };
+}
+
+router.get('/email-preferences', requireStudent, async (req, res) => {
+  try {
+    const p = await emailPreferences(req.student.sub);
+    if (!p) return res.status(404).json({ error: 'Student not found' });
+    res.set('Cache-Control', 'no-store').json(p);
+  } catch (e) { console.error('[email-preferences]', e.message); res.status(500).json({ error: 'Could not load your email settings' }); }
+});
+
+router.put('/email-preferences', requireStudent, async (req, res) => {
+  try {
+    const { category, on } = req.body;
+    if (!['reminder', 'promo'].includes(category) || typeof on !== 'boolean') return res.status(400).json({ error: 'Invalid choice' });
+    const matric = req.student.sub;
+    const p = await emailPreferences(matric);
+    if (!p || !p.verified) return res.status(409).json({ error: 'Verify your email first' });
+    const key = { email: p.email, category };
+    if (on) {
+      if (category === 'promo') await Student.updateOne({ matric }, { promoOptInAt: new Date() });
+      await MailOptOut.deleteOne(key);
+    } else {
+      await MailOptOut.updateOne(key, { $setOnInsert: key }, { upsert: true });
+      if (category === 'promo') await Student.updateOne({ matric }, { promoOptInAt: null });
+    }
+    res.json(await emailPreferences(matric));
+  } catch (e) { console.error('[email-preferences]', e.message); res.status(500).json({ error: 'Could not save that. Please try again.' }); }
+});
+
 router.get('/me', requireStudent, async (req, res) => {
   try {
     const student = await Student.findOne({ matric: req.student.sub });

@@ -3,6 +3,7 @@ const { verifyAccessToken } = require('../utils/jwt');
 const Session = require('../models/Session');
 const Student = require('../models/Student');
 const Admin = require('../models/Admin');
+const emailGate = require('../utils/emailGate');
 
 function getBearerToken(req) {
   const header = req.headers.authorization || '';
@@ -62,9 +63,9 @@ async function isSessionAllowed(payload) {
   }
   if (ok) {
     if (payload.role === 'student') {
-      const st = await Student.findOne({ matric: payload.sub }).select('active mustChangePassword track').lean();
+      const st = await Student.findOne({ matric: payload.sub }).select('active mustChangePassword track email emailVerifiedAt').lean();
       ok = !!st && st.active !== false;
-      if (ok) flags = { mustChange: st.mustChangePassword === true, track: st.track === 'secondary' ? 'secondary' : 'university' };
+      if (ok) flags = { mustChange: st.mustChangePassword === true, track: st.track === 'secondary' ? 'secondary' : 'university', verified: emailGate.isVerified(st) };
     } else if (payload.role === 'admin') {
       const a = await Admin.findOne({ username: payload.sub }).select('active fullAccess permissions isOwner').lean();
       ok = !!a && a.active !== false;
@@ -131,6 +132,10 @@ async function requireStudent(req, res, next) {
     return res.status(403).json({ error: 'Please choose a new password to continue', code: 'PASSWORD_CHANGE_REQUIRED' });
   }
 
+  if (hit && hit.flags && !hit.flags.verified && emailGate.enforced() && !emailGate.allows(req.method, req.originalUrl)) {
+    return res.status(403).json({ error: 'Add and verify your email to continue', code: 'EMAIL_REQUIRED' });
+  }
+
   req.student = payload; // { sub: matric, role, sid }
   touchActivity(payload.sid, payload.sub);
   next();
@@ -159,6 +164,13 @@ async function studentTrack(payload) {
   if (!(await isSessionAllowed(payload))) return null;
   const hit = allowCache.get(`${payload.role}:${payload.sub}:${payload.sid || ''}`);
   return (hit && hit.flags && hit.flags.track) || 'university';
+}
+
+// For non-HTTP entry points (study room sockets): true once the deadline has passed and this student is unverified.
+async function emailBlocked(payload) {
+  if (payload.role !== 'student' || !emailGate.enforced() || !(await isSessionAllowed(payload))) return false;
+  const hit = allowCache.get(`${payload.role}:${payload.sub}:${payload.sid || ''}`);
+  return !!(hit && hit.flags && !hit.flags.verified);
 }
 
 // v1.13.1: global fence for Secondary accounts. Mounted once in front of every student API. A request with no / invalid /
@@ -231,4 +243,4 @@ function adminGate(req, res, next) {
   return res.status(403).json({ error: "You don't have permission to do that", code: 'FORBIDDEN_AREA' });
 }
 
-module.exports = { adminGate, requireStudent, requireTrack, secondaryFence, studentTrack, requireAdmin, getBearerToken, isSessionAllowed, forgetSubject, safeEqual };
+module.exports = { adminGate, requireStudent, requireTrack, secondaryFence, studentTrack, requireAdmin, getBearerToken, isSessionAllowed, forgetSubject, safeEqual, emailBlocked };
