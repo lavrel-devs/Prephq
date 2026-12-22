@@ -1,4 +1,5 @@
 const express = require('express');
+const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 
 const Student = require('../models/Student');
@@ -136,8 +137,11 @@ router.post('/students', async (req, res) => {
     if (!matric) return res.status(400).json({ error: 'Matric can only contain letters, numbers, spaces and / - _ . (3–30 characters)' });
     if (!name) return res.status(400).json({ error: 'Name must be 2–80 characters with no < or >' });
     if (phone === null || whatsapp === null) return res.status(400).json({ error: 'Phone numbers can only contain digits, +, -, ( ) and spaces' });
-    if (password !== undefined && password !== '' && (typeof password !== 'string' || password.length < 4 || password.length > 72))
-      return res.status(400).json({ error: 'Password must be 4–72 characters' });
+    const email = String(req.body.email || '').trim().toLowerCase();
+    if (email.length > 254 || !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(email))
+      return res.status(400).json({ error: 'Enter a valid email address' });
+    if (password !== undefined && password !== '' && (typeof password !== 'string' || password.length < 8 || password.length > 72))
+      return res.status(400).json({ error: 'Password must be 8–72 characters' });
 
     // v1.3: username required here too, same rules as self-registration.
     if (typeof username !== 'string' || !username.trim())
@@ -151,14 +155,18 @@ router.post('/students', async (req, res) => {
 
     const exists = await Student.findOne({ matric });
     if (exists) return res.status(409).json({ error: 'Matric already exists' });
+    if (await Student.exists({ email })) return res.status(409).json({ error: 'This email is already registered' });
 
-    const pw = (typeof password === 'string' && password) ? password : matric;
+    // Temporary either way: the student must change it at first login.
+    const pw = (typeof password === 'string' && password) ? password : crypto.randomBytes(9).toString('base64url');
     const passwordHash = await bcrypt.hash(pw, 10);
     let student;
     try {
       student = await Student.create({
         matric,
         passwordHash,
+        mustChangePassword: true,
+        email,             // unverified until the student confirms a code
         name,
         phone,
         whatsapp,
@@ -167,7 +175,7 @@ router.post('/students', async (req, res) => {
         usernameChangedAt: new Date(),
       });
     } catch (e) {
-      if (e.code === 11000) return res.status(409).json({ error: 'Matric or username already exists' });
+      if (e.code === 11000) return res.status(409).json({ error: 'Matric, username or email already exists' });
       throw e;
     }
 
@@ -196,7 +204,16 @@ router.post('/students', async (req, res) => {
       });
     }
 
-    res.status(201).json({ matric: student.matric, name: student.name, password: pw });
+    const site = (process.env.APP_URL || process.env.SELF_URL || '').replace(/\/+$/, '');
+    const sent = await require('../services/mail').sendEmail({
+      to: email,
+      category: 'auth',
+      subject: 'Your Wreddi account',
+      text: `An account has been created for you on Wreddi.\n\nMatric number: ${student.matric}\nTemporary password: ${pw}\n${site ? `Sign in: ${site}\n` : ''}\nYou will be asked to choose your own password when you first sign in.`,
+    });
+
+    // The password reaches the admin only if the email could not be sent.
+    res.status(201).json({ matric: student.matric, name: student.name, emailed: sent.ok, password: sent.ok ? undefined : pw });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 

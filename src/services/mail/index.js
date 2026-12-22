@@ -1,4 +1,5 @@
 // The one place the app sends email from.
+const crypto = require('crypto');
 const resend = require('./providers/resend');
 const brevo = require('./providers/brevo');
 const mailjet = require('./providers/mailjet');
@@ -11,6 +12,8 @@ const ROUTES = {
   reminder: [brevo, mailjet],
   promo: [mailjet, brevo],
 };
+// Stops anyone flooding one inbox or draining the daily quota, whichever screen they use.
+const AUTH_PER_ADDRESS_PER_DAY = 10;
 const EMAIL_RE = /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/;
 
 /**
@@ -38,6 +41,10 @@ async function sendEmail({ to, subject, html, text, category = 'auth', idempoten
     }
 
     let error = 'Daily email limit reached';
+    if (category === 'auth') {
+      const who = crypto.createHash('sha256').update(to.toLowerCase()).digest('hex').slice(0, 24);
+      if (!(await usage.reserve(`to-${who}`, AUTH_PER_ADDRESS_PER_DAY))) return { ok: false, error };
+    }
     for (const p of providers) {
       if (!(await usage.reserve(p.name, p.dailyLimit))) continue;
       try {

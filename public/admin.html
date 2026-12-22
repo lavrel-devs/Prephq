@@ -1615,7 +1615,7 @@ tbody td{padding:14px 16px;}
 <div class="modal-bg" id="m-add-student" onclick="closeMBg(event,'m-add-student')">
   <div class="modal">
     <div class="modal-title" id="m-st-title">Add Student</div>
-    <div class="modal-sub">Fill in details. Password defaults to matric number.</div>
+    <div class="modal-sub">Fill in details. A temporary password is emailed to the student.</div>
     <div class="err" id="m-st-err"></div>
     <div class="field"><label>Full Name *</label><input id="st-name" placeholder="e.g. Goodnews Financial" autocomplete="off"></div>
     <div class="field"><label>Matric Number *</label><input id="st-matric" placeholder="e.g. PSC25CHM102" autocapitalize="characters" id="st-matric-inp"></div>
@@ -1624,10 +1624,10 @@ tbody td{padding:14px 16px;}
       <input id="st-username" placeholder="e.g. goodnews_23" autocapitalize="none" autocomplete="off" oninput="checkAddStudentUsername()">
       <div style="font-size:11px;margin-top:4px;" id="st-username-hint">3–20 characters: letters, numbers, and underscores only</div>
     </div>
-    <div class="field" id="st-email-field" style="display:none;"><label>Email <span style="color:var(--t4);font-weight:400">(changing it means the student must verify again)</span></label><input id="st-email" type="email" autocomplete="off"></div>
+    <div class="field" id="st-email-field"><label>Email * <span style="color:var(--t4);font-weight:400">(changing it later means the student must verify again)</span></label><input id="st-email" type="email" autocomplete="off"></div>
     <div class="field"><label>Phone Number</label><input id="st-phone" type="tel" placeholder="e.g. 08012345678"></div>
     <div class="field"><label>WhatsApp Number</label><input id="st-whatsapp" type="tel" placeholder="e.g. 08012345678"></div>
-    <div class="field"><label>Password <span style="color:var(--t4);font-weight:400">(leave blank = matric number)</span></label><input id="st-pass" placeholder="Custom password"></div>
+    <div class="field"><label>Password <span style="color:var(--t4);font-weight:400">(leave blank = random)</span></label><input id="st-pass" placeholder="Custom password"></div>
     <div class="sdiv"></div>
     <div style="font-size:12px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.07em;margin-bottom:10px;">Payment (optional)</div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
@@ -3401,11 +3401,10 @@ async function moveTrack(matric, cur) {
 function openAddStudent() {
   editingSt = null;
   document.getElementById('m-st-title').textContent = 'Add Student';
-  document.getElementById('st-email-field').style.display = 'none';
   document.getElementById('m-st-btn').textContent = 'Add Student';
   document.getElementById('m-st-err').classList.remove('on');
   document.getElementById('st-reveal').style.display = 'none';
-  ['st-name','st-matric','st-username','st-phone','st-whatsapp','st-pass','st-amount','st-ref','st-note'].forEach(id => {
+  ['st-name','st-matric','st-username','st-email','st-phone','st-whatsapp','st-pass','st-amount','st-ref','st-note'].forEach(id => {
     const el = document.getElementById(id); if(el) el.value = '';
   });
   document.getElementById('st-username').closest('.field').style.display = '';
@@ -3427,7 +3426,6 @@ function editStudent(matric) {
   document.getElementById('st-matric').value = s.matric;
   document.getElementById('st-matric').disabled = true;
   document.getElementById('st-username').closest('.field').style.display = 'none'; // username is set post-signup for existing students
-  document.getElementById('st-email-field').style.display = '';
   document.getElementById('st-email').value = s.email||'';
   document.getElementById('st-phone').value = s.phone||'';
   document.getElementById('st-whatsapp').value = s.whatsapp||'';
@@ -3506,7 +3504,7 @@ async function saveStudent() {
     } else {
       r = await adminFetch('/api/admin/students', {
         method: 'POST', headers: {'Content-Type':'application/json'},
-        body: JSON.stringify({ matric, name, username, phone, whatsapp, password: pass||matric, amount: amount||'', method, reference: ref, note })
+        body: JSON.stringify({ matric, name, username, phone, whatsapp, email: document.getElementById('st-email').value.trim(), password: pass||undefined, amount: amount||'', method, reference: ref, note })
       });
     }
     data = await r.json();
@@ -3514,14 +3512,15 @@ async function saveStudent() {
 
     if (!editingSt) {
       // Show login reveal
-      const pw = data.password || pass || matric;
+      const pw = data.emailed ? 'Sent to their email' : data.password;
+      if (!data.emailed) { errEl.textContent = 'Account created, but the email failed. Give the student this password yourself.'; errEl.classList.add('on'); }
       document.getElementById('rv-matric').textContent = data.matric;
       document.getElementById('rv-pass').textContent   = pw;
       document.getElementById('rv-url').textContent    = window.location.origin;
       document.getElementById('st-reveal').style.display = 'block';
       document.getElementById('m-st-btn').textContent = 'Add Another';
       // Reset form for next student
-      ['st-name','st-matric','st-username','st-phone','st-whatsapp','st-pass','st-amount','st-ref','st-note'].forEach(id => {
+      ['st-name','st-matric','st-username','st-email','st-phone','st-whatsapp','st-pass','st-amount','st-ref','st-note'].forEach(id => {
         const el = document.getElementById(id); if(el) el.value = '';
       });
       document.getElementById('st-username-hint').textContent = '3–20 characters: letters, numbers, and underscores only';
