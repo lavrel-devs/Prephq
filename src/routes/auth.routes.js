@@ -20,6 +20,14 @@ const { requireStudent, forgetSubject } = require('../middleware/auth');
 const { uniqueCode, pickAdminContact, waUrl } = require('../services/support.service');
 
 const router = express.Router();
+const otp = require('../services/otp.service');
+
+const EMAIL_RE = /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/;
+// Generous per-IP cap (a whole hostel can share one address); otp.service also limits each email.
+const signupCodeLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false,
+  message: { error: 'Too many code requests from this network. Try again in a few minutes.' },
+});
 
 const SESSION_INACTIVITY_MIN = parseInt(process.env.SESSION_INACTIVITY_MIN || '180', 10);
 
@@ -79,6 +87,18 @@ async function issueSession({ subjectId, role, req, deviceFingerprint, flaggedNe
 //  STUDENT AUTH
 // ══════════════════════════════════════════════════════════════
 
+// POST /api/auth/signup-code  { email } — emails the 6-digit code needed to register.
+router.post('/signup-code', signupCodeLimiter, async (req, res) => {
+  try {
+    const email = otp.normalizeEmail(req.body.email);
+    if (!EMAIL_RE.test(email)) return res.status(400).json({ error: 'Enter a valid email address' });
+    if (await Student.exists({ email })) return res.status(409).json({ error: 'This email is already registered' });
+    const r = await otp.requestOtp({ email, purpose: 'signup' });
+    if (!r.ok) return res.status(r.retryAfter ? 429 : 502).json({ error: r.error, retryAfter: r.retryAfter });
+    res.json({ message: 'Code sent' });
+  } catch (e) { console.error('[auth] signup-code', e); res.status(500).json({ error: 'Could not send the code. Please try again.' }); }
+});
+
 // POST /api/auth/register — free, open signup. Every new account starts on the free tier.
 router.post('/register', async (req, res) => {
   try {
@@ -125,13 +145,24 @@ router.post('/register', async (req, res) => {
     if (exists)
       return res.status(409).json({ error: 'This matric number is already registered' });
 
+    const email = otp.normalizeEmail(req.body.email);
+    if (!EMAIL_RE.test(email)) return res.status(400).json({ error: 'Enter a valid email address' });
+    if (await Student.exists({ email })) return res.status(409).json({ error: 'This email is already registered' });
+
     const passwordHash = await bcrypt.hash(password, 10); // bcrypt only — the plaintext is never stored or returned
+
+    // Checked last, so a mistake elsewhere on the form doesn't use up the code.
+    const codeCheck = await otp.verifyOtp({ email, purpose: 'signup', code: String(req.body.emailCode || '').trim() });
+    if (!codeCheck.ok) return res.status(400).json({ error: codeCheck.error });
 
     let student;
     try {
       student = await Student.create({
         matric,
         passwordHash,
+        email,
+        emailVerifiedAt:   new Date(),
+        promoOptInAt:      req.body.promo === true ? new Date() : null,
         name,
         university,
         department,
@@ -153,6 +184,7 @@ router.post('/register', async (req, res) => {
       // pre-checks above; the unique indexes catch them here.
       if (e.code === 11000) {
         const dupUser = e.keyPattern && e.keyPattern.username;
+        if (e.keyPattern && e.keyPattern.email) return res.status(409).json({ error: 'This email is already registered' });
         return res.status(409).json({ error: dupUser ? 'Username already taken' : 'This matric number is already registered' });
       }
       throw e;

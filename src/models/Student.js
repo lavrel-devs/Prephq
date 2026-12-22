@@ -13,6 +13,10 @@ const StudentSchema = new mongoose.Schema({
   password:     { type: String, default: '' },       // legacy plaintext (deprecated, do not write to this anymore)
   passwordHash: { type: String, default: '' },        // bcrypt hash (v1.1.0+)
   name:         { type: String, required: true, trim: true },
+  // Email is stored only after the student proves they own it (see services/otp.service.js).
+  email:           { type: String, trim: true, lowercase: true },   // no default: missing must stay missing
+  emailVerifiedAt: { type: Date, default: null },
+  promoOptInAt:    { type: Date, default: null },                   // set only if they tick the promo box
   phone:        { type: String, default: '' },
   whatsapp:     { type: String, default: '' },
   // Optional Telegram integration. The bot stores only the chat identifier,
@@ -206,5 +210,6 @@ const StudentSchema = new mongoose.Schema({
 StudentSchema.index({ username: 1 }, { unique: true, sparse: true });
 StudentSchema.index({ referralCode: 1 }, { unique: true, sparse: true });
 StudentSchema.index({ telegramChatId: 1 }, { unique: true, sparse: true });
+StudentSchema.index({ email: 1 }, { unique: true, partialFilterExpression: { email: { $type: 'string' } } });
 
 module.exports = mongoose.model('Student', StudentSchema);

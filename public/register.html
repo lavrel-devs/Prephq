@@ -356,6 +356,21 @@ body{
       <div class="hint">Have a friend's referral link or code? Enter it here — you'll both get bonus credits.</div>
     </div>
 
+    <div class="fg">
+      <label>Email Address *</label>
+      <input id="r-email" type="email" placeholder="e.g. ada@gmail.com" autocomplete="email" autocapitalize="none" maxlength="254">
+      <div class="hint">We’ll send a 6-digit code here to confirm it’s yours.</div>
+      <label style="display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-weight:400;">
+        <input id="r-promo" type="checkbox" style="width:auto;flex:none;margin-top:3px;box-shadow:none;">
+        <span>Send me Wreddi offers and updates (optional)</span>
+      </label>
+    </div>
+    <div class="fg">
+      <label>Email Code *</label>
+      <input id="r-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 digits">
+      <div class="hint">Check your inbox and spam folder. <a href="#" id="r-resend" onclick="resendCode(event)" style="color:var(--brand);font-weight:600;">Send a new code</a></div>
+    </div>
+
     <div id="reg-legal" style="display:none;font-size:12px;color:var(--t3);line-height:1.55;margin:4px 2px 14px;text-align:center;">By creating an account you agree to our <a href="/terms" target="_blank" rel="noopener" style="color:var(--brand);font-weight:600;">Terms &amp; Conditions</a>, <a href="/privacy" target="_blank" rel="noopener" style="color:var(--brand);font-weight:600;">Privacy Policy</a>, <a href="/cookies" target="_blank" rel="noopener" style="color:var(--brand);font-weight:600;">Cookies &amp; Storage</a>, <a href="/acceptable-use" target="_blank" rel="noopener" style="color:var(--brand);font-weight:600;">Acceptable Use</a>, <a href="/payments-refunds" target="_blank" rel="noopener" style="color:var(--brand);font-weight:600;">Payments &amp; Refunds</a> and <a href="/ai-disclaimer" target="_blank" rel="noopener" style="color:var(--brand);font-weight:600;">AI Disclaimer</a>, and you consent to the collection and use of your information as they describe.</div>
 
     <div class="wizard-actions">
@@ -396,13 +411,14 @@ body{
   if(ref) document.getElementById('r-referral').value = ref.toUpperCase();
 })();
 
-const ALL_FIELDS = ['r-track','r-name','r-university','r-department','r-matric','r-username','r-phone','r-whatsapp','r-pass','r-pass2','r-referral'];
+const ALL_FIELDS = ['r-track','r-name','r-university','r-department','r-matric','r-username','r-phone','r-whatsapp','r-pass','r-pass2','r-referral','r-email','r-code'];
 const regPromptsById = {
   'r-track': 'Which account do you need?', 'r-name': 'What should we call you?',
   'r-university': 'Which university or school do you attend?', 'r-department': 'What department are you in?',
   'r-matric': 'What is your matric number?', 'r-username': 'Choose a username for your account.',
   'r-phone': 'What phone number can we reach you on?', 'r-whatsapp': 'What is your WhatsApp number?',
-  'r-pass': 'Create a password for your account.', 'r-pass2': 'Confirm your password.', 'r-referral': 'Do you have a referral code? (Optional)'
+  'r-pass': 'Create a password for your account.', 'r-pass2': 'Confirm your password.', 'r-referral': 'Do you have a referral code? (Optional)',
+  'r-email': 'What is your email address?', 'r-code': 'Enter the code we emailed you.'
 };
 // v1.12: Secondary / JAMB accounts skip the department step; the track is chosen first and can't be changed afterwards.
 let regFieldOrder = ALL_FIELDS.slice();
@@ -461,9 +477,33 @@ async function regNext() {
   if (id === 'r-pass' && value.length < 8) { regError('Choose a password with at least 8 characters.'); return; }
   if (id === 'r-pass' && value.trim().toUpperCase() === document.getElementById('r-matric').value.trim().toUpperCase()) { regError('Your password can’t be the same as your matric number.'); return; }
   if (id === 'r-pass2' && value !== document.getElementById('r-pass').value) { regError('Those passwords do not match yet. Please try again.'); return; }
+  if (id === 'r-email') {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) { regError('Please enter a valid email address.'); return; }
+    // Going Back and Continue again shouldn't burn another code.
+    if (value.toLowerCase() !== codeSentTo && !(await sendSignupCode(value))) return;
+  }
+  if (id === 'r-code' && !/^\d{6}$/.test(value)) { regError('The code is 6 digits.'); return; }
   if (regStep === regFieldOrder.length - 1) return doRegister();
   regStep++; showRegStep();
   document.getElementById(regFieldOrder[regStep]).focus();
+}
+let codeSentTo = '';
+async function sendSignupCode(email) {
+  const btn = document.getElementById('reg-btn');
+  btn.disabled = true;
+  try {
+    const r = await fetch('/api/auth/signup-code', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) });
+    const d = await r.json();
+    if (!r.ok) { regError(d.error || 'Could not send the code.'); return false; }
+    codeSentTo = email.toLowerCase();
+    return true;
+  } catch (e) { regError('Cannot connect to server.'); return false; }
+  finally { btn.disabled = false; }
+}
+async function resendCode(event) {
+  event.preventDefault();
+  document.getElementById('reg-err').classList.remove('on');
+  if (await sendSignupCode(document.getElementById('r-email').value.trim())) document.getElementById('r-resend').textContent = 'New code sent';
 }
 function regBack() { if (regStep > 0) { regStep--; document.getElementById('reg-err').classList.remove('on'); showRegStep(); document.getElementById(regFieldOrder[regStep]).focus(); } }
 ALL_FIELDS.filter(id => id !== 'r-track').forEach(id => document.getElementById(id).addEventListener('keydown', event => {
@@ -553,7 +593,8 @@ async function doRegister() {
     const r = await fetch('/api/auth/register', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ track, name, university, department, matric, username, phone, whatsapp, password, referralCode: referralCode || undefined }),
+      body: JSON.stringify({ track, name, university, department, matric, username, phone, whatsapp, password, referralCode: referralCode || undefined,
+        email: document.getElementById('r-email').value.trim(), emailCode: document.getElementById('r-code').value.trim(), promo: document.getElementById('r-promo').checked }),
     });
     const d = await r.json();
 

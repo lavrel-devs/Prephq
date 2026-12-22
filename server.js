@@ -64,6 +64,7 @@ app.get('/api/platform/status', async (req, res) => {
   try { const cfgSvc = require('./src/services/platformConfig.service'); res.set('Cache-Control', 'no-store'); res.json(cfgSvc.publicStatus(await cfgSvc.get(), req.query.track)); }
   catch (e) { res.json({ maintenance: null, banner: null, secondary: { enabled: true, signupsOpen: true, motd: '' }, signupsOpen: true }); }
 });
+app.use('/api/email', require('./src/routes/email.routes')); // unsubscribe links work even in maintenance
 app.use('/api', require('./src/middleware/platformGate').platformGate);
 
 // ══════════════════════════════════════════════════════════════

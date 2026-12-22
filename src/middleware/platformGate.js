@@ -15,7 +15,7 @@ function decide(cfg, method, path, body) {
     return { status: 503, code: 'MAINTENANCE', error: cfg.maintenance.message || 'Wreddi is being updated. Please check back shortly.', eta: cfg.maintenance.eta || '' };
   }
   const sw = cfg.switches, sec = cfg.secondary;
-  if (m === 'POST' && p === '/auth/register') {
+  if (m === 'POST' && (p === '/auth/register' || p === '/auth/signup-code')) {
     if (sw.signups === false) return off('New sign-ups are paused right now. Please try again later.', 'SIGNUPS_CLOSED', 403);
     if (body && body.track === 'secondary' && (!sec.enabled || !sec.signupsOpen)) return off('Secondary / JAMB sign-ups are closed right now. Please try again later.', 'SIGNUPS_CLOSED', 403);
   }
