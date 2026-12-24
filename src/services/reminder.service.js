@@ -2,6 +2,8 @@
 // day (Nigerian time) before sending, so restarts and overlapping runs can't email anyone twice.
 const Student = require('../models/Student');
 const mail = require('./mail');
+const { rankWarningFor, formatEmailRankWarning } = require('./rank-warning.service');
+const { watDay } = require('./rank.logic');
 
 const DAY = 24 * 60 * 60 * 1000, WAT = 60 * 60 * 1000;
 const BATCH = 1000;          // more than one day's provider limits
@@ -24,16 +26,18 @@ async function sendStudyReminders(now = Date.now()) {
       email: { $type: 'string' },
       emailVerifiedAt: { $ne: null },
       ...notToday,
-    }).sort({ lastReminderAt: 1 }).limit(BATCH).select('matric name email lastReminderAt').lean(); // longest-waiting first
+    }).sort({ lastReminderAt: 1 }).limit(BATCH).select('matric name email lastReminderAt rankPoints rankDay rankDecayed track').lean(); // longest-waiting first
 
     const app = (process.env.APP_URL || process.env.SELF_URL || '').replace(/\/+$/, '');
     let failures = 0;
     for (const s of students) {
       const claim = await Student.updateOne({ matric: s.matric, ...notToday }, { lastReminderAt: new Date(now) });
       if (!claim.modifiedCount) continue;
+      const plan = `Hi ${String(s.name || '').split(' ')[0] || 'there'},\n\nTime to read. Your plan for today:\n- Answer 20 practice questions\n- Review one weak topic\n- Do one 25-minute focus session\n- Check your progress`;
+      const rankWarning = formatEmailRankWarning(rankWarningFor(s, watDay(now)));
       const r = await mail.sendEmail({
         to: s.email, category: 'reminder', subject: 'Your study plan for today',
-        text: `Hi ${String(s.name || '').split(' ')[0] || 'there'},\n\nTime to read. Your plan for today:\n- Answer 20 practice questions\n- Review one weak topic\n- Do one 25-minute focus session\n- Check your progress\n\n${app}/dashboard`,
+        text: `${plan}${rankWarning ? `\n\n${rankWarning}` : ''}\n\n${app}/dashboard`,
       });
       if (r.ok) { result.sent++; failures = 0; continue; }
       if (r.skipped) continue; // opted out

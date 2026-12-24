@@ -18,6 +18,7 @@ const { chat: tutorChat } = require('./brainiac.service');
 const { progress14, watDay } = require('./study.service');
 const CourseNote = require('../models/CourseNote');
 const StudyRoom = require('../models/StudyRoom');
+const { rankWarningFor, formatTelegramRankWarning } = require('./rank-warning.service');
 const { getWeakTopics } = require('./weakTopics.service');
 const { evaluateAndAward } = require('./achievements.service');
 const fs = require('fs/promises');
@@ -438,16 +439,17 @@ async function processReminders() {
     await send(claimed.chatId, `🔔 <b>Study reminder</b>\n\n${esc(claimed.text)}`).catch(error => console.error('[telegram] reminder send:', error.message));
   }
 }
-async function processDailyPlans() {
+async function processDailyPlans(now = new Date()) {
   if (!TOKEN) return;
-  const now = new Date(); const wat = new Date(now.getTime() + 60 * 60 * 1000);
+  const instant = new Date(now); const wat = new Date(instant.getTime() + 60 * 60 * 1000);
   if (wat.getUTCHours() !== 7) return;
   const date = wat.toISOString().slice(0, 10);
   const students = await Student.find({ telegramChatId: { $exists: true, $ne: '' }, telegramLastPlanDate: { $ne: date }, active: { $ne: false } }).limit(100);
   for (const student of students) {
     const claimed = await Student.findOneAndUpdate({ _id: student._id, telegramLastPlanDate: { $ne: date } }, { $set: { telegramLastPlanDate: date } }, { new: true });
     if (!claimed) continue;
-    await send(student.telegramChatId, `<b>Good morning, ${esc(student.name)}</b>\n\nYour daily study plan is ready.\n• Answer 20 practice questions\n• Review one weak topic with /coach\n• Use /focus 25 to begin a session\n• Check your progress with /progress`).catch(() => {});
+    const rankWarning = formatTelegramRankWarning(rankWarningFor(student, date));
+    await send(student.telegramChatId, `<b>Good morning, ${esc(student.name)}</b>\n\nYour daily study plan is ready.\n• Answer 20 practice questions\n• Review one weak topic with /coach\n• Use /focus 25 to begin a session\n• Check your progress with /progress${rankWarning}`).catch(() => {});
   }
 }
 async function startFlashcards(chatId, args) {
@@ -571,4 +573,4 @@ async function startTelegramBot() {
   catch (error) { console.error('[telegram] startup failed:', error.message); }
 }
 function stopTelegramBot() { stopped = true; flows.clear(); quizzes.clear(); flashcards.clear(); if (reminderWorker) clearInterval(reminderWorker); for (const timer of timers.values()) clearTimeout(timer); timers.clear(); }
-module.exports = { startTelegramBot, stopTelegramBot };
+module.exports = { startTelegramBot, stopTelegramBot, processDailyPlans };

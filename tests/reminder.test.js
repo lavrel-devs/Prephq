@@ -12,7 +12,12 @@ const { signAccessToken } = require('../src/utils/jwt');
 const NOW = Date.parse('2027-03-10T10:00:00+01:00');
 const ago = (days) => new Date(NOW - days * 86400000);
 const mk = (matric, more) => ({ matric, name: matric, active: true, email: `${matric.toLowerCase()}@x.com`, emailVerifiedAt: ago(30), promoOptInAt: null, lastActiveAt: ago(3), lastReminderAt: null, ...more });
-let students = [mk('A'), mk('B'), mk('RECENT', { lastActiveAt: ago(1) }), mk('UNVERIFIED', { emailVerifiedAt: null })];
+let students = [
+  mk('A', { rankPoints: 110, rankDay: '2027-03-08', rankDecayed: 0, track: 'university' }),
+  mk('B', { rankPoints: 300, rankDay: '2027-03-09', rankDecayed: 0 }),
+  mk('RECENT', { lastActiveAt: ago(1), rankPoints: 200, rankDay: '2027-03-10' }),
+  mk('UNVERIFIED', { emailVerifiedAt: null }),
+];
 const match = (row, f) => new mingo.Query(f, { useStrictMode: false }).test(row);
 const chain = (v) => ({ sort() { return this; }, limit() { return this; }, select() { return this; }, lean: async () => v });
 Student.find = (f) => chain(students.filter((s) => match(s, { ...f, email: { $exists: true } })).map((s) => ({ ...s })));
@@ -41,9 +46,13 @@ app.use('/api', require('../src/routes/student.routes'));
   // limit reached after one email: the second student keeps their turn
   assert.deepStrictEqual(await sendStudyReminders(NOW), { sent: 1, stopped: 'Daily email limit reached' });
   assert.strictEqual(sent[0].category, 'reminder');
+  assert.ok(sent[0].text.includes('Rank snapshot: 2027-03-10 WAT. This email may arrive late.'));
+  assert.ok(sent[0].text.includes('Practising on 2027-03-10 WAT would prevent the next 15-point missed-day deduction. Skipping that day would lower your rank from Contender to Rookie.'));
   assert.strictEqual(students[1].lastReminderAt, null);
   room = 10;
   assert.strictEqual((await sendStudyReminders(NOW)).sent, 2);                 // B and RECENT
+  assert.ok(sent[1].text.includes('You could skip 2027-03-10 WAT without losing points, but doing so would use your one free missed day.'));
+  assert.ok(!sent[2].text.includes('Rank snapshot:'), 'a student who practised today gets no rank warning');
   assert.strictEqual((await sendStudyReminders(NOW + 3600000)).sent, 0);       // once a day
   assert.strictEqual((await sendStudyReminders(NOW + 14 * 3600000)).sent, 0);  // not at night
   assert.deepStrictEqual(sent.map((m) => m.to), ['a@x.com', 'b@x.com', 'recent@x.com']);
