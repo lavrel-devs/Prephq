@@ -856,6 +856,7 @@ body .cg{gap:14px;}
 
 
     <div class="hv2-plan">
+      <div data-rank-card></div>
       <div id="goal-card-wrap">
         <div class="goal-card">
           <div class="gc-ico" aria-hidden="true"><i class="fa-solid fa-bullseye"></i></div>
@@ -1808,6 +1809,7 @@ async function pushScore(entry){
     }
     const saved = await r.json().catch(()=>({}));
     (saved.achievements||[]).forEach((a,i)=>setTimeout(()=>toast(`${a.icon} Achievement unlocked: ${a.title}`), 600*i));
+    if(window.PhqRank) PhqRank.show(saved.rank, curUser.matric);
     if(entry.perQuestion && entry.perQuestion.length) loadWeakTopics();
     loadPlanBanner();
     loadAutopilot(true);   // v1.9.0: tick off whatever this quiz just completed
@@ -1928,6 +1930,7 @@ async function bootFromSession(){
     }
     if(window.PhqBrainiac) PhqBrainiac.start(); // v1.8.3 floating companion
     populateWallet(data);
+    if(window.PhqRank) PhqRank.show(data.rank, data.matric);
     loadPlanBanner();
     loadNotifications(false);
     if(data.needsUsername) openUsernameModal();
@@ -5088,5 +5091,6 @@ bootFromSession();
 <script src="/js/voice-quiz.js" defer></script>
 <script src="/js/listen.js" defer></script>
 <script src="/js/a11y.js" defer></script>
+<script src="/js/rank-card.js"></script>
 </body>
 </html>

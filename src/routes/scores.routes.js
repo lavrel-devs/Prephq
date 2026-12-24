@@ -2,6 +2,7 @@ const express = require('express');
 const Score = require('../models/Score');
 const QuestionAttempt = require('../models/QuestionAttempt');
 const Student = require('../models/Student');
+const { awardQuiz } = require('../services/rank.service');
 const { requireStudent, requireAdmin } = require('../middleware/auth');
 const { getWeakTopics } = require('../services/weakTopics.service');
 const { checkDailyLimit, incrementDailyUsage } = require('../services/tier.service');
@@ -137,7 +138,10 @@ router.post('/:matric', requireStudent, async (req, res) => {
       if (fresh) achievements = (await evaluateAndAward(fresh)).fresh.map(a => ({ key: a.key, icon: a.icon, title: a.title, desc: a.desc }));
     } catch (e) { console.error('[scores] post-save bookkeeping failed:', e.message); }
 
-    res.status(201).json({ success: true, achievements });
+    // Rank points. Never fails the save: awardQuiz returns null on error.
+    const rank = await awardQuiz(req.params.matric.toUpperCase(), { answered: total, correct });
+
+    res.status(201).json({ success: true, achievements, rank });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 

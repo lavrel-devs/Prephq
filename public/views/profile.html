@@ -458,6 +458,8 @@
     <div class="pg-title">Profile</div>
   </div>
 
+  <div data-rank-card></div>
+
   <!-- Plan card -->
   <div class="card" id="plan-card">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
@@ -872,6 +874,8 @@ async function saveGPA(){
 // ── Grading system ──
 let gradingBands = [];
 let gpaMax = 5; // top of this student's GPA scale, set when the grading system loads
+PhqAuth.authFetch('/api/me', {}, 'student').then(r => r.ok ? r.json() : null).then(d => d && window.PhqRank && PhqRank.show(d.rank, d.matric)).catch(() => {});
+
 async function loadGradingSystem(){
   try{
     const r = await PhqAuth.authFetch('/api/me', {}, 'student');

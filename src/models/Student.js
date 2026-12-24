@@ -63,6 +63,13 @@ const StudentSchema = new mongoose.Schema({
   streakCount:      { type: Number, default: 0 },
   streakLastDate:   { type: String, default: null }, // WAT YYYY-MM-DD of the last day counted
 
+  // Ranks (see services/rank.logic.js). The rank name is worked out from the points, never stored.
+  rankPoints:      { type: Number, default: 0, min: 0 },
+  rankDay:         { type: String, default: null }, // WAT day that rankDayPoints belongs to
+  rankDayPoints:   { type: Number, default: 0 },    // answer points earned on that day (for the daily cap)
+  rankDayAnswered: { type: Number, default: 0 },    // questions answered on that day (for the goal bonus)
+  rankDecayed:     { type: Number, default: 0 },    // missed days already charged since rankDay
+
   // Same sparse-index/default bug as username above — no default here
   // either, for the same reason (see comment on `username`).
   referralCode:      { type: String }, // this student's own shareable code

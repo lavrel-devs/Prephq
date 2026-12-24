@@ -5,6 +5,7 @@ const { logActivity, purgeOldActivity } = require('./activity.service');
 const { runNightly: runAutopilotNightly } = require('./autopilot.service');
 const { sendStudyReminders } = require('./reminder.service');
 const { runOnce } = require('./jobRun.service');
+const { runRankDecay } = require('./rank.service');
 const { processCampaigns } = require('./campaign.service');
 
 // ── Scheduler ─────────────────────────────────────────────────
@@ -28,6 +29,10 @@ const DAILY_JOBS = [
     const { applied } = await runBulkDailyRefresh();
     console.log(`[scheduler] Daily credit refresh applied to ${applied} students`);
     logActivity({ actor: 'scheduler', action: 'system.daily_refresh', detail: { applied } });
+  }],
+  ['rank-decay', '00:15', async () => {
+    const n = await runRankDecay();
+    if (n) console.log(`[scheduler] ${n} students lost rank points for missed days`);
   }],
   // v1.9.0 Weakness Autopilot: builds every active student's plan for the new day, after the credit refresh.
   ['autopilot', '00:30', async () => {

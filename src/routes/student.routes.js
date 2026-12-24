@@ -275,6 +275,8 @@ router.put('/email-preferences', requireStudent, async (req, res) => {
   } catch (e) { console.error('[email-preferences]', e.message); res.status(500).json({ error: 'Could not save that. Please try again.' }); }
 });
 
+const { rankView } = require('../services/rank.logic');
+
 router.get('/me', requireStudent, async (req, res) => {
   try {
     const student = await Student.findOne({ matric: req.student.sub });
@@ -328,6 +330,7 @@ router.get('/me', requireStudent, async (req, res) => {
       tierExpiresAt: student.premiumPlan === 'lifetime' ? null : (student.tierExpiresAt || null),
       entitlements: await entitlementSummary(student),
       streak, // { count, milestoneHit, bonusAwarded }
+      rank: student.track === 'secondary' ? null : rankView(student),
     });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });

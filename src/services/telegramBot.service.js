@@ -9,6 +9,7 @@ const { activateNewStudent } = require('./credit.service');
 const { generateQuiz } = require('./groq.service');
 const { applyCreditDelta } = require('../utils/credits');
 const { checkDailyLimit, incrementDailyUsage } = require('./tier.service');
+const { awardQuiz } = require('./rank.service');
 const GeneratedQuestion = require('../models/GeneratedQuestion');
 const Notification = require('../models/Notification');
 const FlashcardProgress = require('../models/FlashcardProgress');
@@ -290,6 +291,7 @@ async function answerQuiz(chatId, callback) {
   const total = quiz.questions.length; const pct = Math.round((quiz.correct / total) * 100);
   await Score.create({ matric: quiz.matric, correct: quiz.correct, total, pct, wrong: total - quiz.correct, skip: 0, courses: quiz.course, mode: 'telegram-practice' });
   await QuestionAttempt.insertMany(quiz.questions.map((item, i) => ({ matric: quiz.matric, course: quiz.course, tag: item.tag || '', correct: quiz.answers[i] === item.ans, qid: item._id })));
+  await awardQuiz(quiz.matric, { answered: total, correct: quiz.correct });
   quizzes.delete(chatKey(chatId));
   return send(chatId, `<b>Quiz complete</b>\n\nScore: <b>${quiz.correct}/${total}</b> (${pct}%)\nCourse: ${esc(quiz.course)}\n\nUse /quiz COURSE to play again or /me to see your account.`, { reply_markup: menuKeyboard() });
 }
