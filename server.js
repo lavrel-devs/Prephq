@@ -73,6 +73,7 @@ app.use('/api', require('./src/middleware/platformGate').platformGate);
 connectDB().then(async () => {
   await bootstrapAdmin();
   await require('./src/utils/migratePlans').migratePlans();
+  await require('./src/services/rewards.service').seedRewards();
   await ensureOwnerAdmin();
   await bootstrapCourses();
   await require('./src/utils/secondarySeed').bootstrapSecondaryCourses(Course);   // v1.11
@@ -201,7 +202,6 @@ app.use('/api/email-gate', require('./src/routes/emailGate.routes'));   // add-y
 app.use('/api/quiz', require('./src/routes/quiz.routes'));
 app.use('/api/written', require('./src/routes/written.routes'));   // v1.8.0 written (theory) exams
 app.use('/api/flashcards', require('./src/routes/flashcards.routes'));
-app.use('/api', require('./src/routes/transfer.routes'));
 app.use('/api', require('./src/routes/contest.routes'));
 app.use('/api', require('./src/routes/leaderboard.routes'));
 app.use('/api', require('./src/routes/studyRoom.routes'));

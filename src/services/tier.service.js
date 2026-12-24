@@ -41,15 +41,19 @@ async function getTierLimits(student) {
     dailyAIQuizzes: tier.dailyAIQuizzes ?? null,
     dailyAIChatMessages: tier.dailyAIChatMessages ?? null,
     dailyWrittenExams: tier.dailyWrittenExams ?? null,
+    dailyNotes: tier.dailyNotes ?? null,
+    dailyFlashcards: tier.dailyFlashcards ?? null,
   };
 }
 
-// kind: 'questions' | 'aiQuiz'. Chat has its own dedicated flow in
+// kind: one of the keys below. Chat has its own dedicated flow in
 // chat.service.js since it already carries a monthly cap too.
 const COUNTER_FIELDS = {
   questions: { countField: 'dailyQuestionCount', dateField: 'dailyQuestionDate', limitKey: 'dailyQuestions', label: 'questions' },
   aiQuiz:    { countField: 'dailyAIQuizCount',    dateField: 'dailyAIQuizDate',    limitKey: 'dailyAIQuizzes', label: 'AI quizzes' },
   written:   { countField: 'dailyWrittenCount',   dateField: 'dailyWrittenDate',   limitKey: 'dailyWrittenExams', label: 'written exams' },
+  note:       { countField: 'dailyNoteCount',      dateField: 'dailyNoteDate',      limitKey: 'dailyNotes',      label: 'AI notes' },
+  flashcards: { countField: 'dailyFlashcardCount', dateField: 'dailyFlashcardDate', limitKey: 'dailyFlashcards', label: 'flashcard sets' },
 };
 
 // Resets the counter if the WAT day has rolled over, then checks it
@@ -68,7 +72,8 @@ async function checkDailyLimit(student, kind, amount = 1) {
   const limit = limits[limitKey];
 
   if (limit != null && student[countField] + amount > limit) {
-    const err = new Error(`Daily ${label} limit reached (${limit}/day on your current plan). Upgrade to keep going today, or try again tomorrow.`);
+    const next = resolvePlan(student) === 'premium' ? 'Try again tomorrow.' : 'Upgrade to keep going today, or try again tomorrow.';
+    const err = new Error(`Daily ${label} limit reached (${limit}/day on your current plan). ${next}`);
     err.code = 'LIMIT_REACHED';
     err.tier = student.tier;
     err.limit = limit;
@@ -126,6 +131,8 @@ async function usageSnapshot(student) {
   const aiQuizUsed = student.dailyAIQuizDate === today ? student.dailyAIQuizCount : 0;
   const aiChatUsed = student.aiChatDailyDate === today ? student.aiChatDailyCount : 0;
   const writtenUsed = student.dailyWrittenDate === today ? student.dailyWrittenCount : 0;
+  const notesUsed = student.dailyNoteDate === today ? student.dailyNoteCount : 0;
+  const flashcardsUsed = student.dailyFlashcardDate === today ? student.dailyFlashcardCount : 0;
 
   return {
     tier: resolvePlan(student),
@@ -135,6 +142,8 @@ async function usageSnapshot(student) {
     aiQuizzes: { used: aiQuizUsed, limit: limits.dailyAIQuizzes },
     aiChatMessages: { used: aiChatUsed, limit: limits.dailyAIChatMessages },
     writtenExams: { used: writtenUsed, limit: limits.dailyWrittenExams },
+    notes: { used: notesUsed, limit: limits.dailyNotes },
+    flashcards: { used: flashcardsUsed, limit: limits.dailyFlashcards },
   };
 }
 

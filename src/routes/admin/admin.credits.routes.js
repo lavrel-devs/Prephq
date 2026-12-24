@@ -45,9 +45,6 @@ router.put('/credit-settings', async (req, res) => {
     if (Number.isFinite(welcomeBonus) && welcomeBonus >= 0) settings.welcomeBonus = welcomeBonus;
     if (notes && typeof notes === 'object') {
       if (typeof notes.enabled === 'boolean') settings.notes.enabled = notes.enabled;
-      for (const k of ['costQuick', 'costStandard', 'costDetailed']) {
-        if (Number.isFinite(notes[k]) && notes[k] >= 0 && notes[k] <= 1000) settings.notes[k] = Math.round(notes[k]);
-      }
     }
     if (aiChatbot) {
       if (typeof aiChatbot.enabled === 'boolean') settings.aiChatbot.enabled = aiChatbot.enabled;
@@ -64,7 +61,7 @@ router.put('/credit-settings', async (req, res) => {
         const incoming = tiers[tierName];
         if (!incoming || typeof incoming !== 'object') continue;
         const current = settings.tiers[tierName];
-        const fields = ['dailyQuestions', 'dailyAIQuizzes', 'dailyAIChatMessages', 'dailyWrittenExams', ...(tierName === 'premium' ? PRICE_FIELDS : [])];
+        const fields = ['dailyQuestions', 'dailyAIQuizzes', 'dailyAIChatMessages', 'dailyWrittenExams', 'dailyNotes', 'dailyFlashcards', ...(tierName === 'premium' ? PRICE_FIELDS : [])];
         for (const field of fields) {
           if (!(field in incoming)) continue;
           const val = incoming[field];

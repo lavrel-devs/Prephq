@@ -32,15 +32,15 @@ router.get('/course-notes/:course', requireStudent, requireFeature('courseNotes'
   } catch (e) { res.status(500).json({ error: 'Could not load course notes' }); }
 });
 
-// ── Student-written notes (paid in credits) ───────────────────
-// The AI writes notes on a topic the student types. Cost depends on depth (admin-editable in Credit Settings).
-// Credits are taken first and given back automatically if anything fails.
+// ── Student-written notes (limited per day) ───────────────────
+// The AI writes notes on a topic the student types. Each plan has a daily limit (admin-editable in Credit Settings);
+// only notes that are actually written and saved count towards it.
 const rateLimit = require('express-rate-limit');
 const PersonalNote = require('../models/PersonalNote');
 const Question = require('../models/Question');
 const Settings = require('../models/Settings');
 const Student = require('../models/Student');
-const { applyCreditDelta } = require('../utils/credits');
+const { checkDailyLimit, incrementDailyUsage, usageSnapshot } = require('../services/tier.service');
 const { withLock } = require('../utils/lock');
 const { generateStudentNote } = require('../services/groq.service');
 const { courseMatchFilter } = require('../utils/courseMatch');
@@ -48,7 +48,6 @@ const { isObjectId, escapeRegex } = require('../utils/validate');
 const { strip } = require('../services/notes.service');
 
 const DEPTHS = ['quick', 'standard', 'detailed'];
-const costsOf = (s) => ({ quick: s.notes.costQuick, standard: s.notes.costStandard, detailed: s.notes.costDetailed });
 const readMinutes = (b) => Math.max(1, Math.ceil(String(b).split(/\s+/).filter(Boolean).length / 180));
 const shapeNote = (n) => ({ id: n._id, title: n.title, topic: n.topic, depth: n.depth, body: n.body, readMinutes: readMinutes(n.body), createdAt: n.createdAt });
 const cleanTopic = (v) => strip(String(v || '')).replace(/[{}$\\`"<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 100);
@@ -58,7 +57,9 @@ const genLimiter = rateLimit({ windowMs: 60 * 1000, max: 4, standardHeaders: tru
 router.get('/my-notes/options', requireStudent, async (req, res) => {
   try {
     const s = await Settings.getGlobal();
-    res.json({ enabled: !!s.notes.enabled, costs: costsOf(s) });
+    const student = await Student.findOne({ matric: req.student.sub });
+    if (!student) return res.status(404).json({ error: 'Student not found' });
+    res.json({ enabled: !!s.notes.enabled, usage: (await usageSnapshot(student)).notes });
   } catch (e) { res.status(500).json({ error: 'Could not load note options' }); }
 });
 
@@ -85,7 +86,6 @@ router.post('/my-notes/generate', requireStudent, genLimiter, requireFeature('co
 
 async function generateNote(req, res) {
   const matric = req.student.sub;
-  let charged = 0, cost = 0;
   try {
     const settings = await Settings.getGlobal();
     if (!settings.notes.enabled) return res.status(403).json({ error: 'Writing your own notes is switched off right now.', code: 'NOTES_DISABLED' });
@@ -94,29 +94,24 @@ async function generateNote(req, res) {
     const topic = cleanTopic(req.body.topic);
     if (topic.length < 3) return res.status(400).json({ error: 'Type the topic you want notes on (at least 3 letters).' });
     const depth = DEPTHS.includes(req.body.depth) ? req.body.depth : 'standard';
-    cost = costsOf(settings)[depth];
     const topicKey = topic.toLowerCase();
 
-    // Already covered by an approved course note? Point them to it — no charge.
+    // Already covered by an approved course note? Point them to it — no allowance used.
     const re = new RegExp(`^${escapeRegex(topic)}$`, 'i');
     if (await CourseNote.exists({ courseKey: course.key, published: true, $or: [{ topic: re }, { title: re }] })) {
       return res.status(409).json({ error: `Wreddi already has notes on “${topic}” for ${course.courseCode} — it's in the list below, free.`, code: 'NOTE_EXISTS' });
     }
     // Already wrote this exact topic + depth for this student? Open it again for free.
     const mine = await PersonalNote.findOne({ matric, courseKey: course.key, topicKey, depth });
-    const student = await Student.findOne({ matric }).select('credits').lean();
-    if (mine) return res.json({ note: shapeNote(mine), charged: 0, cached: true, balance: student ? student.credits || 0 : 0 });
+    if (mine) return res.json({ note: shapeNote(mine), cached: true });
 
-    if (cost > 0) {
-      try {
-        await applyCreditDelta({ matric, delta: -cost, reason: 'note_generation', note: `Study notes — ${course.courseCode}: ${topic} (${depth})`, actor: 'system' });
-        charged = cost;
-      } catch (e) {
-        if (e.code === 'INSUFFICIENT_CREDITS') {
-          return res.status(402).json({ error: `Not enough credits. This costs ${cost}.`, code: 'INSUFFICIENT_CREDITS', required: cost, balance: student ? student.credits || 0 : 0 });
-        }
-        throw e;
-      }
+    const student = await Student.findOne({ matric });
+    if (!student) return res.status(404).json({ error: 'Student not found' });
+    try {
+      await checkDailyLimit(student, 'note');
+    } catch (e) {
+      if (e.code === 'LIMIT_REACHED') return res.status(403).json({ error: e.message, code: 'LIMIT_REACHED' });
+      throw e;
     }
 
     let generated;
@@ -129,31 +124,20 @@ async function generateNote(req, res) {
         questions: qs.map(q => ({ q: strip(q.q).slice(0, 300), correct: strip((q.opts || [])[q.ans]).slice(0, 160) })),
       });
     } catch (e) {
-      await refund(matric, charged, 'AI notes failed — refunded'); charged = 0;
       const status = e.code === 'GROQ_NOT_CONFIGURED' ? 503 : e.code === 'GROQ_TIMEOUT' ? 504 : e.code === 'GROQ_BUSY' ? 429 : 502;
-      return res.status(status).json({ error: `${e.message} Your credits were returned.`, code: e.code || 'GROQ_ERROR' });
+      return res.status(status).json({ error: e.message, code: e.code || 'GROQ_ERROR' });
     }
 
-    let note;
-    try {
-      note = await PersonalNote.findOneAndUpdate(
-        { matric, courseKey: course.key, topicKey, depth },
-        { $set: { topic, title: topic.charAt(0).toUpperCase() + topic.slice(1), body: generated.body, cost: charged, model: generated.model } },
-        { new: true, upsert: true, setDefaultsOnInsert: true });
-    } catch (e) {
-      await refund(matric, charged, 'AI notes could not be saved — refunded'); charged = 0;
-      throw e;
-    }
-    const after = await Student.findOne({ matric }).select('credits').lean();
-    res.status(201).json({ note: shapeNote(note), charged, balance: after ? after.credits || 0 : 0 });
+    const note = await PersonalNote.findOneAndUpdate(
+      { matric, courseKey: course.key, topicKey, depth },
+      { $set: { topic, title: topic.charAt(0).toUpperCase() + topic.slice(1), body: generated.body, model: generated.model } },
+      { new: true, upsert: true, setDefaultsOnInsert: true });
+    await incrementDailyUsage(student, 'note');
+    res.status(201).json({ note: shapeNote(note), usage: (await usageSnapshot(student)).notes });
   } catch (e) {
-    if (charged) await refund(matric, charged, 'AI notes failed — refunded');
     console.error('[my-notes]', e.message);
-    res.status(500).json({ error: 'Could not write the notes. Any credits taken were returned.' });
+    res.status(500).json({ error: 'Could not write the notes. Please try again.' });
   }
 }
-const refund = (matric, amount, note) => amount > 0
-  ? applyCreditDelta({ matric, delta: amount, reason: 'refund', note, actor: 'system' }).catch(err => console.error('[my-notes] refund failed', matric, err.message))
-  : null;
 
 module.exports = router;

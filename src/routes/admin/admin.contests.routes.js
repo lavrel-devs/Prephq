@@ -3,6 +3,7 @@ const Contest = require('../../models/Contest');
 const Student = require('../../models/Student');
 const { requireAdmin } = require('../../middleware/auth');
 const { applyCreditDelta } = require('../../utils/credits');
+const { awardPoints } = require('../../services/rank.service');
 const { settleContest } = require('../../services/contest.service');
 const { notify } = require('../../services/notification.service');
 const { courseMatchFilter } = require('../../utils/courseMatch');
@@ -56,7 +57,7 @@ router.post('/contests', async (req, res) => {
   try {
     const {
       title, description, bannerImage, startTime, endTime,
-      entryFee, maxParticipants, prizePool, prizeDistribution,
+      maxParticipants, prizePool, prizeDistribution,
       type, questions, status, teamBased, teamSize,
     } = req.body;
 
@@ -75,7 +76,7 @@ router.post('/contests', async (req, res) => {
     const contest = await Contest.create({
       title, description: description || '', bannerImage: bannerImage || '',
       startTime: start, endTime: end,
-      entryFee: entryFee || 0,
+      entryFee: 0, // contests are free to enter
       maxParticipants: maxParticipants || null,
       prizePool: prizePool || 0,
       prizeDistribution: prizeDistribution || [],
@@ -101,7 +102,7 @@ router.put('/contests/:id', async (req, res) => {
 
     const editable = [
       'title', 'description', 'bannerImage', 'startTime', 'endTime',
-      'entryFee', 'maxParticipants', 'prizePool', 'prizeDistribution', 'questions',
+      'maxParticipants', 'prizePool', 'prizeDistribution', 'questions',
     ];
     for (const field of editable) {
       if (req.body[field] !== undefined) contest[field] = req.body[field];
@@ -140,6 +141,8 @@ router.post('/contests/:id/duplicate', async (req, res) => {
     const copy = await Contest.create({
       ...rest,
       title: `${original.title} (copy)`,
+      entryFee: 0,
+      prizeUnit: undefined,
       status: 'draft',
       participants: [],
       teams: [],
@@ -335,20 +338,19 @@ router.put('/contests/:id/participants/:matric', async (req, res) => {
     if (Number.isFinite(score)) participant.score = score;
     if (Number.isFinite(rank)) participant.rank = rank;
 
-    // Manual prize adjustment credits/debits the difference and logs it,
-    // rather than silently overwriting the stored number.
+    // Manual prize adjustment moves the difference, rather than silently overwriting the stored number.
     if (Number.isFinite(prizeAwarded) && prizeAwarded !== participant.prizeAwarded) {
       const diff = prizeAwarded - (participant.prizeAwarded || 0);
-      if (diff !== 0) {
+      // Contests settled before points were introduced paid credits, so correct those in credits.
+      if (contest.status === 'ended' && contest.prizeUnit !== 'points') {
         await applyCreditDelta({
-          matric,
-          delta: diff,
-          reason: diff > 0 ? 'admin_grant' : 'admin_deduct',
+          matric, delta: diff, reason: diff > 0 ? 'admin_credit' : 'admin_debit',
           note: `Manual prize adjustment for "${contest.title}"`,
-          actor: req.admin.sub,
-          contestId: contest._id,
+          actor: req.admin.sub, contestId: contest._id,
           allowNegative: diff < 0, // trust admin override here
         });
+      } else if (!(await awardPoints(matric, diff))) {
+        return res.status(500).json({ error: 'Could not change the points. Try again.' });
       }
       participant.prizeAwarded = prizeAwarded;
     }

@@ -32,6 +32,7 @@ assert.strictEqual(earn(once, { answered: 5, correct: 5 }, '2027-01-14').set.ran
 // the service: a clash on the first write is retried and the points are counted once
 const Student = require('../src/models/Student');
 const { awardQuiz } = require('../src/services/rank.service');
+require('../src/models/Settings').getGlobal = async () => ({ streakBonus: { enabled: false } });
 const row = { rankPoints: 95 };
 let clash = true;
 Student.findOne = () => ({ select() { return this; }, lean: async () => ({ ...row }) });

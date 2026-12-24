@@ -7,7 +7,6 @@ const Score = require('../models/Score');
 const QuestionAttempt = require('../models/QuestionAttempt');
 const { reviewState } = require('../utils/spaced');
 const { getCourseCounts } = require('../services/questionBank.service');
-const Transfer = require('../models/Transfer');
 const CreditTransaction = require('../models/CreditTransaction');
 const Notification = require('../models/Notification');
 const StudentBackup = require('../models/StudentBackup');
@@ -130,10 +129,12 @@ router.get('/plans', async (req, res) => {
       tiers: {
         free: {
           dailyQuestions: f.dailyQuestions, dailyAIQuizzes: f.dailyAIQuizzes, dailyAIChatMessages: f.dailyAIChatMessages,
+          dailyNotes: f.dailyNotes, dailyFlashcards: f.dailyFlashcards,
           features: FEATURES.reduce((o, x) => { o[x.key] = typeof f.features[x.key] === 'boolean' ? f.features[x.key] : x.freeDefault; return o; }, {}),
         },
         premium: {
           dailyQuestions: p.dailyQuestions, dailyAIQuizzes: p.dailyAIQuizzes, dailyAIChatMessages: p.dailyAIChatMessages,
+          dailyNotes: p.dailyNotes, dailyFlashcards: p.dailyFlashcards,
           priceDaily: p.priceDaily, priceWeekly: p.priceWeekly, priceMonthly: p.priceMonthly, priceYearly: p.priceYearly, priceLifetime: p.priceLifetime,
         },
       },
@@ -329,7 +330,7 @@ router.get('/me', requireStudent, async (req, res) => {
       premiumPlan: student.premiumPlan || null,
       tierExpiresAt: student.premiumPlan === 'lifetime' ? null : (student.tierExpiresAt || null),
       entitlements: await entitlementSummary(student),
-      streak, // { count, milestoneHit, bonusAwarded }
+      streak, // { count }
       rank: student.track === 'secondary' ? null : rankView(student),
     });
   } catch (e) { res.status(500).json({ error: e.message }); }
@@ -471,7 +472,7 @@ router.put('/profile/show-all-courses', requireStudent, async (req, res) => {
 });
 
 // GET /api/profile — the full profile page payload: identity, credits,
-// quiz stats, transfer history, and referral link/code in one call.
+// quiz stats and referral link/code in one call.
 router.get('/profile', requireStudent, async (req, res) => {
   try {
     const student = await Student.findOne({ matric: req.student.sub });
@@ -482,13 +483,11 @@ router.get('/profile', requireStudent, async (req, res) => {
       await student.save();
     }
 
-    const [statsAgg, transfersOut, transfersIn, referralCount] = await Promise.all([
+    const [statsAgg, referralCount] = await Promise.all([
       Score.aggregate([
         { $match: { matric: student.matric } },
         { $group: { _id: null, n: { $sum: 1 }, avg: { $avg: { $ifNull: ['$pct', 0] } }, best: { $max: { $ifNull: ['$pct', 0] } } } },
       ]),
-      Transfer.find({ fromMatric: student.matric }).sort({ createdAt: -1 }).limit(20).lean(),
-      Transfer.find({ toMatric: student.matric }).sort({ createdAt: -1 }).limit(20).lean(),
       Student.countDocuments({ referredBy: student._id }),
     ]);
 
@@ -499,10 +498,6 @@ router.get('/profile', requireStudent, async (req, res) => {
       bestScore: st ? st.best : 0,
     };
 
-    const transferHistory = [...transfersOut, ...transfersIn]
-      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
-      .slice(0, 30);
-
     res.json({
       matric: student.matric,
       name: student.name,
@@ -510,7 +505,6 @@ router.get('/profile', requireStudent, async (req, res) => {
       displayName: student.displayName || '',
       credits: student.credits || 0,
       quizStats,
-      transferHistory,
       referral: {
         code: student.referralCode,
         referredCount: referralCount,

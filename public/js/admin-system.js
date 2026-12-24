@@ -13,7 +13,6 @@
     ['aiQuiz', 'AI quizzes, notes & study guides', 'Off = anything the AI generates is paused. Bank questions still work.'],
     ['contests', 'Contests', 'Off = joining or playing contests is paused (viewing still works).'],
     ['studyRooms', 'Study rooms', 'Off = creating or joining live rooms is paused.'],
-    ['creditTransfers', 'Credit transfers', 'Off = students cannot send credits to each other.'],
   ];
 
   function stop() { if (timer) { clearInterval(timer); timer = null; } }

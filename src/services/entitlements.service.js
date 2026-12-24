@@ -31,7 +31,6 @@ const FEATURES = [
   { key: 'studyGuide',           label: 'AI study guide',             freeDefault: false },
   { key: 'studyRooms',           label: 'Study rooms',                freeDefault: true  },
   { key: 'contests',             label: 'Contests',                   freeDefault: true  },
-  { key: 'creditTransfers',      label: 'Credit transfers',           freeDefault: true  },
 ];
 const FEATURE_KEYS = FEATURES.map(f => f.key);
 

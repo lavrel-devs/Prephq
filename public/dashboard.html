@@ -1028,7 +1028,7 @@ body .cg{gap:14px;}
           <div id="invite-card" class="tool" style="display:none;">
             <div class="tool-row">
               <span class="tool-ico ti-green"><i class="fa-solid fa-user-group" aria-hidden="true"></i></span>
-              <span class="tool-t"><b>Study with friends</b><small>Get bonus credits</small></span>
+              <span class="tool-t"><b>Study with friends</b><small>Earn rank points</small></span>
               <span class="tool-acts">
                 <button type="button" class="tool-mini" onclick="inviteWhatsApp()" aria-label="Invite on WhatsApp"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i></button>
                 <button type="button" class="tool-mini" onclick="inviteCopy()" aria-label="Copy invite link"><i class="fa-solid fa-link" aria-hidden="true"></i></button>
@@ -1224,7 +1224,6 @@ body .cg{gap:14px;}
       </div>
       <div style="font-size:13px;color:var(--t3);margin-bottom:14px;">@<span id="wallet-username">—</span></div>
       <div style="display:flex;gap:8px;margin-bottom:12px;">
-        <button class="btn-grad" style="flex:1;font-size:14px;padding:12px;" onclick="openTransferModal()"><i class="fa-solid fa-paper-plane" style="margin-right:6px;"></i>Send Credits</button>
         <button class="btn-surf" style="flex:1;font-size:14px;padding:12px;" onclick="PhqShell.go('/profile')">View Profile</button>
       </div>
       <div style="background:var(--fill);border-radius:12px;padding:12px;box-shadow:var(--sh-in-sm);">
@@ -1511,7 +1510,7 @@ body .cg{gap:14px;}
     </div>
     <div class="menu-item" onclick="closeSheet('menu-sheet');PhqShell.go('/profile')">
       <div class="mi-icon" style="color:var(--purple)"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2c-3.33 0-10 1.67-10 5v3h20v-3c0-3.33-6.67-5-10-5z"/></svg></div>
-      <div class="mi-body"><div class="mi-title">Profile</div><div class="mi-sub">Username, referrals, transfer history</div></div>
+      <div class="mi-body"><div class="mi-title">Profile</div><div class="mi-sub">Username, referrals, rank rewards</div></div>
       <div class="mi-chev"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></div>
     </div>
     <div class="menu-item" onclick="closeSheet('menu-sheet');PhqShell.go('/contests')">
@@ -1654,17 +1653,6 @@ body .cg{gap:14px;}
     <textarea class="modal-input" id="report-note" rows="3" maxlength="300" placeholder="Tell us what's wrong (optional)" style="resize:none;"></textarea>
     <div class="modal-hint err" id="report-hint"></div>
     <button class="btn-grad" style="width:100%;" id="report-btn" onclick="submitReport()">Send report</button>
-  </div>
-</div>
-
-<div class="modal-bg" id="m-transfer" onclick="if(event.target===this)closeTransferModal()">
-  <div class="modal">
-    <div class="modal-title">Send Credits</div>
-    <div class="modal-sub">1 credit fee applies. Minimum transfer is 2 credits.</div>
-    <input class="modal-input" id="transfer-username-input" placeholder="@recipient" autocapitalize="none" autocomplete="off">
-    <input class="modal-input" id="transfer-amount-input" type="number" min="2" placeholder="Amount">
-    <div class="modal-hint err" id="transfer-hint"></div>
-    <button class="btn-grad" style="width:100%;" id="transfer-submit-btn" onclick="submitTransfer()">Send</button>
   </div>
 </div>
 
@@ -2247,35 +2235,6 @@ async function showPaywall(reasonText){
 }
 function closePaywall(){ document.getElementById('m-paywall').classList.remove('on'); }
 
-function openTransferModal(){
-  document.getElementById('transfer-username-input').value='';
-  document.getElementById('transfer-amount-input').value='';
-  document.getElementById('transfer-hint').textContent='';
-  document.getElementById('m-transfer').classList.add('on');
-}
-function closeTransferModal(){ document.getElementById('m-transfer').classList.remove('on'); }
-async function submitTransfer(){
-  const username = document.getElementById('transfer-username-input').value.trim();
-  const amount = parseInt(document.getElementById('transfer-amount-input').value, 10);
-  const hint = document.getElementById('transfer-hint');
-  const btn = document.getElementById('transfer-submit-btn');
-  if(!username || !amount){ hint.textContent = 'Enter a username and amount'; return; }
-  btn.disabled = true; btn.textContent = 'Sending...';
-  try{
-    const r = await PhqAuth.authFetch('/api/transfer', {
-      method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({username, amount}),
-    }, 'student');
-    const d = await r.json();
-    if(!r.ok){ hint.textContent = d.error; btn.disabled=false; btn.textContent='Send'; return; }
-    closeTransferModal();
-    refreshCredits();
-    populateWallet({credits: d.newBalance});
-  }catch(e){
-    hint.textContent = 'Something went wrong, try again.';
-  }
-  btn.disabled = false; btn.textContent = 'Send';
-}
-
 function copyReferralCode(){
   const link = document.getElementById('referral-code-txt').textContent;
   if(!link || link === '—') return;
@@ -2487,7 +2446,7 @@ async function loadPlanBanner(){
       if(u.aiChatMessages.limit != null) parts.push(`${u.aiChatMessages.used}/${u.aiChatMessages.limit} AI chats`);
       text.textContent = parts.length
         ? `${tierName} plan — ${parts.join(' · ')} today`
-        : `${tierName} plan — unlimited access`;
+        : `${tierName} plan — every feature unlocked`;
       cta.textContent = 'Manage →';
       cta.style.color = 'var(--brand)';
       // v1.9.1: in the last 7 days, say so and make the whole banner a one-tap renew
@@ -2504,16 +2463,17 @@ async function loadPlanBanner(){
   }catch(e){}
 }
 
-async function updateStreakProgress(count){
+async function updateStreakProgress(){
   const sub = document.getElementById('streak-sub');
   try{
     const r = await PhqAuth.authFetch('/api/plans', {}, 'student');
     if(!r.ok){ sub.textContent=''; return; }
     const { streakBonus } = await r.json();
     if(!streakBonus || !streakBonus.enabled || !streakBonus.milestoneDays){ sub.textContent=''; return; }
-    const md = streakBonus.milestoneDays;
-    const daysLeft = count % md === 0 ? md : md - (count % md);
-    sub.textContent = ` · ${daysLeft} to go for +${streakBonus.amount} credits`;
+    // points are for days in a row with practice, not just opening the app
+    const md = streakBonus.milestoneDays, done = (curUser.rank && curUser.rank.streakDays) || 0;
+    const left = md - (done % md);
+    sub.textContent = ` · practise ${left} more day${left===1?'':'s'} in a row for +${streakBonus.amount} points`;
   }catch(e){ sub.textContent=''; }
 }
 
@@ -2532,14 +2492,10 @@ async function initHome(){
 
   if(curUser.streak){
     saveStreak({count: curUser.streak.count, last: new Date().toDateString()});
-    if(curUser.streak.milestoneHit){
-      toast(`🔥 ${curUser.streak.count}-day streak! +${curUser.streak.bonusAwarded} bonus credits`);
-      document.getElementById('tb-credits').textContent = curUser.credits ?? 0;
-    }
   }
   const st=getStreak();
   document.getElementById('streak-txt').textContent=st.count+' day streak';
-  updateStreakProgress(st.count);
+  updateStreakProgress();
 
   // v1.13.1: Secondary accounts never load the university course grid, banks, stats or cards.
   if(curUser.track==='secondary'){ loadSettings(); return; }
@@ -4215,16 +4171,13 @@ async function generateFlashcardsForCourse(course){
     clearTimeout(cutoff);
     const d = await r.json();
     if(!r.ok){
-      if(d.code==='INSUFFICIENT_CREDITS') toast(`Not enough credits \u2014 you have ${d.balance}, need ${d.required}.`);
+      if(d.code==='LIMIT_REACHED' && curUser.tier === 'premium') toast(d.error);
       else if(d.code==='LIMIT_REACHED' || d.code==='FEATURE_LOCKED' || r.status===403) showPaywall(d.error);
       else if(d.code==='GROQ_TIMEOUT') toast('The AI took too long to respond. Please try again.');
       else if(d.code==='GROQ_NOT_CONFIGURED') toast("AI generation isn't set up on the server yet. Contact support.");
       else toast(d.error || 'Could not generate flashcards. Try again.');
       return;
     }
-    curUser.credits = d.newBalance;
-    const creditsEl = document.getElementById('tb-credits');
-    if(creditsEl) creditsEl.textContent = d.newBalance;
 
     // Integrity checks before anything is shown: the set must be for the course we asked for...
     const got = d.set?.courseCode || d.cards?.[0]?.courseCode || '';
@@ -4239,7 +4192,7 @@ async function generateFlashcardsForCourse(course){
     fcDeck = d.cards; fcIdx = 0; fcFlipped = false;
     document.getElementById('fc-actions').style.display = 'block';
     renderFlashcard();
-    toast(`Generated ${fcDeck.length} new ${course} flashcards \u2014 ${d.creditsCharged} credits used`);
+    toast(`Generated ${fcDeck.length} new ${course} flashcards${leftToday(d.usage)}`);
   }catch(e){
     clearTimeout(cutoff);
     if(e.name==='AbortError') toast('This took too long and was cancelled. Check your connection and try again.');
@@ -4756,25 +4709,24 @@ async function openCourseNotes(key){
       + myNotesBlock(d.course.code);
   }catch(e){ box.innerHTML = '<div class="np-empty">Could not connect. Please try again.</div>'; }
 }
-// ── Write-your-own notes (costs credits; the AI writes notes on any topic you type) ──
+// ── Write-your-own notes (limited per day; the AI writes notes on any topic you type) ──
+// ". 1 left today" for a capped plan, nothing for an unlimited one.
+function leftToday(u){ return u && u.limit != null ? `. ${Math.max(0, u.limit - u.used)} left today` : ''; }
 function myNotesBlock(code){
   if(!myNoteOpts || !myNoteOpts.enabled) return myNotes.length ? myNotesList() : '';
-  const c = myNoteOpts.costs || {};
+  const u = myNoteOpts.usage || {};
+  const allowance = u.limit == null ? '' : ` You have ${Math.max(0, u.limit - u.used)} of ${u.limit} left today.`;
   return `<div class="np-h">✍️ Need a topic that isn't here?</div>
     <div class="np-card" data-nosci>
-      <div style="font-size:12.5px;color:var(--t3);line-height:1.5;margin-bottom:10px;">Type any topic in ${escapeHtml(code)} and the AI writes simple study notes for you now — no waiting. Formulas and molecule structures are drawn properly. Credits are returned if it fails.</div>
+      <div style="font-size:12.5px;color:var(--t3);line-height:1.5;margin-bottom:10px;">Type any topic in ${escapeHtml(code)} and the AI writes simple study notes for you now — no waiting. Formulas and molecule structures are drawn properly. A failed attempt doesn't count.${allowance}</div>
       <input id="mn-topic" class="f-input" style="padding-left:14px;margin-bottom:10px;" maxlength="100" placeholder="e.g. Nucleophilic substitution (SN1 and SN2)">
-      <select id="mn-depth" class="f-input" style="padding-left:14px;margin-bottom:10px;" onchange="mnCostLabel()">
-        <option value="quick">Quick summary — ${c.quick} credits</option>
-        <option value="standard" selected>Standard notes — ${c.standard} credits</option>
-        <option value="detailed">Detailed + worked examples + self-test — ${c.detailed} credits</option>
+      <select id="mn-depth" class="f-input" style="padding-left:14px;margin-bottom:10px;">
+        <option value="quick">Quick summary</option>
+        <option value="standard" selected>Standard notes</option>
+        <option value="detailed">Detailed + worked examples + self-test</option>
       </select>
-      <button class="np-btn" id="mn-btn" style="width:100%;padding:12px;" onclick="generateMyNote()">Write my notes (${c.standard} credits)</button>
+      <button class="np-btn" id="mn-btn" style="width:100%;padding:12px;" onclick="generateMyNote()">Write my notes</button>
     </div>` + (myNotes.length ? myNotesList() : '');
-}
-function mnCostLabel(){
-  const d = document.getElementById('mn-depth').value, c = (myNoteOpts||{}).costs || {};
-  document.getElementById('mn-btn').textContent = `Write my notes (${c[d]} credits)`;
 }
 function myNotesList(){
   return `<div class="np-h">My notes — ${myNotes.length}</div>` + myNotes.map((n,i)=>`
@@ -4794,11 +4746,10 @@ async function generateMyNote(){
   try{
     const r = await PhqAuth.authFetch('/api/my-notes/generate', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ course: cnCourseKey, topic, depth }) }, 'student');
     const d = await r.json().catch(()=>({}));
-    if(r.status === 402){ toast(`Not enough credits — you need ${d.required}, you have ${d.balance}`); }
+    if(d.code === 'LIMIT_REACHED' && curUser.tier !== 'premium'){ showPaywall(d.error); }
     else if(!r.ok){ toast(d.error || 'Could not write the notes'); if(d.code === 'NOTE_EXISTS') openCourseNotes(cnCourseKey); }
     else {
-      toast(d.cached ? 'You already have these notes — opened for free' : `Notes ready! ${d.charged} credit${d.charged===1?'':'s'} used`);
-      if(typeof refreshStats === 'function') refreshStats();
+      toast(d.cached ? 'You already have these notes, so none of today’s limit was used' : `Notes ready${leftToday(d.usage)}`);
       await openCourseNotes(cnCourseKey);
       const i = myNotes.findIndex(n => String(n.id) === String(d.note.id)); if(i >= 0) openMyNote(i);
       return;
@@ -4820,7 +4771,7 @@ function openMyNote(i){
   window.scrollTo(0,0); box.scrollTop = 0;
 }
 async function deleteMyNote(i){
-  const n = myNotes[i]; if(!n || !confirm('Delete these notes? Credits are not refunded.')) return;
+  const n = myNotes[i]; if(!n || !confirm('Delete these notes? Writing them again uses your daily limit.')) return;
   const r = await PhqAuth.authFetch(`/api/my-notes/${n.id}`, { method:'DELETE' }, 'student');
   toast(r.ok ? 'Deleted' : 'Could not delete'); openCourseNotes(cnCourseKey);
 }

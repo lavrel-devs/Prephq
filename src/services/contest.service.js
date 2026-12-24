@@ -2,7 +2,7 @@ const Contest = require('../models/Contest');
 const ContestTemplate = require('../models/ContestTemplate');
 const Question = require('../models/Question');
 const Student = require('../models/Student');
-const { applyCreditDelta } = require('../utils/credits');
+const { awardPoints } = require('./rank.service');
 const { notify } = require('./notification.service');
 const { courseMatchFilter } = require('../utils/courseMatch');
 const { withLock } = require('../utils/lock');
@@ -85,7 +85,7 @@ async function spawnFromTemplate(tpl) {
     description: tpl.description,
     type: tpl.type,
     startTime, endTime,
-    entryFee: tpl.entryFee,
+    entryFee: 0,
     maxParticipants: tpl.maxParticipants,
     prizePool: tpl.prizePool,
     prizeDistribution: tpl.prizeDistribution,
@@ -126,13 +126,11 @@ async function transitionContestStates() {
 }
 
 // ── Join ──────────────────────────────────────────────────────
-// Deducts the entry fee (if any) and adds the student to
-// `participants`. Throws with `.code` for the route to branch on:
-// NOT_JOINABLE | ALREADY_JOINED | FULL | INSUFFICIENT_CREDITS
+// Entry is free. Adds the student to `participants`. Throws with `.code` for the route to branch on:
+// NOT_JOINABLE | ALREADY_JOINED | FULL
 async function joinContest(contestArg, student) {
   // Serialized per contest and re-read inside the lock: a double-tap on
-  // "Join" used to pass the ALREADY_JOINED check twice, charging the
-  // entry fee twice and adding the student twice.
+  // "Join" used to pass the ALREADY_JOINED check twice and add the student twice.
   return withLock(`contest:${contestArg._id}`, async () => {
     const contest = await Contest.findById(contestArg._id);
     if (!contest) { const err = new Error('Contest not found'); err.code = 'NOT_JOINABLE'; throw err; }
@@ -153,51 +151,16 @@ async function joinContest(contestArg, student) {
       throw err;
     }
 
-    await chargeEntryFee(contest, student, `Entry fee for "${contest.title}"`);
     contest.participants.push({
       studentId: student._id,
       matric: student.matric,
       username: student.username || '',
       joinedAt: new Date(),
-      entryFeePaid: contest.entryFee,
+      entryFeePaid: 0,
     });
-    await saveOrRefund(contest, student);
+    await contest.save();
     return contest;
   });
-}
-
-// Debits the entry fee (no-op for free contests). Atomic: the balance
-// check is part of the debit itself.
-async function chargeEntryFee(contest, student, note) {
-  if (!(contest.entryFee > 0)) return;
-  try {
-    await applyCreditDelta({
-      matric: student.matric, delta: -contest.entryFee, reason: 'contest_entry',
-      note, actor: student.matric, contestId: contest._id, studentDoc: student,
-    });
-  } catch (e) {
-    if (e.code === 'INSUFFICIENT_CREDITS') {
-      const err = new Error('Insufficient credits for the entry fee');
-      err.code = 'INSUFFICIENT_CREDITS';
-      throw err;
-    }
-    throw e;
-  }
-}
-
-// Saves the contest; if that fails after the fee was taken, give it back.
-async function saveOrRefund(contest, student) {
-  try {
-    await contest.save();
-  } catch (e) {
-    if (contest.entryFee > 0) {
-      await applyCreditDelta({
-        matric: student.matric, delta: contest.entryFee, reason: 'refund',
-        note: `Refund — could not join "${contest.title}"`, actor: 'system', contestId: contest._id,
-      }).catch(err => console.error('[contest] REFUND FAILED for', student.matric, err.message));
-    }
-    throw e;
-  }
 }
 
 // ── Teams: create, join, score ───────────────────────────────────
@@ -211,9 +174,7 @@ function findStudentTeam(contest, matric) {
   return contest.teams.find(t => t.members.some(m => m.matric === matric));
 }
 
-// Creates a new team and adds the creator as its first member, paying
-// their entry fee individually (there's no shared team wallet — each
-// member pays their own way in).
+// Creates a new team and adds the creator as its first member.
 async function createTeam(contestArg, student, teamName) {
   return withLock(`contest:${contestArg._id}`, async () => {
     const contest = await Contest.findById(contestArg._id);
@@ -224,22 +185,19 @@ async function createTeam(contestArg, student, teamName) {
     const name = typeof teamName === 'string' ? teamName.trim().replace(/\s+/g, ' ') : '';
     if (!name || name.length > 40 || /[<>]/.test(name)) { const err = new Error('Team name is required (max 40 characters, no < or >)'); err.code = 'INVALID_TEAM_NAME'; throw err; }
 
-    await chargeEntryFee(contest, student, `Entry fee for "${contest.title}" (team: ${name})`);
-
     let teamCode;
     do { teamCode = generateTeamCode(); } while (contest.teams.some(t => t.teamCode === teamCode));
 
     contest.teams.push({
       teamCode, teamName: name,
-      members: [{ studentId: student._id, matric: student.matric, username: student.username || '', entryFeePaid: contest.entryFee }],
+      members: [{ studentId: student._id, matric: student.matric, username: student.username || '', entryFeePaid: 0 }],
     });
-    await saveOrRefund(contest, student);
+    await contest.save();
     return contest.teams[contest.teams.length - 1];
   });
 }
 
-// Joins an existing team by its shareable code, paying the entry fee
-// individually. Throws TEAM_FULL if teamSize is set and already met.
+// Joins an existing team by its shareable code. Throws TEAM_FULL if teamSize is set and already met.
 async function joinTeam(contestArg, student, teamCode) {
   return withLock(`contest:${contestArg._id}`, async () => {
     const contest = await Contest.findById(contestArg._id);
@@ -252,9 +210,8 @@ async function joinTeam(contestArg, student, teamCode) {
     if (!team) { const err = new Error('No team found with that code'); err.code = 'TEAM_NOT_FOUND'; throw err; }
     if (contest.teamSize && team.members.length >= contest.teamSize) { const err = new Error('This team is full'); err.code = 'TEAM_FULL'; throw err; }
 
-    await chargeEntryFee(contest, student, `Entry fee for "${contest.title}" (team: ${team.teamName})`);
-    team.members.push({ studentId: student._id, matric: student.matric, username: student.username || '', entryFeePaid: contest.entryFee });
-    await saveOrRefund(contest, student);
+    team.members.push({ studentId: student._id, matric: student.matric, username: student.username || '', entryFeePaid: 0 });
+    await contest.save();
     return team;
   });
 }
@@ -343,6 +300,7 @@ async function settleContest(contestArg) {
     { new: true },
   );
   if (!contest) return Contest.findById(contestArg._id);
+  contest.prizeUnit = 'points'; // contests settled before this have no unit and paid credits
   logActivity({ actor: 'scheduler', action: 'contest.settled', detail: { contestId: String(contest._id), title: contest.title, participants: contest.participants.length, teams: (contest.teams || []).length } });
   if (contest.teamBased) return settleTeamContest(contest);
 
@@ -366,27 +324,18 @@ async function settleContest(contestArg) {
 
     const tier = contest.prizeDistribution.find(t => t.rank === rank);
     if (tier && tier.amount > 0) {
-      try {
-        await applyCreditDelta({
-          matric: ranked[i].matric,
-          delta: tier.amount,
-          reason: 'contest_prize',
-          note: `Prize for rank #${rank} in "${contest.title}"`,
-          actor: 'system',
-          contestId: contest._id,
-        });
-        ranked[i].prizeAwarded = tier.amount;
-        if (rank === 1) award(ranked[i].matric, 'contest_winner').catch(() => {});
-      } catch (e) {
-        // Status is already 'ended', so this is never retried automatically (no double pay).
-        console.error(`[contest] PRIZE PAYOUT FAILED contest=${contest._id} matric=${ranked[i].matric} amount=${tier.amount}:`, e.message);
+      // Status is already 'ended', so a failed payout is never retried automatically (no double pay).
+      if (!(await awardPoints(ranked[i].matric, tier.amount))) {
+        console.error(`[contest] PRIZE PAYOUT FAILED contest=${contest._id} matric=${ranked[i].matric} points=${tier.amount}`);
         continue;
       }
+      ranked[i].prizeAwarded = tier.amount;
+      if (rank === 1) award(ranked[i].matric, 'contest_winner').catch(() => {});
       await notify({
         matric: ranked[i].matric,
         type: 'contest_result',
         title: `You placed #${rank} in ${contest.title}!`,
-        message: `You won ${tier.amount} credits`,
+        message: `You won ${tier.amount} rank points`,
         relatedId: contest._id,
         relatedType: 'Contest',
       });
@@ -410,7 +359,7 @@ async function settleContest(contestArg) {
 // Same rank-then-pay logic as settleContest, but ranks teams and
 // splits each tier's prize evenly across that team's members
 // (integer division — any remainder from an uneven split is simply
-// not distributed, rather than picking who gets the extra credit).
+// not distributed, rather than picking who gets the extra point).
 async function settleTeamContest(contest) {
   if (contest.teams.length === 0 || contest.prizeDistribution.length === 0) {
     contest.status = 'ended';
@@ -435,25 +384,16 @@ async function settleTeamContest(contest) {
       ranked[i].prizeAwarded = tier.amount;
       if (perMember > 0) {
         for (const member of ranked[i].members) {
-          try {
-            await applyCreditDelta({
-              matric: member.matric,
-              delta: perMember,
-              reason: 'contest_prize',
-              note: `Team "${ranked[i].teamName}" placed #${rank} in "${contest.title}"`,
-              actor: 'system',
-              contestId: contest._id,
-            });
-            if (rank === 1) award(member.matric, 'contest_winner').catch(() => {});
-          } catch (e) {
-            console.error(`[contest] TEAM PRIZE PAYOUT FAILED contest=${contest._id} matric=${member.matric}:`, e.message);
+          if (!(await awardPoints(member.matric, perMember))) {
+            console.error(`[contest] TEAM PRIZE PAYOUT FAILED contest=${contest._id} matric=${member.matric}`);
             continue;
           }
+          if (rank === 1) award(member.matric, 'contest_winner').catch(() => {});
           await notify({
             matric: member.matric,
             type: 'contest_result',
             title: `Team "${ranked[i].teamName}" placed #${rank}!`,
-            message: `You won ${perMember} credits`,
+            message: `You won ${perMember} rank points`,
             relatedId: contest._id,
             relatedType: 'Contest',
           });

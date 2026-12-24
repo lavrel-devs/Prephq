@@ -149,20 +149,15 @@
 }
 
 /* ═══════════════════════════════════════
-   TRANSFER ROWS
+   RANK REWARDS
 ═══════════════════════════════════════ */
-#view-profile .txn-row{
-  display:flex;align-items:center;justify-content:space-between;
-  padding:14px 0;
-  box-shadow:0 -1px 0 var(--sd) inset;
-  animation:vprofile-fadeUp .45s var(--ease) both;
-}
-#view-profile .txn-row:first-child{box-shadow:none;}
-#view-profile .txn-desc{font-size:13.5px;font-weight:600;color:var(--t1);}
-#view-profile .txn-date{font-size:11.5px;color:var(--t4);margin-top:3px;font-weight:500;}
-#view-profile .txn-amt{font-weight:700;font-size:14.5px;font-family:var(--ff-h);letter-spacing:-.3px;}
-#view-profile .txn-amt.pos{color:var(--ok);}
-#view-profile .txn-amt.neg{color:var(--no);}
+#view-profile .rw-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px;}
+#view-profile .rw{border:none;cursor:pointer;background:var(--surf);color:var(--t1);border-radius:var(--r12);box-shadow:var(--sh-sm);padding:12px 6px;font:600 12px/1.35 var(--ff-b);text-align:center;}
+#view-profile .rw[aria-pressed="true"]{box-shadow:var(--sh-in-sm),0 0 0 2px var(--brand-lt);}
+#view-profile .rw:disabled{cursor:default;color:var(--t3);}
+#view-profile .rw-art{height:34px;display:flex;align-items:center;justify-content:center;font-size:24px;margin-bottom:6px;}
+#view-profile .rw-ring{width:30px;height:30px;border-radius:50%;border:4px solid transparent;}
+#view-profile .rw:disabled .rw-art{filter:grayscale(1);opacity:.45;}
 
 #view-profile .empty{
   text-align:center;padding:30px 20px;
@@ -506,7 +501,7 @@
     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
       <div>
         <div style="font-size:15px;font-weight:700;font-family:var(--ff-h);letter-spacing:-.3px;">Referral Link</div>
-        <div style="font-size:12.5px;color:var(--t3);margin-top:3px;line-height:1.45;">Earn credits when friends join with your code</div>
+        <div style="font-size:12.5px;color:var(--t3);margin-top:3px;line-height:1.45;">Earn rank points when friends join with your code</div>
       </div>
       <button class="btn" onclick="copyReferral()">Copy Link</button>
     </div>
@@ -639,10 +634,8 @@
 
   </div>
 
-  <div class="v-sec-title">Transfer History</div>
-  <div class="card" id="transfer-list" style="padding:8px 20px;">
-    <div class="empty">Loading…</div>
-  </div>
+  <div class="v-sec-title" id="rw-title" hidden>Rank rewards</div>
+  <div class="card" id="rw-card" hidden><div class="rw-grid" id="rw-grid"></div></div>
 </div>
 
 <div id="p-toast"></div>
@@ -732,22 +725,44 @@ function render(){
   if(!IS_SEC) loadGradingSystem();
   loadPlanCard(d.tier);
 
-  const list = document.getElementById('transfer-list');
-  const history = d.transferHistory || [];
-  if(history.length === 0){
-    list.innerHTML = '<div class="empty">No transfers yet.</div>';
-    return;
-  }
-  list.innerHTML = history.map((t,i) => {
-    const sent = t.fromMatric === d.matric;
-    const label = sent ? `Sent to @${t.toUsername || t.toMatric}` : `Received from @${t.fromUsername || t.fromMatric}`;
-    const amt = sent ? -(t.totalDebited) : t.amount;
-    return `<div class="txn-row" style="animation-delay:${Math.min(i*0.04, 0.4)}s">
-      <div><div class="txn-desc">${label}</div><div class="txn-date">${new Date(t.createdAt).toLocaleString()}</div></div>
-      <div class="txn-amt ${amt>0?'pos':'neg'}">${amt>0?'+':''}${amt}</div>
-    </div>`;
-  }).join('');
+  if(!IS_SEC) loadRewards();
 }
+
+// a frame value is a CSS color or gradient, drawn as a ring
+function ringStyle(el, v){
+  el.style.background = v ? `linear-gradient(var(--surf),var(--surf)) padding-box, ${v.includes('gradient') ? v : `linear-gradient(${v},${v})`} border-box` : '';
+  el.style.border = v ? '4px solid transparent' : '';
+}
+let rewards = [];
+async function loadRewards(){
+  try{
+    const r = await PhqAuth.authFetch('/api/cosmetics', {}, 'student');
+    if(!r.ok) return;
+    rewards = await r.json();
+  }catch(e){ return; }
+  const grid = document.getElementById('rw-grid');
+  grid.innerHTML = rewards.map((x,i) => `
+    <button class="rw" aria-pressed="${x.equipped}" ${x.unlocked?'':'disabled'} onclick="toggleReward(${i})">
+      <div class="rw-art">${x.type==='badge' ? escHtml(x.value) : '<span class="rw-ring"></span>'}</div>
+      ${escHtml(x.name)}<br><span style="color:var(--t3);font-weight:500;">${x.equipped ? 'Wearing' : x.unlocked ? x.type : escHtml(x.unlocksAt)}</span>
+    </button>`).join('');
+  grid.querySelectorAll('.rw').forEach((b,i) => { const ring = b.querySelector('.rw-ring'); if(ring) ringStyle(ring, rewards[i].value); });
+  ringStyle(document.getElementById('avatar'), rewards.find(x => x.type==='frame' && x.equipped)?.value);
+  document.getElementById('rw-title').hidden = document.getElementById('rw-card').hidden = !rewards.length;
+}
+async function toggleReward(i){
+  const x = rewards[i];
+  try{
+    const r = await PhqAuth.authFetch('/api/cosmetics/equip', {
+      method:'PUT', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ [x.type==='badge'?'badgeId':'frameId']: x.equipped ? null : x._id }),
+    }, 'student');
+    if(!r.ok){ toast((await r.json()).error || 'Could not save that'); return; }
+    await loadRewards();
+    toast(x.equipped ? `${x.name} removed` : `Wearing ${x.name}`);
+  }catch(e){ toast('Connection problem. Try again.'); }
+}
+window.toggleReward = toggleReward;
 
 async function saveDisplayName(){
   const val = document.getElementById('display-name-input').value.trim();
@@ -792,6 +807,7 @@ async function loadPlanCard(tier){
   const freeDesc = [
     f.dailyQuestions != null ? `${f.dailyQuestions} questions/day` : 'Unlimited questions',
     f.dailyAIQuizzes != null ? `${f.dailyAIQuizzes} AI quizzes/day` : 'Unlimited AI quizzes',
+    f.dailyNotes != null ? `${f.dailyNotes} AI notes/day` : 'Unlimited AI notes',
     f.dailyAIChatMessages != null ? `${f.dailyAIChatMessages} AI chats/day` : 'Unlimited AI chat',
   ].join(' \u00B7 ');
 

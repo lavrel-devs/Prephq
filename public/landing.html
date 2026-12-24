@@ -376,16 +376,16 @@ function renderPricing(p){
   if (monthly && yearly && yearly.price === monthly.price * 10) alt = `${naira(yearly.price)}/year — 2 months free` + (alts.length > 1 ? ' · ' + alts.filter(a => !a.includes('/year')).join(' · ') : '');
   const wa = p.support && p.support.whatsapp ? `https://wa.me/${String(p.support.whatsapp).replace(/\D/g, '')}?text=${encodeURIComponent('Hi, I want to upgrade my Wreddi plan.')}` : '/register';
   const freeCard = priceCard('Free', '₦0', '/forever', 'Great for trying Wreddi out', [
-    `${lim(f.dailyQuestions)} practice questions a day`, `${lim(f.dailyAIQuizzes)} AI quizzes a day`, `${lim(f.dailyAIChatMessages)} AI chat messages a day`, 'Progress and weak-topic tracking',
+    `${lim(f.dailyQuestions)} practice questions a day`, `${lim(f.dailyAIQuizzes)} AI quizzes a day`, `${lim(f.dailyAIChatMessages)} AI chat messages a day`, `${lim(f.dailyNotes)} AI study notes a day`, 'Progress and weak-topic tracking',
   ], '<a href="/register" class="btn sec">Start free</a>', false);
   const premCard = priceCard('Premium', lead ? naira(lead.price) : 'Ask us', lead ? '/' + PER[lead.key] : '', alt, [
-    `${lim(pr.dailyQuestions)} practice questions`, `${lim(pr.dailyAIQuizzes)} AI quizzes`, `${lim(pr.dailyAIChatMessages)} AI chat messages`, 'Full access to every feature',
+    `${lim(pr.dailyQuestions)} practice questions`, `${lim(pr.dailyAIQuizzes)} AI quizzes`, `${lim(pr.dailyAIChatMessages)} AI chat messages`, `${lim(pr.dailyNotes)} AI study notes a day`, `${lim(pr.dailyFlashcards)} AI flashcard sets a day`, 'Full access to every feature',
   ], `<a href="${wa}" class="btn pri" ${wa.startsWith('http') ? 'target="_blank" rel="noopener"' : ''}>Upgrade via WhatsApp</a>`, true);
   document.getElementById('price-grid').innerHTML = freeCard + premCard;
   observe();
 }
 fetch('/api/plans').then(r => r.ok ? r.json() : Promise.reject()).then(renderPricing).catch(() => renderPricing({
-  tiers: { free: { dailyQuestions: 20, dailyAIQuizzes: 2, dailyAIChatMessages: 5 }, premium: { dailyQuestions: null, dailyAIQuizzes: null, dailyAIChatMessages: null } },
+  tiers: { free: { dailyQuestions: 20, dailyAIQuizzes: 2, dailyAIChatMessages: 5, dailyNotes: 2 }, premium: { dailyQuestions: null, dailyAIQuizzes: null, dailyAIChatMessages: null, dailyNotes: 10, dailyFlashcards: 10 } },
   periods: [{ key:'monthly', price:2000 }, { key:'yearly', price:20000 }], support: {},
 }));
 

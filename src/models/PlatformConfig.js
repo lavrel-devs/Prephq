@@ -28,7 +28,6 @@ const PlatformConfigSchema = new mongoose.Schema({
     aiQuiz:          { type: Boolean, default: true },
     contests:        { type: Boolean, default: true },
     studyRooms:      { type: Boolean, default: true },
-    creditTransfers: { type: Boolean, default: true },
   },
   secondary: {
     enabled:          { type: Boolean, default: true },

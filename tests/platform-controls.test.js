@@ -51,7 +51,6 @@ assert.strictEqual(decide(off('aiQuiz'), 'POST', '/quiz/generate').code, 'FEATUR
 assert.strictEqual(decide(off('contests'), 'POST', '/contests/1/join').code, 'FEATURE_OFF');
 assert.strictEqual(decide(off('contests'), 'GET', '/contests'), null, 'contests still viewable');
 assert.strictEqual(decide(off('studyRooms'), 'POST', '/study-rooms').code, 'FEATURE_OFF');
-assert.strictEqual(decide(off('creditTransfers'), 'POST', '/transfer').code, 'FEATURE_OFF');
 assert.strictEqual(decide(off('signups'), 'POST', '/auth/register').code, 'SIGNUPS_CLOSED');
 assert.strictEqual(decide(off('logins'), 'POST', '/auth/login').code, 'LOGINS_OFF');
 assert.strictEqual(decide(off('logins'), 'POST', '/auth/admin/login'), null, 'admins can always sign in');

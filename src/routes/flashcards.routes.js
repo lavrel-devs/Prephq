@@ -4,8 +4,7 @@ const Question = require('../models/Question');
 const FlashcardProgress = require('../models/FlashcardProgress');
 const { requireStudent } = require('../middleware/auth');
 const { generateQuiz } = require('../services/groq.service');
-const { applyCreditDelta } = require('../utils/credits');
-const { checkDailyLimit, incrementDailyUsage } = require('../services/tier.service');
+const { checkDailyLimit, incrementDailyUsage, usageSnapshot } = require('../services/tier.service');
 const { requireFeature } = require('../services/entitlements.service');
 const FlashcardSet = require('../models/FlashcardSet');
 const Course = require('../models/Course');
@@ -13,7 +12,6 @@ const { courseMatchFilter } = require('../utils/courseMatch');
 const { isObjectId } = require('../utils/validate');
 const { withLock } = require('../utils/lock');
 
-const FLASHCARD_GEN_COST = parseInt(process.env.CREDIT_COST_FLASHCARD_GEN || '3', 10);
 const FLASHCARD_GEN_COUNT = 10;
 
 const router = express.Router();
@@ -80,7 +78,7 @@ router.get('/due', ...requirePaidTier, async (req, res) => {
 
     // No automatic AI generation here on purpose — if the bank is dry,
     // the student sees an honest "all caught up" state and chooses for
-    // themselves whether to spend credits generating more, via
+    // themselves whether to generate more, via
     // POST /api/flashcards/generate. Never triggered for them based on
     // performance, wrong answers, or anything else — it's their call.
     // `courses` is echoed back so the client can verify the deck belongs to the course it asked for.
@@ -91,9 +89,8 @@ router.get('/due', ...requirePaidTier, async (req, res) => {
 // POST /api/flashcards/generate  { course, count? }
 // Student-initiated, on demand, for any course they choose — never
 // triggered automatically by the app (not tied to weak topics, wrong
-// answers, or a dry deck). Same credit cost and daily AI-generation
-// cap as the AI Quiz Generator so it can't be used as a free backdoor
-// around either. Saved straight into the real Question bank, so it
+// answers, or a dry deck). No credit cost: each plan has its own daily
+// limit on generations (tiers.*.dailyFlashcards). Saved straight into the real Question bank, so it
 // also benefits future quizzes for every student on that course.
 router.post('/generate', ...requirePaidTier, (req, res) =>
   withLock(`quizgen:${req.student.sub}`, () => generateHandler(req, res)));
@@ -113,21 +110,12 @@ async function generateHandler(req, res) {
     const topic = typeof req.body.topic === 'string' ? req.body.topic.trim().slice(0, 80) : '';
 
     try {
-      await checkDailyLimit(student, 'aiQuiz');
+      await checkDailyLimit(student, 'flashcards');
     } catch (e) {
       if (e.code === 'LIMIT_REACHED') {
         return res.status(403).json({ error: e.message, code: 'LIMIT_REACHED' });
       }
       throw e;
-    }
-
-    if ((student.credits || 0) < FLASHCARD_GEN_COST) {
-      return res.status(402).json({
-        error: `Not enough credits. Generating flashcards costs ${FLASHCARD_GEN_COST} credits, you have ${student.credits || 0}.`,
-        code: 'INSUFFICIENT_CREDITS',
-        required: FLASHCARD_GEN_COST,
-        balance: student.credits || 0,
-      });
     }
 
     let generated;
@@ -141,34 +129,19 @@ async function generateHandler(req, res) {
       return res.status(502).json({ error: 'AI did not return any usable questions. Try again.', code: 'GROQ_EMPTY' });
     }
 
-    // Charge BEFORE writing to the shared bank — otherwise a failed/raced charge left free questions behind.
-    let balance;
-    try {
-      ({ balance } = await applyCreditDelta({
-        matric, delta: -FLASHCARD_GEN_COST, reason: 'flashcard_generation',
-        note: `AI flashcards — ${course}`, actor: 'system',
-      }));
-    } catch (e) {
-      if (e.code === 'INSUFFICIENT_CREDITS') return res.status(402).json({ error: 'Not enough credits.', code: 'INSUFFICIENT_CREDITS', required: FLASHCARD_GEN_COST });
-      throw e;
-    }
-    let created;
-    try {
-      created = await Question.insertMany(generated.questions.map(q => ({
-        course, q: q.q, opts: q.opts, ans: q.ans, exp: q.exp, tag: 'AI Generated',
-      })));
-    } catch (e) {
-      await applyCreditDelta({ matric, delta: FLASHCARD_GEN_COST, reason: 'refund', note: 'Flashcards could not be saved — refunded', actor: 'system' }).catch(() => {});
-      throw e;
-    }
-    await incrementDailyUsage(student, 'aiQuiz');
+    const created = await Question.insertMany(generated.questions.map(q => ({
+      course, q: q.q, opts: q.opts, ans: q.ans, exp: q.exp, tag: 'AI Generated',
+    })));
+    // Counted only once the cards exist, so a failed attempt doesn't use up the day's allowance.
+    await incrementDailyUsage(student, 'flashcards');
+    const usage = (await usageSnapshot(student)).flashcards;
 
     // Permanent record tying this generated set to the student AND the course it was requested for.
     let set = null;
     try {
       set = await FlashcardSet.create({
         matric, courseKey: courseDoc.key, courseCode: courseDoc.courseCode, courseTitle: courseDoc.courseTitle || '',
-        topic, questionIds: created.map(q => q._id), creditCost: FLASHCARD_GEN_COST, model: generated.model || '',
+        topic, questionIds: created.map(q => q._id), model: generated.model || '',
       });
     } catch (e) { console.error('[flashcards] set record failed:', e.message); }
 
@@ -177,7 +150,7 @@ async function generateHandler(req, res) {
       course: q.course, courseCode: courseDoc.courseCode, isNew: true, aiGenerated: true,
     }));
     res.status(201).json({
-      cards, creditsCharged: FLASHCARD_GEN_COST, newBalance: balance,
+      cards, usage,
       // The client checks this against the course it asked for before showing anything.
       set: { id: set ? set._id : null, courseKey: courseDoc.key, courseCode: courseDoc.courseCode, courseTitle: courseDoc.courseTitle || '', topic, createdAt: set ? set.createdAt : new Date() },
     });

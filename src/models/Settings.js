@@ -51,6 +51,8 @@ const SettingsSchema = new mongoose.Schema({
       dailyAIQuizzes:      { type: Number, default: 2 },
       dailyAIChatMessages: { type: Number, default: 5 },
       dailyWrittenExams:   { type: Number, default: 1 },    // v1.8.0 Written Exam: free students get this many a day (0 = locked)
+      dailyNotes:          { type: Number, default: 2 },    // AI-written study notes a day (0 = locked)
+      dailyFlashcards:     { type: Number, default: 2 },    // AI flashcard sets a day (0 = locked); also needs the Flashcards switch
       features: {
         aiTutor:              { type: Boolean, default: true },
         practiceQuestions:    { type: Boolean, default: true },
@@ -63,7 +65,6 @@ const SettingsSchema = new mongoose.Schema({
         studyGuide:           { type: Boolean, default: false }, // paid-only before switches existed
         studyRooms:           { type: Boolean, default: true },
         contests:             { type: Boolean, default: true },
-        creditTransfers:      { type: Boolean, default: true },
       },
     },
     // PREMIUM: one plan, four billing periods. A null price = "not offered yet".
@@ -72,6 +73,9 @@ const SettingsSchema = new mongoose.Schema({
       dailyAIQuizzes:      { type: Number, default: null },
       dailyAIChatMessages: { type: Number, default: null },
       dailyWrittenExams:   { type: Number, default: null },
+      // Capped by default: these no longer cost credits, so the cap is what bounds AI spend.
+      dailyNotes:          { type: Number, default: 10 },
+      dailyFlashcards:     { type: Number, default: 10 },
       priceDaily:          { type: Number, default: null },
       priceWeekly:         { type: Number, default: null },
       priceMonthly:        { type: Number, default: 2000 },
@@ -80,12 +84,9 @@ const SettingsSchema = new mongoose.Schema({
     },
   },
 
-  // v1.6: students can have the AI write their own study notes for a credit fee (by depth).
+  // v1.6: students can have the AI write their own study notes (limited per day by tiers.*.dailyNotes).
   notes: {
     enabled:        { type: Boolean, default: true },
-    costQuick:      { type: Number, default: 3 },
-    costStandard:   { type: Number, default: 5 },
-    costDetailed:   { type: Number, default: 8 },
   },
 
   // v1.4: contact info surfaced to students (e.g. the upgrade paywall's

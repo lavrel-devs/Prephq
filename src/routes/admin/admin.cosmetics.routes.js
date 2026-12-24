@@ -16,14 +16,14 @@ router.get('/cosmetics', async (req, res) => {
 // POST /api/admin/cosmetics
 router.post('/cosmetics', async (req, res) => {
   try {
-    const { name, type, value, price, description } = req.body;
-    if (!name || !type || !value || !Number.isFinite(price)) {
-      return res.status(400).json({ error: 'name, type, value, and price are required' });
+    const { name, type, value, minRank, description } = req.body;
+    if (!name || !type || !value || !Number.isInteger(minRank) || minRank < 1 || minRank > 6) {
+      return res.status(400).json({ error: 'name, type, value, and minRank (1 to 6) are required' });
     }
     if (!['badge', 'frame'].includes(type)) return res.status(400).json({ error: "type must be 'badge' or 'frame'" });
 
     const item = await CosmeticItem.create({
-      name, type, value, price, description: description || '', createdBy: req.admin.sub,
+      name, type, value, minRank, description: description || '', createdBy: req.admin.sub,
     });
     res.status(201).json(item);
   } catch (e) { res.status(500).json({ error: e.message }); }
@@ -35,7 +35,7 @@ router.put('/cosmetics/:id', async (req, res) => {
     const item = await CosmeticItem.findById(req.params.id);
     if (!item) return res.status(404).json({ error: 'Item not found' });
 
-    const editable = ['name', 'value', 'price', 'description', 'active'];
+    const editable = ['name', 'value', 'minRank', 'description', 'active'];
     for (const field of editable) {
       if (req.body[field] !== undefined) item[field] = req.body[field];
     }

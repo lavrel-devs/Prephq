@@ -69,6 +69,7 @@ const StudentSchema = new mongoose.Schema({
   rankDayPoints:   { type: Number, default: 0 },    // answer points earned on that day (for the daily cap)
   rankDayAnswered: { type: Number, default: 0 },    // questions answered on that day (for the goal bonus)
   rankDecayed:     { type: Number, default: 0 },    // missed days already charged since rankDay
+  rankStreak:      { type: Number, default: 0 },    // days in a row with practice, ending on rankDay
 
   // Same sparse-index/default bug as username above — no default here
   // either, for the same reason (see comment on `username`).
@@ -192,6 +193,10 @@ const StudentSchema = new mongoose.Schema({
   termsVersion:    { type: String, default: null },     //   ...and which version (see src/utils/legal.js)
   dailyWrittenCount: { type: Number, default: 0 },   // v1.8.0 written exams started today (WAT)
   dailyWrittenDate:  { type: String, default: null },
+  dailyNoteCount:      { type: Number, default: 0 },   // AI study notes written today (WAT)
+  dailyNoteDate:       { type: String, default: null },
+  dailyFlashcardCount: { type: Number, default: 0 },   // AI flashcard sets generated today (WAT)
+  dailyFlashcardDate:  { type: String, default: null },
 
   // ── Cosmetics shop (routes/cosmetics.routes.js) ─────────────
   // These three fields were referenced by the shop routes but never

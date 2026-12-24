@@ -79,9 +79,9 @@ router.post('/contests/:id/join', requireStudent, requireFeature('contests'), co
     if (contest.teamBased) return res.status(400).json({ error: 'This is a team-based contest — use /team/create or /team/join' });
 
     await joinContest(contest, student);
-    res.json({ success: true, contestId: contest._id, entryFeePaid: contest.entryFee });
+    res.json({ success: true, contestId: contest._id, entryFeePaid: 0 });
   } catch (e) {
-    const status = { NOT_JOINABLE: 400, ALREADY_JOINED: 409, FULL: 409, INSUFFICIENT_CREDITS: 400 }[e.code] || 500;
+    const status = { NOT_JOINABLE: 400, ALREADY_JOINED: 409, FULL: 409 }[e.code] || 500;
     res.status(status).json({ error: e.message, code: e.code || 'SERVER_ERROR' });
   }
 });
@@ -101,7 +101,7 @@ router.post('/contests/:id/team/create', requireStudent, requireFeature('contest
     const team = await createTeam(contest, student, teamName);
     res.json({ success: true, teamCode: team.teamCode, teamName: team.teamName });
   } catch (e) {
-    const status = { NOT_TEAM_CONTEST: 400, NOT_JOINABLE: 400, ALREADY_JOINED: 409, INVALID_TEAM_NAME: 400, INSUFFICIENT_CREDITS: 400 }[e.code] || 500;
+    const status = { NOT_TEAM_CONTEST: 400, NOT_JOINABLE: 400, ALREADY_JOINED: 409, INVALID_TEAM_NAME: 400 }[e.code] || 500;
     res.status(status).json({ error: e.message, code: e.code || 'SERVER_ERROR' });
   }
 });
@@ -121,7 +121,7 @@ router.post('/contests/:id/team/join', requireStudent, requireFeature('contests'
     const team = await joinTeam(contest, student, teamCode);
     res.json({ success: true, teamCode: team.teamCode, teamName: team.teamName, memberCount: team.members.length });
   } catch (e) {
-    const status = { NOT_TEAM_CONTEST: 400, NOT_JOINABLE: 400, ALREADY_JOINED: 409, TEAM_NOT_FOUND: 404, TEAM_FULL: 409, INSUFFICIENT_CREDITS: 400 }[e.code] || 500;
+    const status = { NOT_TEAM_CONTEST: 400, NOT_JOINABLE: 400, ALREADY_JOINED: 409, TEAM_NOT_FOUND: 404, TEAM_FULL: 409 }[e.code] || 500;
     res.status(status).json({ error: e.message, code: e.code || 'SERVER_ERROR' });
   }
 });

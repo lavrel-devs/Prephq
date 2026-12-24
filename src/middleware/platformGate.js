@@ -25,7 +25,6 @@ function decide(cfg, method, path, body) {
   if (sw.aiQuiz === false && m === 'POST' && (p === '/quiz/generate' || p === '/flashcards/generate' || p === '/study-guide/generate' || p === '/my-notes/generate' || p === '/written/start')) return off('AI-made quizzes and notes are switched off for now.');
   if (sw.contests === false && /^\/contests(\/|$)/.test(p) && m !== 'GET') return off('Contests are paused for now.');
   if (sw.studyRooms === false && /^\/study-rooms(\/|$)/.test(p) && m !== 'GET') return off('Study rooms are paused for now.');
-  if (sw.creditTransfers === false && m === 'POST' && p === '/transfer') return off('Credit transfers are paused for now.');
   return null;
 }
 

@@ -8,7 +8,7 @@ const Settings = require('../models/Settings');
 // ── Invite preview (v1.7.5) ───────────────────────────────────
 // PUBLIC (no login). When someone who isn't signed in opens a shared-quiz or challenge link, the app shows a
 // small invite page instead of a bare login form: "@ada challenged you — scored 8/10 on CHM101", with a
-// Sign-up button that carries the sender's referral code (so both of them get the referral credits).
+// Sign-up button that carries the sender's referral code (so both of them get the referral points).
 // It reveals only what the link already implies — the sender's @username/first name, course, question COUNT and
 // (for a challenge) their score. Never a matric number, the questions or the answers.
 const router = express.Router();
@@ -44,7 +44,7 @@ router.get('/invite/:kind/:token', limiter, async (req, res) => {
       questions: quiz.questions.length,
       score: challenge ? { correct: challenge.correct, total: challenge.total, pct: challenge.total ? Math.round((challenge.correct / challenge.total) * 100) : 0 } : null,
       ref: owner && owner.referralCode ? owner.referralCode : null,
-      bonus: ref.enabled ? (ref.refereeBonus || 0) : 0,   // extra credits the new student gets for joining through a friend
+      bonus: ref.enabled ? (ref.refereeBonus || 0) : 0,   // extra rank points the new student gets for joining through a friend
     });
   } catch (e) { res.status(500).json({ error: 'Could not load this invite.' }); }
 });

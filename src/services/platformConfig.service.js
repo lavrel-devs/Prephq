@@ -6,7 +6,7 @@ const S = require('../utils/secondary');
 const DEFAULTS = {
   maintenance: { enabled: false, message: '', eta: '' },
   banner: { enabled: false, text: '', tone: 'info', audience: 'all' },
-  switches: { signups: true, logins: true, aiChat: true, aiQuiz: true, contests: true, studyRooms: true, creditTransfers: true },
+  switches: { signups: true, logins: true, aiChat: true, aiQuiz: true, contests: true, studyRooms: true },
   secondary: {
     enabled: true, signupsOpen: true,
     exams: { jamb: true, waec: true, neco: true, school: true },

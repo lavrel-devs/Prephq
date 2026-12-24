@@ -17,7 +17,7 @@ router.get('/contest-templates', async (req, res) => {
 router.post('/contest-templates', async (req, res) => {
   try {
     const {
-      title, description, type, entryFee, maxParticipants, prizePool, prizeDistribution,
+      title, description, type, maxParticipants, prizePool, prizeDistribution,
       questions, autoPickCourse, autoPickCount,
       frequency, dayOfWeek, timeOfDay, durationMinutes,
     } = req.body;
@@ -32,7 +32,7 @@ router.post('/contest-templates', async (req, res) => {
 
     const template = await ContestTemplate.create({
       title, description: description || '', type,
-      entryFee: entryFee || 0, maxParticipants: maxParticipants || null,
+      entryFee: 0, maxParticipants: maxParticipants || null,
       prizePool: prizePool || 0, prizeDistribution: prizeDistribution || [],
       questions: questions || [], autoPickCourse: autoPickCourse || null, autoPickCount: autoPickCount || 10,
       frequency, dayOfWeek: frequency === 'weekly' ? dayOfWeek : null, timeOfDay, durationMinutes,
@@ -49,7 +49,7 @@ router.put('/contest-templates/:id', async (req, res) => {
     if (!template) return res.status(404).json({ error: 'Template not found' });
 
     const editable = [
-      'title', 'description', 'entryFee', 'maxParticipants', 'prizePool', 'prizeDistribution',
+      'title', 'description', 'maxParticipants', 'prizePool', 'prizeDistribution',
       'questions', 'autoPickCourse', 'autoPickCount', 'frequency', 'dayOfWeek', 'timeOfDay',
       'durationMinutes', 'active',
     ];

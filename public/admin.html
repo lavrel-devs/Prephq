@@ -1023,7 +1023,7 @@ tbody td{padding:14px 16px;}
         <div class="tw">
           <div class="th"><div class="th-title">All Contests</div></div>
           <div class="tbl-wrap"><table>
-            <thead><tr><th>Title</th><th>Type</th><th>Status</th><th>Entry Fee</th><th>Prize Pool</th><th>Participants</th><th>Starts</th><th>Ends</th><th>Actions</th></tr></thead>
+            <thead><tr><th>Title</th><th>Type</th><th>Status</th><th>Prize Points</th><th>Participants</th><th>Starts</th><th>Ends</th><th>Actions</th></tr></thead>
             <tbody id="ct-body"></tbody>
           </table></div>
         </div>
@@ -1060,8 +1060,7 @@ tbody td{padding:14px 16px;}
             <div class="f-group" style="flex:1;"><div class="f-label">End Time</div><input type="datetime-local" class="f-input" id="cm-end" style="width:100%;"></div>
           </div>
           <div style="display:flex;gap:10px;">
-            <div class="f-group" style="flex:1;"><div class="f-label">Entry Fee (credits)</div><input type="number" class="f-input" id="cm-entry" style="width:100%;" value="0"></div>
-            <div class="f-group" style="flex:1;"><div class="f-label">Prize Pool (credits)</div><input type="number" class="f-input" id="cm-pool" style="width:100%;" value="0"></div>
+            <div class="f-group" style="flex:1;"><div class="f-label">Prize Pool (points)</div><input type="number" class="f-input" id="cm-pool" style="width:100%;" value="0"></div>
           </div>
           <div class="f-group">
             <div class="f-label">Prize Distribution</div>
@@ -1135,8 +1134,7 @@ tbody td{padding:14px 16px;}
             <div class="f-group" style="flex:1;"><div class="f-label">Duration (minutes)</div><input type="number" class="f-input" id="rc-duration" style="width:100%;" value="60"></div>
           </div>
           <div style="display:flex;gap:10px;">
-            <div class="f-group" style="flex:1;"><div class="f-label">Entry Fee</div><input type="number" class="f-input" id="rc-entry" style="width:100%;" value="0"></div>
-            <div class="f-group" style="flex:1;"><div class="f-label">Prize Pool</div><input type="number" class="f-input" id="rc-pool" style="width:100%;" value="0"></div>
+            <div class="f-group" style="flex:1;"><div class="f-label">Prize Pool (points)</div><input type="number" class="f-input" id="rc-pool" style="width:100%;" value="0"></div>
           </div>
           <div class="f-group">
             <div class="f-label">Prize Distribution</div>
@@ -1403,8 +1401,8 @@ tbody td{padding:14px 16px;}
             <button class="toggle" id="cs-referral-toggle" role="switch" aria-label="Referral bonus" onclick="toggleCreditSetting('referral')"></button>
           </div>
           <div style="display:flex;gap:20px;align-items:center;margin-bottom:24px;">
-            <div><label style="font-size:13px;font-weight:600;">Referrer reward:</label><input type="number" id="cs-referrer-amount" class="f-input" style="width:100px;" onchange="saveCreditSettings()"></div>
-            <div><label style="font-size:13px;font-weight:600;">Referee bonus:</label><input type="number" id="cs-referee-amount" class="f-input" style="width:100px;" onchange="saveCreditSettings()"></div>
+            <div><label style="font-size:13px;font-weight:600;">Referrer reward (points):</label><input type="number" id="cs-referrer-amount" class="f-input" style="width:100px;" onchange="saveCreditSettings()"></div>
+            <div><label style="font-size:13px;font-weight:600;">Referee bonus (points):</label><input type="number" id="cs-referee-amount" class="f-input" style="width:100px;" onchange="saveCreditSettings()"></div>
           </div>
           <div style="margin-bottom:24px;">
             <label style="font-size:13px;font-weight:600;">Welcome bonus (new signups):</label>
@@ -1416,8 +1414,8 @@ tbody td{padding:14px 16px;}
             <button class="toggle" id="cs-streak-toggle" role="switch" aria-label="Streak bonus" onclick="toggleCreditSetting('streak')"></button>
           </div>
           <div style="display:flex;gap:20px;align-items:center;margin-bottom:24px;">
-            <div><label style="font-size:13px;font-weight:600;">Every N days:</label><input type="number" id="cs-streak-days" class="f-input" style="width:100px;" onchange="saveCreditSettings()"></div>
-            <div><label style="font-size:13px;font-weight:600;">Bonus amount:</label><input type="number" id="cs-streak-amount" class="f-input" style="width:100px;" onchange="saveCreditSettings()"></div>
+            <div><label style="font-size:13px;font-weight:600;">Every N practice days in a row:</label><input type="number" id="cs-streak-days" class="f-input" style="width:100px;" onchange="saveCreditSettings()"></div>
+            <div><label style="font-size:13px;font-weight:600;">Bonus (points):</label><input type="number" id="cs-streak-amount" class="f-input" style="width:100px;" onchange="saveCreditSettings()"></div>
           </div>
 
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
@@ -1432,13 +1430,8 @@ tbody td{padding:14px 16px;}
 
         <div class="tw" style="padding:20px;margin-top:20px;">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-            <div><b>Student-written study notes</b><div style="font-size:12px;color:var(--t3);">Students can have the AI write notes on any topic for credits. Credits are returned automatically if the AI fails.</div></div>
-            <button class="toggle" id="cs-notes-toggle" role="switch" aria-label="Notes credits" onclick="toggleCreditSetting('notes')"></button>
-          </div>
-          <div style="display:flex;gap:20px;align-items:center;flex-wrap:wrap;">
-            <div><label style="font-size:13px;font-weight:600;">Quick (credits):</label><input type="number" min="0" id="cs-notes-quick" class="f-input" style="width:100px;" onchange="saveCreditSettings()"></div>
-            <div><label style="font-size:13px;font-weight:600;">Standard:</label><input type="number" min="0" id="cs-notes-standard" class="f-input" style="width:100px;" onchange="saveCreditSettings()"></div>
-            <div><label style="font-size:13px;font-weight:600;">Detailed:</label><input type="number" min="0" id="cs-notes-detailed" class="f-input" style="width:100px;" onchange="saveCreditSettings()"></div>
+            <div><b>Student-written study notes</b><div style="font-size:12px;color:var(--t3);">Students can have the AI write notes on any topic. The daily limit for each plan is set under Subscription Plans; failed attempts don't count.</div></div>
+            <button class="toggle" id="cs-notes-toggle" role="switch" aria-label="Student-written notes" onclick="toggleCreditSetting('notes')"></button>
           </div>
         </div>
 
@@ -1474,6 +1467,8 @@ tbody td{padding:14px 16px;}
               <div><label style="font-size:12px;color:var(--t3);">Questions/day:</label><input type="number" id="ts-free-questions" class="f-input" style="width:90px;" onchange="saveTierSettings()"></div>
               <div><label style="font-size:12px;color:var(--t3);" title="0 locks AI quizzes for Free students; 1 or more lets them try that many per day; blank = unlimited">AI quizzes/day <span style="color:var(--t4)">(0 = locked)</span>:</label><input type="number" min="0" id="ts-free-aiquiz" class="f-input" style="width:90px;" onchange="saveTierSettings()"></div>
               <div><label style="font-size:12px;color:var(--t3);" title="Theory/essay exams a Free student may start per day. 0 locks it; blank = unlimited">Written exams/day <span style="color:var(--t4)">(0 = locked)</span>:</label><input type="number" min="0" id="ts-free-written" class="f-input" style="width:90px;" onchange="saveTierSettings()"></div>
+              <div><label style="font-size:12px;color:var(--t3);">AI notes/day:</label><input type="number" min="0" id="ts-free-notes" class="f-input" style="width:90px;" onchange="saveTierSettings()"></div>
+              <div><label style="font-size:12px;color:var(--t3);">Flashcard sets/day:</label><input type="number" min="0" id="ts-free-flashcards" class="f-input" style="width:90px;" onchange="saveTierSettings()"></div>
               <div><label style="font-size:12px;color:var(--t3);">AI chat msgs/day:</label><input type="number" id="ts-free-aichat" class="f-input" style="width:90px;" onchange="saveTierSettings()"></div>
             </div>
           </div>
@@ -1498,6 +1493,8 @@ tbody td{padding:14px 16px;}
               <div><label style="font-size:12px;color:var(--t3);">Questions/day:</label><input type="number" id="ts-premium-questions" class="f-input" style="width:90px;" placeholder="Unlimited" onchange="saveTierSettings()"></div>
               <div><label style="font-size:12px;color:var(--t3);">AI quizzes/day:</label><input type="number" id="ts-premium-aiquiz" class="f-input" style="width:90px;" placeholder="Unlimited" onchange="saveTierSettings()"></div>
               <div><label style="font-size:12px;color:var(--t3);">Written exams/day:</label><input type="number" min="0" id="ts-premium-written" class="f-input" style="width:90px;" placeholder="Unlimited" onchange="saveTierSettings()"></div>
+              <div><label style="font-size:12px;color:var(--t3);">AI notes/day:</label><input type="number" min="0" id="ts-premium-notes" class="f-input" style="width:90px;" placeholder="Unlimited" onchange="saveTierSettings()"></div>
+              <div><label style="font-size:12px;color:var(--t3);">Flashcard sets/day:</label><input type="number" min="0" id="ts-premium-flashcards" class="f-input" style="width:90px;" placeholder="Unlimited" onchange="saveTierSettings()"></div>
               <div><label style="font-size:12px;color:var(--t3);">AI chat msgs/day:</label><input type="number" id="ts-premium-aichat" class="f-input" style="width:90px;" placeholder="Unlimited" onchange="saveTierSettings()"></div>
             </div>
             <div style="font-size:11.5px;color:var(--t4);margin-top:6px;">Leave any cap blank for unlimited.</div>
@@ -4556,7 +4553,6 @@ async function loadContests(){
         <td>${escHtml(c.title)}</td>
         <td>${c.type}${c.teamBased?' <span class="badge b-brand" style="font-size:10px;">TEAMS</span>':''}</td>
         <td><span style="font-weight:700;">${c.status}</span></td>
-        <td>${c.entryFee||0}</td>
         <td>${c.prizePool||0}</td>
         <td>${c.teamBased ? `${c.teamCount||0} teams` : `${c.participantCount||0}${c.maxParticipants?'/'+c.maxParticipants:''}`}</td>
         <td>${new Date(c.startTime).toLocaleString()}</td>
@@ -4573,7 +4569,7 @@ async function loadContests(){
 }
 
 async function contestAction(id, action){
-  if(action==='cancel' && !confirm('Cancel this contest? Entry fees already paid will be refunded.')) return;
+  if(action==='cancel' && !confirm('Cancel this contest? Any entry fees paid earlier will be refunded.')) return;
   try{
     await adminFetch(`/api/admin/contests/${id}/${action}`, { method:'POST', headers:{'Content-Type':'application/json'}, body: '{}' });
     loadContests();
@@ -4590,7 +4586,6 @@ function openCreateContest(){
   document.getElementById('cm-team-size-wrap').style.display = 'none';
   document.getElementById('cm-start').value = '';
   document.getElementById('cm-end').value = '';
-  document.getElementById('cm-entry').value = '0';
   document.getElementById('cm-pool').value = '0';
   document.getElementById('cm-prize-rows').innerHTML = '';
   document.getElementById('cm-questions-wrap').style.display = 'none';
@@ -4666,7 +4661,6 @@ async function saveContest(){
     description: document.getElementById('cm-desc').value.trim(),
     type,
     startTime, endTime,
-    entryFee: parseInt(document.getElementById('cm-entry').value, 10) || 0,
     prizePool: parseInt(document.getElementById('cm-pool').value, 10) || 0,
     maxParticipants: parseInt(document.getElementById('cm-max').value, 10) || null,
     teamBased: document.getElementById('cm-team-based').checked,
@@ -4833,15 +4827,14 @@ async function loadCreditSettings(){
     document.getElementById('cs-chatbot-monthly').value = s.aiChatbot.monthlyLimit;
     const nt = s.notes || {};
     document.getElementById('cs-notes-toggle').classList.toggle('on', nt.enabled !== false);
-    document.getElementById('cs-notes-quick').value = nt.costQuick ?? 3;
-    document.getElementById('cs-notes-standard').value = nt.costStandard ?? 5;
-    document.getElementById('cs-notes-detailed').value = nt.costDetailed ?? 8;
 
     // v1.4: subscription tiers + support contact
     document.getElementById('ts-free-questions').value = s.tiers.free.dailyQuestions ?? '';
     document.getElementById('ts-free-aiquiz').value = s.tiers.free.dailyAIQuizzes ?? '';
     document.getElementById('ts-free-written').value = s.tiers.free.dailyWrittenExams ?? '';
     document.getElementById('ts-free-aichat').value = s.tiers.free.dailyAIChatMessages ?? '';
+    document.getElementById('ts-free-notes').value = s.tiers.free.dailyNotes ?? '';
+    document.getElementById('ts-free-flashcards').value = s.tiers.free.dailyFlashcards ?? '';
     const pr = s.tiers.premium || {};
     document.getElementById('ts-premium-daily').value = pr.priceDaily ?? '';
     document.getElementById('ts-premium-weekly').value = pr.priceWeekly ?? '';
@@ -4852,6 +4845,8 @@ async function loadCreditSettings(){
     document.getElementById('ts-premium-aiquiz').value = pr.dailyAIQuizzes ?? '';
     document.getElementById('ts-premium-written').value = pr.dailyWrittenExams ?? '';
     document.getElementById('ts-premium-aichat').value = pr.dailyAIChatMessages ?? '';
+    document.getElementById('ts-premium-notes').value = pr.dailyNotes ?? '';
+    document.getElementById('ts-premium-flashcards').value = pr.dailyFlashcards ?? '';
     renderFreeFeatureSwitches(s.featureDefs || [], s.tiers.free.features || {});
     document.getElementById('ts-whatsapp').value = s.support?.whatsapp || '';
   }catch(e){}
@@ -4886,9 +4881,6 @@ async function saveCreditSettings(){
     },
     notes: {
       enabled: document.getElementById('cs-notes-toggle').classList.contains('on'),
-      costQuick: parseInt(document.getElementById('cs-notes-quick').value, 10) || 0,
-      costStandard: parseInt(document.getElementById('cs-notes-standard').value, 10) || 0,
-      costDetailed: parseInt(document.getElementById('cs-notes-detailed').value, 10) || 0,
     },
   };
   try{
@@ -4910,6 +4902,8 @@ async function saveTierSettings(){
         dailyAIQuizzes: emptyToNull(document.getElementById('ts-free-aiquiz').value),
         dailyWrittenExams: emptyToNull(document.getElementById('ts-free-written').value),
         dailyAIChatMessages: emptyToNull(document.getElementById('ts-free-aichat').value),
+        dailyNotes: emptyToNull(document.getElementById('ts-free-notes').value),
+        dailyFlashcards: emptyToNull(document.getElementById('ts-free-flashcards').value),
         features: readFreeFeatureSwitches(),
       },
       premium: {
@@ -4922,6 +4916,8 @@ async function saveTierSettings(){
         dailyAIQuizzes: emptyToNull(document.getElementById('ts-premium-aiquiz').value),
         dailyWrittenExams: emptyToNull(document.getElementById('ts-premium-written').value),
         dailyAIChatMessages: emptyToNull(document.getElementById('ts-premium-aichat').value),
+        dailyNotes: emptyToNull(document.getElementById('ts-premium-notes').value),
+        dailyFlashcards: emptyToNull(document.getElementById('ts-premium-flashcards').value),
       },
     },
     support: {
@@ -4990,7 +4986,6 @@ function openCreateTemplate(){
   document.getElementById('rc-day').value = '1';
   document.getElementById('rc-time').value = '18:00';
   document.getElementById('rc-duration').value = '60';
-  document.getElementById('rc-entry').value = '0';
   document.getElementById('rc-pool').value = '0';
   document.getElementById('rc-prize-rows').innerHTML = '';
   document.getElementById('rc-quiz-wrap').style.display = 'none';
@@ -5043,7 +5038,6 @@ async function saveTemplate(){
     frequency,
     dayOfWeek: frequency === 'weekly' ? parseInt(document.getElementById('rc-day').value, 10) : null,
     timeOfDay, durationMinutes,
-    entryFee: parseInt(document.getElementById('rc-entry').value, 10) || 0,
     prizePool: parseInt(document.getElementById('rc-pool').value, 10) || 0,
     prizeDistribution,
     autoPickCourse: type === 'quiz' ? (document.getElementById('rc-auto-course').value || null) : null,

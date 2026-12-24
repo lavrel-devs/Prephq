@@ -3,6 +3,7 @@ const Settings = require('../models/Settings');
 const { applyCreditDelta } = require('../utils/credits');
 const { generateUniqueReferralCode } = require('../utils/referral');
 const { notify } = require('./notification.service');
+const { awardPoints } = require('./rank.service');
 
 // ── Welcome bonus + referral payout ─────────────────────────────
 // Called once, right after a new Student doc is created during
@@ -29,33 +30,22 @@ async function activateNewStudent(student, referralCodeUsed) {
 
   await student.save();
 
-  // Welcome bonus (+ referee bonus stacked on top if applicable).
-  const refereeBonusApplies = !!referrer && settings.referral.enabled;
-  const welcomeAmount = settings.welcomeBonus + (refereeBonusApplies ? settings.referral.refereeBonus : 0);
-
-  if (welcomeAmount > 0) await applyCreditDelta({
-    matric: student.matric,
-    delta: welcomeAmount,
-    reason: 'welcome_bonus',
-    note: refereeBonusApplies
-      ? `Welcome bonus (${settings.welcomeBonus}) + referral signup bonus (${settings.referral.refereeBonus})`
-      : 'Welcome bonus',
-    actor: 'system',
+  if (settings.welcomeBonus > 0) await applyCreditDelta({
+    matric: student.matric, delta: settings.welcomeBonus, reason: 'welcome_bonus', note: 'Welcome bonus', actor: 'system',
   });
 
-  // Referrer's reward — only paid once the referee has actually
-  // activated (this function running IS activation), per spec.
-  if (referrer && settings.referral.enabled && settings.referral.referrerReward > 0) {
-    await applyCreditDelta({
-      matric: referrer.matric,
-      delta: settings.referral.referrerReward,
-      reason: 'referral_bonus',
-      note: `Referral reward — ${student.matric} signed up and activated using your link`,
-      actor: 'system',
-    });
+  // Referral rewards are rank points, for both sides.
+  if (referrer && settings.referral.enabled) {
+    await rewardPoints(referrer.matric, settings.referral.referrerReward, 'A friend joined with your link');
+    await rewardPoints(student.matric, settings.referral.refereeBonus, 'Welcome, thanks for joining through a friend');
   }
 
   return { referrer };
+}
+
+async function rewardPoints(matric, amount, title) {
+  if (!(amount > 0) || !(await awardPoints(matric, amount))) return;
+  await notify({ matric, type: 'rank_points', title, message: `+${amount} rank points` }).catch(() => {});
 }
 
 // ── Daily refresh: lazy per-user check ──────────────────────────
@@ -154,18 +144,14 @@ async function runBulkDailyRefresh() {
   return { applied, failed };
 }
 
-// ── Streak tracking + milestone bonus ────────────────────────────
-// Called from GET /api/me, same as the lazy daily refresh. Uses WAT
-// calendar days (consistent with the daily refresh) so "today" means
-// the same thing across every credit-economy feature. Idempotent per
-// day — calling this multiple times in one day is a no-op after the
-// first call.
+// ── Login streak (the flame on the dashboard) ────────────────────
+// Called from GET /api/me. WAT calendar days, idempotent per day. It pays nothing: streak
+// points come from practising days in a row (see earn() in rank.logic.js).
 async function updateStreak(student) {
-  const settings = await Settings.getGlobal();
   const today = watDateString();
 
   if (student.streakLastDate === today) {
-    return { count: student.streakCount, milestoneHit: false, bonusAwarded: 0 };
+    return { count: student.streakCount };
   }
 
   const yesterday = watDateString(new Date(Date.now() - 24 * 60 * 60 * 1000));
@@ -181,39 +167,14 @@ async function updateStreak(student) {
   );
   if (!claimed) {
     const fresh = await Student.findById(student._id).select('streakCount streakLastDate').lean();
-    return { count: fresh ? fresh.streakCount : student.streakCount, milestoneHit: false, bonusAwarded: 0 };
+    return { count: fresh ? fresh.streakCount : student.streakCount };
   }
   student.set('streakLastDate', today);
   student.set('streakCount', nextCount);
   student.unmarkModified('streakLastDate');
   student.unmarkModified('streakCount');
 
-  const milestoneDays = settings.streakBonus.milestoneDays || 7;
-  const milestoneHit = settings.streakBonus.enabled
-    && milestoneDays > 0
-    && nextCount > 0
-    && nextCount % milestoneDays === 0;
-
-  let bonusAwarded = 0;
-  if (milestoneHit && settings.streakBonus.amount > 0) {
-    bonusAwarded = settings.streakBonus.amount;
-    await applyCreditDelta({
-      matric: student.matric,
-      delta: bonusAwarded,
-      reason: 'bonus',
-      note: `${nextCount}-day streak bonus`,
-      actor: 'system',
-      studentDoc: student,
-    });
-    await notify({
-      matric: student.matric,
-      type: 'daily_credit',
-      title: `${nextCount}-day streak! 🔥`,
-      message: `+${bonusAwarded} bonus credits for staying consistent`,
-    }).catch(() => {});
-  }
-
-  return { count: nextCount, milestoneHit, bonusAwarded };
+  return { count: nextCount };
 }
 
 module.exports = {

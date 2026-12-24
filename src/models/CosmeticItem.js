@@ -1,19 +1,18 @@
 const mongoose = require('mongoose');
 
 // ── CosmeticItem ──────────────────────────────────────────────
-// New in v1.3. Purchasable profile cosmetics — gives credits somewhere
-// to go besides transfers and contest entry. Kept deliberately simple
-// (no image uploads): a badge is an emoji/short glyph shown next to
-// the student's name, a frame is a CSS gradient/color applied as a
-// ring around their avatar. Both render entirely client-side from
-// `value`, no asset pipeline needed.
+// Profile cosmetics, unlocked by rank (see services/rewards.service.js). No image uploads:
+// a badge is an emoji shown next to the student's name, a frame is a CSS color or gradient
+// drawn around their avatar.
 const CosmeticItemSchema = new mongoose.Schema({
   name:        { type: String, required: true, trim: true },
   type:        { type: String, enum: ['badge', 'frame'], required: true },
   value:       { type: String, required: true }, // badge: emoji/glyph; frame: CSS gradient/color string
-  price:       { type: Number, required: true, min: 0 },
+  minRank:     { type: Number, default: 2, min: 1, max: 6 }, // rank level that unlocks it (1 = Rookie)
+  price:       { type: Number, default: 0, min: 0 },         // unused; kept for items bought before rank unlocks
+  builtIn:     { type: Boolean, default: false },
   description: { type: String, default: '' },
-  active:      { type: Boolean, default: true }, // inactive items stay owned by anyone who bought them, just drop from the shop listing
+  active:      { type: Boolean, default: true }, // inactive items stay usable by anyone who bought them
 
   createdBy: { type: String, default: '' },
   createdAt: { type: Date, default: Date.now },

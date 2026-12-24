@@ -283,6 +283,9 @@ function statusBadge(status){
   return `<span class="cc-badge ${status}">${status}</span>`;
 }
 
+// contests that ended before prizes became points paid credits
+function unit(c){ return c.status === 'ended' && c.prizeUnit !== 'points' ? 'credits' : 'points'; }
+
 function render(){
   const list = document.getElementById('contest-list');
   const items = currentTab === 'active' ? activeContests : pastContests;
@@ -296,8 +299,7 @@ function render(){
       <div class="cc-desc">${escapeHtml(c.description || '')}</div>
       <div class="cc-meta">
         <span><i class="fa-solid fa-users"></i> ${c.teamBased ? `${c.teamCount||0} teams` : `${c.participantCount || 0}${c.maxParticipants ? '/'+c.maxParticipants : ''}`}</span>
-        <span><i class="fa-solid fa-coins"></i> Entry: ${c.entryFee || 0}</span>
-        <span><i class="fa-solid fa-trophy"></i> Pool: ${c.prizePool || 0}</span>
+        <span><i class="fa-solid fa-trophy"></i> Prizes: ${c.prizePool || 0} ${unit(c)}</span>
       </div>
     </div>`).join('');
 }
@@ -339,8 +341,8 @@ async function openDetail(id){
       <div style="font-family:var(--ff-h);font-weight:700;font-size:18px;margin-bottom:6px;color:var(--t1);letter-spacing:-.3px;">${escapeHtml(c.title)}${c.teamBased?' <span style="font-size:10px;background:var(--brand-lt);color:var(--brand);padding:2px 8px;border-radius:99px;vertical-align:middle;">TEAMS</span>':''}</div>
       <div style="font-size:12.5px;color:var(--t3);margin-bottom:16px;line-height:1.55;">${escapeHtml(c.description || '')}</div>
       <div style="display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--t3);font-weight:600;margin-bottom:18px;">
-        <span>Entry: <b style="color:var(--t1);">${c.entryFee || 0} credits</b></span>
-        <span>Pool: <b style="color:var(--t1);">${c.prizePool || 0} credits</b></span>
+        <span>Entry: <b style="color:var(--t1);">Free</b></span>
+        <span>Prizes: <b style="color:var(--t1);">${c.prizePool || 0} ${unit(c)}</b></span>
         <span>${c.teamBased ? `${c.teamCount||0} teams` : `${c.participantCount || 0} joined`}</span>
       </div>
       ${joinedBlock}
@@ -353,7 +355,7 @@ async function openDetail(id){
 
 function renderJoinedState(c){
   const alreadyScored = c.myEntry.score > 0;
-  let inner = `<div style="background:var(--fill);color:var(--ok);padding:12px 16px;border-radius:var(--r12);font-size:13px;font-weight:600;margin-bottom:12px;box-shadow:var(--sh-in-sm), 0 0 0 2px var(--ok-lt);">You're in!${alreadyScored ? ' Score: '+c.myEntry.score : ''}${c.myEntry.prizeAwarded ? ' · Won '+c.myEntry.prizeAwarded+' credits' : ''}</div>`;
+  let inner = `<div style="background:var(--fill);color:var(--ok);padding:12px 16px;border-radius:var(--r12);font-size:13px;font-weight:600;margin-bottom:12px;box-shadow:var(--sh-in-sm), 0 0 0 2px var(--ok-lt);">You're in!${alreadyScored ? ' Score: '+c.myEntry.score : ''}${c.myEntry.prizeAwarded ? ' · Won '+c.myEntry.prizeAwarded+' '+unit(c) : ''}</div>`;
   if(c.type === 'quiz' && c.status === 'live' && !alreadyScored){
     inner += `<button class="btn" style="margin-bottom:14px;" onclick="startContestQuiz('${c._id}')"><i class="fa-solid fa-pen"></i> Start Quiz</button>`;
   }
@@ -373,7 +375,7 @@ function renderTeamState(c){
   }
   const alreadyScored = c.myTeam.score > 0;
   let inner = `<div style="background:var(--fill);color:var(--ok);padding:12px 16px;border-radius:var(--r12);font-size:13px;font-weight:600;margin-bottom:10px;box-shadow:var(--sh-in-sm), 0 0 0 2px var(--ok-lt);">
-    Team "${escapeHtml(c.myTeam.teamName)}" · ${c.myTeam.members.length} member${c.myTeam.members.length!==1?'s':''}${alreadyScored ? ' · Score: '+c.myTeam.score : ''}${c.myTeam.prizeAwarded ? ' · Won '+c.myTeam.prizeAwarded+' credits (split)' : ''}
+    Team "${escapeHtml(c.myTeam.teamName)}" · ${c.myTeam.members.length} member${c.myTeam.members.length!==1?'s':''}${alreadyScored ? ' · Score: '+c.myTeam.score : ''}${c.myTeam.prizeAwarded ? ' · Won '+c.myTeam.prizeAwarded+' '+unit(c)+' (split)' : ''}
   </div>
   <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;font-size:12px;color:var(--t3);">
     <span>Invite code: <b style="font-family:monospace;color:var(--t1);">${c.myTeam.teamCode}</b></span>

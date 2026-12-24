@@ -75,6 +75,8 @@ const ContestSchema = new mongoose.Schema({
   teamSize:  { type: Number, default: null },
   teams:     { type: [TeamSchema], default: [] },
 
+  prizeUnit: { type: String, enum: ['credits', 'points'] }, // set at settlement; missing = paid in credits (old contests)
+
   createdBy: { type: String, default: '' }, // admin username
   remindersSent: { type: Boolean, default: false },
 

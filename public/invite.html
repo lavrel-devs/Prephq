@@ -81,7 +81,7 @@ body{font-family:var(--ff-b);background:var(--bg);color:var(--t1);min-height:100
       $('t').textContent = who + ' shared a quiz with you';
       $('s').textContent = d.course + ' · ' + d.questions + ' question' + (d.questions === 1 ? '' : 's');
     }
-    if(d.bonus > 0 && d.ref){ $('bonus').textContent = 'Join through ' + who + ' and get +' + d.bonus + ' bonus credits'; show('bonus'); }
+    if(d.bonus > 0 && d.ref){ $('bonus').textContent = 'Join through ' + who + ' and get +' + d.bonus + ' bonus rank points'; show('bonus'); }
     $('go-signup').href = '/register' + (d.ref ? '?ref=' + encodeURIComponent(d.ref) : '');
     show('go-signup'); show('go-login');
     $('fine').innerHTML = 'Free to join. By creating an account or logging in you agree to our <a href="/terms">Terms &amp; Conditions</a> and <a href="/privacy">Privacy Policy</a>.';

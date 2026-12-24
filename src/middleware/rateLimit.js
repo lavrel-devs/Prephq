@@ -21,18 +21,6 @@ const usernameChangeLimiter = rateLimit({
   message: { error: 'Too many attempts. Try again shortly.' },
 });
 
-// Transfers — spec caps at 10/day + 30s cooldown (enforced in the route
-// itself against the Transfer collection); this limiter is just a
-// backstop against rapid-fire request spam distinct from that business
-// rule.
-const transferLimiter = rateLimit({
-  windowMs: 60 * 1000,
-  max: 10,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: { error: 'Too many transfer requests. Slow down a moment.' },
-});
-
 // Contest join — prevents hammering the join endpoint.
 const contestJoinLimiter = rateLimit({
   windowMs: 60 * 1000,
@@ -45,6 +33,5 @@ const contestJoinLimiter = rateLimit({
 module.exports = {
   usernameCheckLimiter,
   usernameChangeLimiter,
-  transferLimiter,
   contestJoinLimiter,
 };
