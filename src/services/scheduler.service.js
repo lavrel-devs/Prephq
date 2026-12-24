@@ -69,7 +69,7 @@ function startScheduler() {
     } finally { contestTickRunning = false; }
   });
 
-  // Study reminders: every 30 minutes in the daytime, plus once at startup, so a sleeping or restarted server catches up.
+  // Study reminders: from 7am, then every 30 minutes in the daytime, plus once at startup, so a sleeping or restarted server catches up.
   // Only on Render unless REMINDERS_ENABLED=true, so a local dev server never emails real students.
   if (process.env.RENDER || process.env.REMINDERS_ENABLED === 'true') {
     const remind = async () => {
@@ -78,7 +78,7 @@ function startScheduler() {
         if (r.sent || r.stopped) console.log(`[scheduler] Study reminders: ${r.sent} sent${r.stopped ? `, stopped: ${r.stopped}` : ''}`);
       } catch (e) { console.error('[scheduler] Study reminders failed:', e.message); }
     };
-    cron.schedule('*/30 9-19 * * *', remind, { timezone: 'Africa/Lagos' });
+    cron.schedule('*/30 7-19 * * *', remind, { timezone: 'Africa/Lagos' });
     remind();
 
     // Admin emails still queued (daily limit reached, or the server restarted) carry on here.

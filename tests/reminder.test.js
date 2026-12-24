@@ -43,10 +43,10 @@ app.use('/api', require('../src/routes/student.routes'));
   assert.strictEqual(sent[0].category, 'reminder');
   assert.strictEqual(students[1].lastReminderAt, null);
   room = 10;
-  assert.strictEqual((await sendStudyReminders(NOW)).sent, 1);                 // only B
+  assert.strictEqual((await sendStudyReminders(NOW)).sent, 2);                 // B and RECENT
   assert.strictEqual((await sendStudyReminders(NOW + 3600000)).sent, 0);       // once a day
   assert.strictEqual((await sendStudyReminders(NOW + 14 * 3600000)).sent, 0);  // not at night
-  assert.deepStrictEqual(sent.map((m) => m.to), ['a@x.com', 'b@x.com']);
+  assert.deepStrictEqual(sent.map((m) => m.to), ['a@x.com', 'b@x.com', 'recent@x.com']);
 
   const server = app.listen(0);
   const call = async (body) => {
