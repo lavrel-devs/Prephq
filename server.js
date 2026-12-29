@@ -11,6 +11,7 @@ const path = require('path');
 
 require('node:dns').setServers(['1.1.1.1', '8.8.8.8']);
 
+const S = require('./src/services/seo.service');
 const { connectDB } = require('./src/config/db');
 const Admin = require('./src/models/Admin');
 const Course = require('./src/models/Course');
@@ -465,36 +466,9 @@ app.use('/api', (req, res) => {
 app.use('/l', require('./src/routes/shortlink.public'));
 app.use('/w', require('./src/routes/embed.public'));
 
-// ══════════════════════════════════════════════════════════════
-// WREDDI AI VISIBILITY & ROBOTS.TXT
-// ══════════════════════════════════════════════════════════════
-
-// Dynamically serves robots.txt.
-// No physical robots.txt file is required.
-
-const ROBOTS_TXT = [
-  'User-agent: *',
-  'Content-Signal: search=yes, ai-input=yes, ai-train=no',
-  'Allow: /',
-  'Disallow: /dashboard',
-  'Disallow: /profile',
-  'Disallow: /api/',
-  'Disallow: /login',
-  '',
-  'Sitemap: https://wreddi.com.ng/sitemap.xml'
-].join('\n');
-
-app.get('/robots.txt', (req, res) => {
-  res.status(200);
-  res.type('text/plain');
-  res.set('X-Content-Type-Options', 'nosniff');
-  res.set('Cache-Control', 'public, max-age=3600');
-  res.send(ROBOTS_TXT);
-});
-
-// ══════════════════════════════════════════════════════════════
+// ═══════════════════════════════════════════════════════════════
 // SEO ROUTES
-// ══════════════════════════════════════════════════════════════
+// ═══════════════════════════════════════════════════════════════
 
 app.use(require('./src/services/seo.service').privateNoindex);
 
@@ -512,6 +486,9 @@ const PAGE_ROUTES = {
   '/admin': 'admin.html',
   '/forgot-password': 'forgot-password.html',
   '/change-password': 'change-password.html',
+
+  '/about': 'about.html',
+  '/contact': 'contact.html',
 
   '/legal': 'legal/index.html',
   '/terms': 'legal/terms.html',
@@ -578,6 +555,14 @@ app.get('/c/:token', (req, res) => {
 
 Object.entries(PAGE_ROUTES).forEach(([route, file]) => {
   app.get(route, (req, res) => {
+    const wantsMarkdown = typeof req.accepts === 'function' && req.accepts(['text/html', 'text/markdown']) === 'text/markdown';
+    if (wantsMarkdown && S.markdownFor(route) !== undefined) {
+      res.set('Cache-Control', 'public, max-age=600');
+      res.type('text/markdown');
+      res.set('Vary', 'Accept');
+      res.send(S.markdownFor(route));
+      return;
+    }
     res.sendFile(path.join(__dirname, 'public', file));
   });
 });

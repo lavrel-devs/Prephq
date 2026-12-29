@@ -61,8 +61,12 @@ const metaFor = p => PUBLIC_PAGES.find(x => x.path === p) || null;
 const canonicalFor = p => SITE_URL + (p === '/' ? '/' : p);
 
 // ── robots.txt ────────────────────────────────────────────────
+// Content-Signal is a transparency / machine-readable declaration, not an
+// enforceable crawler directive. It tells search and AI systems how the
+// site owner intends the public content to be used.
 const ROBOTS_TXT = [
   'User-agent: *',
+  'Content-Signal: search=yes, ai-input=yes, ai-train=no',
   'Allow: /',
   'Disallow: /dashboard',
   'Disallow: /profile',
@@ -91,6 +95,8 @@ function pageLastmod(page, statFn = fs.statSync) {
   }
   return isoDate(newest || BOOT);
 }
+
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const staticEntries = (statFn) => PUBLIC_PAGES.map(p => ({ loc: canonicalFor(p.path), lastmod: pageLastmod(p, statFn) }));
 
@@ -128,7 +134,193 @@ function privateNoindex(req, res, next) {
   next();
 }
 
+// ── JSON-LD structured data ───────────────────────────────────
+// Stable entity IDs so related entities connect through @id across pages.
+// Nothing is invented: no ratings, reviews, prices, awards, or certifications.
+
+const ORG_ID = SITE_URL + '#organization';
+const WEBSITE_ID = SITE_URL + '#website';
+
+const ORGANIZATION = {
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  '@id': ORG_ID,
+  name: 'Wreddi',
+  url: SITE_URL,
+  logo: SITE_URL + '/icons/logo-mark.png',
+  description: 'A Nigerian study platform for secondary-school and university students.',
+  email: 'goodnewsd55@gmail.com',
+  telephone: '+2349010902971',
+  foundingDate: '2026',
+  sameAs: [
+    'https://whatsapp.com/channel/0029VbD83jE60eBWYdgDeA36',
+  ],
+};
+
+function jsonLdOrganization() {
+  return JSON.stringify(ORGANIZATION);
+}
+
+function jsonLdWebPage(path) {
+  const page = metaFor(path) || { title: 'Wreddi', desc: 'A Nigerian study platform for secondary-school and university students.' };
+  const webPage = {
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    '@id': SITE_URL + path,
+    url: SITE_URL + path,
+    name: page.title,
+    description: page.desc,
+    inLanguage: 'en',
+    isPartOf: { '@id': WEBSITE_ID },
+    publisher: { '@id': ORG_ID },
+  };
+  return JSON.stringify(webPage);
+}
+
+function jsonLdWebSite() {
+  const website = {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    '@id': WEBSITE_ID,
+    name: 'Wreddi',
+    url: SITE_URL,
+    inLanguage: 'en',
+    publisher: { '@id': ORG_ID },
+    potentialAction: {
+      '@type': 'SearchAction',
+      target: { '@type': 'EntryPoint', urlTemplate: SITE_URL + '/faq' },
+      query: 'search',
+    },
+  };
+  return JSON.stringify(website);
+}
+
+function jsonLdBreadcrumbList(path, labels) {
+  const parts = path === '/' ? [] : path.split('/').filter(Boolean);
+  const items = [{ '@type': 'ListItem', position: 1, name: 'Home', item: SITE_URL + '/' }];
+  let url = '';
+  for (let i = 0; i < parts.length; i++) {
+    url += '/' + parts[i];
+    items.push({ '@type': 'ListItem', position: i + 2, name: (labels && labels[i]) || parts[i].charAt(0).toUpperCase() + parts[i].slice(1), item: SITE_URL + url });
+  }
+  const breadcrumb = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    '@id': SITE_URL + path + '#breadcrumb',
+    itemListElement: items,
+  };
+  return JSON.stringify(breadcrumb);
+}
+
+function jsonLdFAQPage(path, entries) {
+  const mainEntity = (entries || []).map(([q, a], i) => ({
+    '@type': 'Question',
+    '@id': SITE_URL + path + '#question' + (i + 1),
+    name: esc(q),
+    acceptedAnswer: {
+      '@type': 'Answer',
+      text: esc(a.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()),
+    },
+  }));
+  const faqPage = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    '@id': SITE_URL + path,
+    url: SITE_URL + path,
+    name: 'Frequently asked questions',
+    inLanguage: 'en',
+    isPartOf: { '@id': WEBSITE_ID },
+    publisher: { '@id': ORG_ID },
+    mainEntity,
+  };
+  return JSON.stringify(faqPage);
+}
+
+// ── Open Graph + Twitter metadata ─────────────────────────────
+
+const OG_IMAGE = SITE_URL + '/icons/icon-512.png';
+
+function openGraphTags(path) {
+  const page = metaFor(path) || { title: 'Wreddi', desc: 'A Nigerian study platform for secondary-school and university students.' };
+  const ogUrl = SITE_URL + (path === '/' ? '/' : path);
+  const tags = [
+    `<meta property="og:title" content="${escapeXml(page.title)}">`,
+    `<meta property="og:description" content="${escapeXml(page.desc)}">`,
+    `<meta property="og:type" content="website">`,
+    `<meta property="og:url" content="${escapeXml(ogUrl)}">`,
+    `<meta property="og:image" content="${escapeXml(OG_IMAGE)}">`,
+    `<meta property="og:image:width" content="512">`,
+    `<meta property="og:image:height" content="512">`,
+    `<meta property="og:image:alt" content="Wreddi logo">`,
+    `<meta property="og:site_name" content="Wreddi">`,
+    `<meta property="og:locale" content="en_NG">`,
+  ];
+  return tags.join('\n');
+}
+
+function twitterTags(path) {
+  const page = metaFor(path) || { title: 'Wreddi', desc: 'A Nigerian study platform for secondary-school and university students.' };
+  const ogUrl = SITE_URL + (path === '/' ? '/' : path);
+  const tags = [
+    `<meta name="twitter:card" content="summary_large_image">`,
+    `<meta name="twitter:title" content="${escapeXml(page.title)}">`,
+    `<meta name="twitter:description" content="${escapeXml(page.desc)}">`,
+    `<meta name="twitter:image" content="${escapeXml(OG_IMAGE)}">`,
+  ];
+  return tags.join('\n');
+}
+
+// ── Markdown content negotiation ──────────────────────────────
+// Returns a meaningful Markdown representation of an eligible public page.
+// Only indexable, public marketing pages are supported — never dashboard/account/admin content.
+
+const MARKDOWN_PAGES = new Set(['/', '/jamb', '/waec', '/neco', '/pricing', '/faq', '/about', '/contact', '/terms', '/privacy', '/cookies', '/acceptable-use', '/payments-refunds', '/ai-disclaimer', '/legal']);
+
+function markdownFor(path) {
+  if (!MARKDOWN_PAGES.has(path)) return undefined;
+  const page = metaFor(path) || { title: 'Wreddi', desc: 'A Nigerian study platform for secondary-school and university students.' };
+  const url = SITE_URL + (path === '/' ? '/' : path);
+  const lines = [];
+  lines.push(`# ${page.title}`);
+  lines.push('');
+  lines.push(`> ${page.desc}`);
+  lines.push('');
+  lines.push(`**URL:** ${url}`);
+  lines.push(`**Publisher:** [Wreddi](${url})`);
+  lines.push(`**Language:** English (en-NG)`);
+  lines.push('');
+  lines.push('## About Wreddi');
+  lines.push('');
+  lines.push('Wreddi is a Nigerian study platform for secondary-school and university students preparing for JAMB, WAEC, NECO, school exams and university courses. Practise questions, take timed tests, and track your progress.');
+  lines.push('');
+  lines.push('## Contact');
+  lines.push('');
+  lines.push('- Email: [goodnewsd55@gmail.com](mailto:goodnewsd55@gmail.com)');
+  lines.push('- Phone/WhatsApp: [+234 901 090 2971](tel:+2349010902971)');
+  lines.push('- WhatsApp Channel: https://whatsapp.com/channel/0029VbD83jE60eBWYdgDeA36');
+  lines.push('');
+  lines.push('## Public pages');
+  lines.push('');
+  lines.push('- [Home](https://wreddi.com.ng/)');
+  lines.push('- [JAMB practice](https://wreddi.com.ng/jamb)');
+  lines.push('- [WAEC practice](https://wreddi.com.ng/waec)');
+  lines.push('- [NECO practice](https://wreddi.com.ng/neco)');
+  lines.push('- [Pricing](https://wreddi.com.ng/pricing)');
+  lines.push('- [FAQ](https://wreddi.com.ng/faq)');
+  lines.push('- [About](https://wreddi.com.ng/about)');
+  lines.push('- [Contact](https://wreddi.com.ng/contact)');
+  lines.push('- [Terms & Conditions](https://wreddi.com.ng/terms)');
+  lines.push('- [Privacy Policy](https://wreddi.com.ng/privacy)');
+  lines.push('');
+  lines.push('## How public content is accessed');
+  lines.push('');
+  lines.push('All public pages are accessible without an account. No authentication is required to read practice information, pricing, FAQs or policy pages. Student-specific features (dashboard, study rooms, leaderboard, written exams) require a free account and are not indexed by search engines.');
+  lines.push('');
+  return lines.join('\n');
+}
+
 module.exports = {
   SITE_URL, PUBLIC_PAGES, PRIVATE_PATHS, ROBOTS_TXT, COURSE_PATH,
   metaFor, canonicalFor, escapeXml, isoDate, pageLastmod, staticEntries, courseEntries, buildSitemapXml, privateNoindex,
+  jsonLdOrganization, jsonLdWebSite, jsonLdWebPage, jsonLdBreadcrumbList, jsonLdFAQPage, openGraphTags, twitterTags, markdownFor,
 };

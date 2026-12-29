@@ -49,7 +49,7 @@ const keepAlive = setInterval(() => {}, 1000);
   const r = await get(mk({}), '/robots.txt');
   assert.strictEqual(r.status, 200);
   assert.match(r.headers['content-type'], /^text\/plain/);
-  assert.strictEqual(r.body, 'User-agent: *\nAllow: /\nDisallow: /dashboard\nDisallow: /profile\nDisallow: /api/\nDisallow: /login\n\nSitemap: https://wreddi.com.ng/sitemap.xml\n');
+  assert.strictEqual(r.body, 'User-agent: *\nContent-Signal: search=yes, ai-input=yes, ai-train=no\nAllow: /\nDisallow: /dashboard\nDisallow: /profile\nDisallow: /api/\nDisallow: /login\n\nSitemap: https://wreddi.com.ng/sitemap.xml\n');
 
   // ── 2. sitemap.xml ─────────────────────────────────────────
   const STATIC = ['/', '/jamb', '/waec', '/neco', '/pricing', '/faq'].map(p => 'https://wreddi.com.ng' + p);

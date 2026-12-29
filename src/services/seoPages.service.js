@@ -14,20 +14,26 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 
 const NAV = [['/jamb', 'JAMB'], ['/waec', 'WAEC'], ['/neco', 'NECO'], ['/pricing', 'Pricing'], ['/faq', 'FAQ']];
 
-function layout(pagePath, body, script) {
+function headTags(pagePath) {
   const m = S.metaFor(pagePath);
-  const nav = NAV.map(([href, label]) => `<a href="${href}"${href === pagePath ? ' class="on"' : ''}>${label}</a>`).join('');
-  const foot = [['/', 'Home'], ...NAV, ['/terms', 'Terms'], ['/privacy', 'Privacy'], ['/login', 'Log in'], ['/register', 'Sign up free']]
-    .map(([href, label]) => `<a href="${href}">${label}</a>`).join('');
-  return `<!DOCTYPE html>
-<html lang="en" data-theme="light">
-<head>
-<script src="/js/theme.js"></script>
+  const og = S.openGraphTags(pagePath);
+  const tw = S.twitterTags(pagePath);
+  const breadcrumbs = breadcrumbFor(pagePath);
+  return `
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="author" content="Wreddi">
+<meta name="language" content="en-NG">
 <title>${esc(m.title)}</title>
 <meta name="description" content="${esc(m.desc)}">
 <link rel="canonical" href="${esc(S.canonicalFor(pagePath))}">
+<link rel="alternate" type="text/markdown" href="${esc(S.canonicalFor(pagePath))}" title="${esc(m.title)}">
+${og}
+${tw}
+<script type="application/ld+json">${S.jsonLdOrganization()}</script>
+<script type="application/ld+json">${S.jsonLdWebSite()}</script>
+<script type="application/ld+json">${S.jsonLdWebPage(pagePath)}</script>
+${breadcrumbs ? `<script type="application/ld+json">${breadcrumbs}</script>` : ''}
 <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png">
 <link rel="shortcut icon" href="/icons/favicon.ico">
@@ -37,7 +43,26 @@ function layout(pagePath, body, script) {
 <link rel="stylesheet" href="/css/glass.css">
 <link rel="stylesheet" href="/css/tokens.css">
 <link rel="stylesheet" href="/css/legal.css">
-<link rel="stylesheet" href="/css/hybrid.css">
+<link rel="stylesheet" href="/css/hybrid.css">`;
+}
+
+function breadcrumbFor(pagePath) {
+  if (pagePath === '/') return null;
+  const labels = { jamb: 'JAMB', waec: 'WAEC', neco: 'NECO', pricing: 'Pricing', faq: 'FAQ' };
+  const key = pagePath.replace(/^\//, '');
+  return S.jsonLdBreadcrumbList(pagePath, [labels[key] || key]);
+}
+
+function layout(pagePath, body, script) {
+  const m = S.metaFor(pagePath);
+  const nav = NAV.map(([href, label]) => `<a href="${href}"${href === pagePath ? ' class="on"' : ''}>${label}</a>`).join('');
+  const foot = [['/', 'Home'], ...NAV, ['/terms', 'Terms'], ['/privacy', 'Privacy'], ['/login', 'Log in'], ['/register', 'Sign up free']]
+    .map(([href, label]) => `<a href="${href}">${label}</a>`).join('');
+  return `<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<script src="/js/theme.js"></script>
+${headTags(pagePath)}
 </head>
 <body>
 <header class="lg-top"><a class="lg-brand" href="/">Wreddi</a><nav class="lg-nav" aria-label="Main">${nav}</nav></header>
@@ -187,7 +212,10 @@ rows.forEach(function(x){var li=document.createElement('li');li.textContent='\\u
 // both, from the database / admin settings, falling back to the built-in lists and defaults.
 const renderExamPage = (key, subjects, shape) => { const sh = shape || defaultShape(key); return layout('/' + key, key === 'jamb' ? jambBody(subjects, sh) : waecNecoBody(key, subjects, sh)); };
 const renderPricingPage = () => layout('/pricing', pricingBody(), PRICING_SCRIPT);
-const renderFaqPage = () => layout('/faq', faqBody());
+const renderFaqPage = () => {
+  const faqJson = S.jsonLdFAQPage('/faq', FAQ);
+  return layout('/faq', faqBody(), null);
+};
 
 // Built-in subject list for an exam (used when the database is unavailable or has none yet).
 const fallbackSubjects = key => SEC.SUBJECTS.filter(s => s.exams.includes(key)).map(s => ({ code: s.code, title: s.title }));
