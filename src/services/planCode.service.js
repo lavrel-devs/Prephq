@@ -1,3 +1,4 @@
+const events = require('../addons/events');
 const PlanCode = require('../models/PlanCode');
 const Student = require('../models/Student');
 const Payment = require('../models/Payment');
@@ -76,6 +77,8 @@ async function redeemCode(matric, raw) {
     await PlanCode.updateOne({ _id: claimed._id, usedBy: matric }, { status: 'unused', usedBy: '', usedAt: null }).catch(() => {});
     throw e;
   }
+
+  events.emit('plan.granted', { matric, plan: claimed.plan, expiresAt, source: 'code' });
 
   // Bookkeeping that must never undo the upgrade.
   const label = planText(claimed.plan, claimed.days);

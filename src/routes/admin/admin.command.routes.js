@@ -5,6 +5,7 @@
 //   data   Data & privacy            — export a collection, export one student's data, erase one student's personal data
 //   access Access control            — block a network address, see and revoke a student's sessions (owner: admin sessions)
 // Permission rules for every path live in utils/adminAccess.js. Every change is written to the audit trail as command.*
+const events = require('../../addons/events');
 const express = require('express');
 const net = require('net');
 const crypto = require('crypto');
@@ -228,6 +229,7 @@ router.post('/bulk/apply', async (req, res) => {
       affected = r.modifiedCount;
     } else if (b.action === 'grant-premium') {
       await Student.updateMany({ matric: inList }, { tier: 'premium', premiumPlan: p.plan, tierExpiresAt: p.days == null ? null : new Date(Date.now() + p.days * 86400000) });
+      matrics.forEach(m => events.emit('plan.granted', { matric: m, plan: p.plan, expiresAt: p.days == null ? null : new Date(Date.now() + p.days * 86400000), source: 'admin-bulk' }));
     } else if (b.action === 'notify') {
       await Notification.insertMany(matrics.map(m => ({ matric: m, type: 'announcement', title: p.title, message: p.message })), { ordered: false });
     } else if (b.action === 'credits') {

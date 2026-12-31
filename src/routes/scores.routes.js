@@ -1,3 +1,4 @@
+const events = require('../addons/events');
 const express = require('express');
 const Score = require('../models/Score');
 const QuestionAttempt = require('../models/QuestionAttempt');
@@ -122,6 +123,7 @@ router.post('/:matric', requireStudent, async (req, res) => {
       ...(topicMap.size ? { topics: [...topicMap.values()] } : {}),
       ...(sec ? { sec } : {}),
     });
+    events.emit('quiz.completed', { matric: req.params.matric.toUpperCase(), correct, total, pct, mode });
 
     if (questionCount > 0) await incrementDailyUsage(student, 'questions', questionCount);
 

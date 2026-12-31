@@ -1,3 +1,4 @@
+const events = require('../addons/events');
 const bcrypt = require('bcryptjs');
 const Student = require('../models/Student');
 const Course = require('../models/Course');
@@ -226,6 +227,7 @@ async function createFlow(chatId, text, from) {
       const student = await Student.create({ matric: d.matric, name: d.name, username: d.username, passwordHash: d.passwordHash, university: value, telegramChatId: String(chatId), telegramUsername: from?.username || '', termsAcceptedAt: new Date(), termsVersion: process.env.LEGAL_VERSION || 'telegram' });
       delete d.passwordHash;
       await activateNewStudent(student);
+      events.emit('student.registered', { matric: student.matric, source: 'telegram' });
       flows.delete(chatKey(chatId));
       return showMenu(chatId, `Account created for <b>${esc(student.name)}</b> (${esc(student.matric)}).\nYour Telegram chat is now linked.`);
     } catch (error) {
@@ -291,6 +293,7 @@ async function answerQuiz(chatId, callback) {
   if (quiz.index < quiz.questions.length) return sendQuizQuestion(chatId);
   const total = quiz.questions.length; const pct = Math.round((quiz.correct / total) * 100);
   await Score.create({ matric: quiz.matric, correct: quiz.correct, total, pct, wrong: total - quiz.correct, skip: 0, courses: quiz.course, mode: 'telegram-practice' });
+  events.emit('quiz.completed', { matric: quiz.matric, correct: quiz.correct, total, pct, mode: 'telegram-practice' });
   await QuestionAttempt.insertMany(quiz.questions.map((item, i) => ({ matric: quiz.matric, course: quiz.course, tag: item.tag || '', correct: quiz.answers[i] === item.ans, qid: item._id })));
   await awardQuiz(quiz.matric, { answered: total, correct: quiz.correct });
   quizzes.delete(chatKey(chatId));

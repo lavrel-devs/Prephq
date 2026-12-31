@@ -1,3 +1,4 @@
+const events = require('../../addons/events');
 const express = require('express');
 const Student = require('../../models/Student');
 const Score = require('../../models/Score');
@@ -248,6 +249,8 @@ router.put('/users/:matric/tier', async (req, res) => {
       { matric: req.params.matric.toUpperCase() }, update, { new: true },
     ).lean();
     if (!student) return res.status(404).json({ error: 'Student not found' });
+
+    if (student.tier === 'premium') events.emit('plan.granted', { matric: student.matric, plan: student.premiumPlan, expiresAt: student.tierExpiresAt, source: 'admin' });
 
     // Optional: log the payment that justified this grant, so it shows
     // up alongside every other payment in the admin's records.

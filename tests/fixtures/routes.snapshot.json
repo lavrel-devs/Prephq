@@ -1,0 +1,736 @@
+[
+ "USE / query",
+ "USE / expressInit",
+ "USE / helmetMiddleware",
+ "USE / corsMiddleware",
+ "USE / compression",
+ "USE / jsonParser",
+ "USE / blockGate",
+ "USE / activityMiddleware",
+ "USE / middleware",
+ "GET /api/platform/status [<anonymous>]",
+ {
+  "at": "^\\/api\\/email\\/?(?=\\/|$)",
+  "router": [
+   "GET /unsubscribe [<anonymous>]",
+   "POST /unsubscribe [<anonymous>]"
+  ]
+ },
+ "USE ^\\/api\\/?(?=\\/|$) platformGate",
+ {
+  "at": "^\\/api\\/auth\\/?(?=\\/|$)",
+  "router": [
+   "POST /signup-code [<anonymous> > <anonymous>]",
+   "POST /register [<anonymous>]",
+   "POST /recovery [<anonymous> > <anonymous>]",
+   "POST /forgot-code [<anonymous> > <anonymous>]",
+   "POST /forgot-reset [<anonymous> > <anonymous>]",
+   "POST /change-password [requireStudent > <anonymous> > <anonymous>]",
+   "GET /username-check/:username [<anonymous> > <anonymous>]",
+   "POST /login [<anonymous> > <anonymous>]",
+   "POST /refresh [<anonymous> > <anonymous>]",
+   "POST /logout [<anonymous>]",
+   "POST /admin/login [<anonymous> > <anonymous>]",
+   "POST /admin/refresh [<anonymous> > <anonymous>]",
+   "POST /admin/logout [<anonymous>]"
+  ]
+ },
+ "USE ^\\/api\\/admin\\/?(?=\\/|$) requireAdmin",
+ "USE ^\\/api\\/admin\\/?(?=\\/|$) adminGate",
+ {
+  "at": "^\\/api\\/admin\\/?(?=\\/|$)",
+  "router": [
+   "USE / requireAdmin",
+   "GET /admins/me [<anonymous>]",
+   "GET /admins [<anonymous>]",
+   "POST /admins [<anonymous>]",
+   "PUT /admins/:username [<anonymous>]",
+   "DELETE /admins/:username [<anonymous>]"
+  ]
+ },
+ {
+  "at": "^\\/api\\/admin\\/?(?=\\/|$)",
+  "router": [
+   "USE / requireAdmin",
+   "GET /activity/days [<anonymous>]",
+   "GET /activity [<anonymous>]",
+   "GET /activity/download [<anonymous>]"
+  ]
+ },
+ {
+  "at": "^\\/api\\/admin\\/?(?=\\/|$)",
+  "router": [
+   "USE / requireAdmin",
+   "GET /stats [<anonymous>]",
+   "GET /students [<anonymous>]",
+   "POST /students [<anonymous>]",
+   "PUT /students/:matric [<anonymous>]",
+   "DELETE /students/:matric [<anonymous>]",
+   "POST /students/:matric/credits [<anonymous>]",
+   "POST /students/:matric/debit [<anonymous>]",
+   "GET /students/:matric/credits/history [<anonymous>]",
+   "PUT /students/:matric/username [<anonymous>]",
+   "GET /payments [<anonymous>]",
+   "POST /payments [<anonymous>]",
+   "POST /payments/debit [<anonymous>]",
+   "POST /payments/bulk-debit [<anonymous>]",
+   "DELETE /payments/:id [<anonymous>]",
+   "GET /courses [<anonymous>]",
+   "POST /courses [<anonymous>]",
+   "PUT /courses/:id [<anonymous>]",
+   "DELETE /courses/:id [<anonymous>]",
+   "GET /questions [<anonymous>]",
+   "POST /questions [<anonymous>]",
+   "USE ^\\/questions\\/?(?=\\/|$) <anonymous>",
+   "POST /questions/bulk [<anonymous>]",
+   "GET /questions/batches [<anonymous>]",
+   "DELETE /questions/batch/:batchId [<anonymous>]",
+   "GET /questions/quality [<anonymous>]",
+   "PUT /questions/:id [<anonymous>]",
+   "DELETE /questions/:id [<anonymous>]",
+   "PUT /admins/me/password [<anonymous>]"
+  ]
+ },
+ {
+  "at": "^\\/api\\/admin\\/?(?=\\/|$)",
+  "router": [
+   "USE / requireAdmin",
+   "GET /credit-settings [<anonymous>]",
+   "PUT /credit-settings [<anonymous>]"
+  ]
+ },
+ {
+  "at": "^\\/api\\/admin\\/?(?=\\/|$)",
+  "router": [
+   "USE / requireAdmin",
+   "GET /contests-question-bank [<anonymous>]",
+   "GET /contests [<anonymous>]",
+   "GET /contests/:id [<anonymous>]",
+   "POST /contests [<anonymous>]",
+   "PUT /contests/:id [<anonymous>]",
+   "DELETE /contests/:id [<anonymous>]",
+   "POST /contests/:id/duplicate [<anonymous>]",
+   "POST /contests/:id/start [<anonymous>]",
+   "POST /contests/:id/pause [<anonymous>]",
+   "POST /contests/:id/resume [<anonymous>]",
+   "POST /contests/:id/extend [<anonymous>]",
+   "POST /contests/:id/end [<anonymous>]",
+   "POST /contests/:id/cancel [<anonymous>]",
+   "POST /contests/:id/participants [<anonymous>]",
+   "DELETE /contests/:id/participants/:matric [<anonymous>]",
+   "PUT /contests/:id/participants/:matric [<anonymous>]",
+   "GET /contests/:id/export [<anonymous>]"
+  ]
+ },
+ {
+  "at": "^\\/api\\/admin\\/?(?=\\/|$)",
+  "router": [
+   "USE / requireAdmin",
+   "GET /dashboard/stats [<anonymous>]",
+   "GET /users/search [<anonymous>]",
+   "GET /users/course-list [<anonymous>]",
+   "GET /users/tier-distribution [<anonymous>]",
+   "GET /users/:matric [<anonymous>]",
+   "PUT /users/:matric/status [<anonymous>]",
+   "GET /users/by-course/:course [<anonymous>]",
+   "GET /users/:matric/report.pdf [<anonymous>]",
+   "PUT /users/:matric/tier [<anonymous>]",
+   "POST /users/bulk-grant [<anonymous>]",
+   "GET /credits/leaderboard [<anonymous>]",
+   "GET /export/users [<anonymous>]",
+   "GET /export/students [<anonymous>]",
+   "GET /export/transactions [<anonymous>]",
+   "GET /export/transfers [<anonymous>]",
+   "GET /transfers [<anonymous>]"
+  ]
+ },
+ {
+  "at": "^\\/api\\/admin\\/?(?=\\/|$)",
+  "router": [
+   "USE / requireAdmin",
+   "GET /announcements [<anonymous>]",
+   "POST /announcements [<anonymous>]",
+   "DELETE /announcements/:id [<anonymous>]"
+  ]
+ },
+ {
+  "at": "^\\/api\\/admin\\/?(?=\\/|$)",
+  "router": [
+   "USE / requireAdmin",
+   "GET /contest-templates [<anonymous>]",
+   "POST /contest-templates [<anonymous>]",
+   "PUT /contest-templates/:id [<anonymous>]",
+   "DELETE /contest-templates/:id [<anonymous>]"
+  ]
+ },
+ {
+  "at": "^\\/api\\/admin\\/?(?=\\/|$)",
+  "router": [
+   "USE / requireAdmin",
+   "GET /analytics/engagement [<anonymous>]",
+   "PUT /analytics/exclusions [<anonymous>]",
+   "GET /analytics/signups [<anonymous>]",
+   "GET /analytics/retention [<anonymous>]",
+   "GET /analytics/credit-velocity [<anonymous>]",
+   "GET /analytics/contest-participation [<anonymous>]"
+  ]
+ },
+ {
+  "at": "^\\/api\\/admin\\/?(?=\\/|$)",
+  "router": [
+   "USE / requireAdmin",
+   "GET /support [<anonymous>]",
+   "GET /support/counts [<anonymous>]",
+   "GET /support/me [<anonymous>]",
+   "PUT /support/me/whatsapp [<anonymous>]",
+   "POST /support/:id/recovery/temp-password [<anonymous>]",
+   "POST /support/:id/upgrade/grant [<anonymous>]",
+   "POST /support/:id/upgrade/code [<anonymous>]",
+   "POST /support/:id/report/fix-answer [<anonymous>]",
+   "POST /support/:id/resolve [<anonymous>]"
+  ]
+ },
+ {
+  "at": "^\\/api\\/admin\\/?(?=\\/|$)",
+  "router": [
+   "USE / requireAdmin",
+   "POST /plan-codes [<anonymous>]",
+   "GET /plan-codes [<anonymous>]",
+   "POST /plan-codes/:id/revoke [<anonymous>]"
+  ]
+ },
+ {
+  "at": "^\\/api\\/admin\\/?(?=\\/|$)",
+  "router": [
+   "USE / requireAdmin",
+   "GET /ai-review [<anonymous>]",
+   "GET /ai-review/summary [<anonymous>]",
+   "POST /ai-review/generate [<anonymous>]",
+   "GET /ai-review/source-topics [<anonymous>]",
+   "POST /ai-review/generate-from-source [<anonymous>]",
+   "POST /ai-review/bulk-jobs [<anonymous>]",
+   "GET /ai-review/bulk-jobs/current [<anonymous>]",
+   "POST /ai-review/bulk-jobs/:id/cancel [<anonymous>]",
+   "POST /ai-review/bulk-jobs/:id/retry [<anonymous>]",
+   "POST /ai-review/approve [<anonymous>]",
+   "POST /ai-review/reject [<anonymous>]",
+   "DELETE /ai-review [<anonymous>]",
+   "DELETE /ai-review/rejected [<anonymous>]",
+   "PUT /ai-review/:id [<anonymous>]"
+  ]
+ },
+ {
+  "at": "^\\/api\\/admin\\/?(?=\\/|$)",
+  "router": [
+   "USE / requireAdmin",
+   "POST /courses/ai-topics [<anonymous>]",
+   "POST /courses/ai-topics/fill-missing [<anonymous>]",
+   "POST /courses/:id/ai-topics [<anonymous>]"
+  ]
+ },
+ {
+  "at": "^\\/api\\/admin\\/?(?=\\/|$)",
+  "router": [
+   "USE / requireAdmin",
+   "GET /ai/status [<anonymous>]",
+   "POST /ai/test [<anonymous>]",
+   "GET /ai/routing [<anonymous>]",
+   "PUT /ai/routing [jsonParser > <anonymous>]"
+  ]
+ },
+ {
+  "at": "^\\/api\\/?(?=\\/|$)",
+  "router": [
+   "GET /invite/:kind/:token [<anonymous> > <anonymous>]"
+  ]
+ },
+ {
+  "at": "^\\/api\\/admin\\/?(?=\\/|$)",
+  "router": [
+   "USE / requireAdmin",
+   "GET /followups/expiring [<anonymous>]",
+   "GET /followups/inactive [<anonymous>]",
+   "POST /followups/mark [<anonymous>]",
+   "DELETE /followups/mark [<anonymous>]"
+  ]
+ },
+ {
+  "at": "^\\/api\\/admin\\/?(?=\\/|$)",
+  "router": [
+   "USE / requireAdmin",
+   "GET /course-notes [<anonymous>]",
+   "POST /course-notes [<anonymous>]",
+   "PUT /course-notes/:id [<anonymous>]",
+   "DELETE /course-notes/:id [<anonymous>]",
+   "GET /course-notes/ai/source-topics [<anonymous>]",
+   "POST /course-notes/ai/from-source [<anonymous>]",
+   "POST /course-notes/ai/outline [<anonymous>]",
+   "POST /course-notes/ai/generate [<anonymous>]",
+   "POST /course-notes/ai/jobs [<anonymous>]",
+   "GET /course-notes/ai/jobs/current [<anonymous>]",
+   "POST /course-notes/ai/jobs/:id/cancel [<anonymous>]",
+   "POST /course-notes/ai/jobs/:id/retry [<anonymous>]",
+   "POST /course-notes/:id/approve [<anonymous>]",
+   "POST /course-notes/approve-drafts [<anonymous>]"
+  ]
+ },
+ {
+  "at": "^\\/api\\/admin\\/?(?=\\/|$)",
+  "router": [
+   "USE / requireAdmin",
+   "POST /source-pages/ocr [<anonymous>]",
+   "GET /source-pages [<anonymous>]",
+   "GET /source-pages/pages [<anonymous>]",
+   "GET /source-pages/export [<anonymous>]",
+   "POST /source-pages [<anonymous>]",
+   "PUT /source-pages/:id [<anonymous>]",
+   "DELETE /source-pages/:id [<anonymous>]",
+   "DELETE /source-pages [<anonymous>]"
+  ]
+ },
+ {
+  "at": "^\\/api\\/admin\\/?(?=\\/|$)",
+  "router": [
+   "USE / requireAdmin",
+   "GET /platform/secondary [<anonymous>]",
+   "GET /platform/security [<anonymous>]",
+   "POST /platform/security/signout [<anonymous>]",
+   "GET /platform/search [<anonymous>]",
+   "GET /platform/health [<anonymous>]"
+  ]
+ },
+ {
+  "at": "^\\/api\\/admin\\/?(?=\\/|$)",
+  "router": [
+   "GET /secondary/overview [<anonymous>]",
+   "GET /secondary/subjects [<anonymous>]",
+   "POST /secondary/subjects [<anonymous>]",
+   "PUT /secondary/subjects/:id [<anonymous>]",
+   "DELETE /secondary/subjects/:id [<anonymous>]",
+   "GET /secondary/questions [<anonymous>]",
+   "GET /secondary/coverage [<anonymous>]",
+   "POST /secondary/questions [<anonymous>]",
+   "PUT /secondary/questions/:id [<anonymous>]",
+   "DELETE /secondary/questions/:id [<anonymous>]",
+   "POST /secondary/questions/bulk-action [<anonymous>]",
+   "POST /secondary/questions/import [<anonymous>]",
+   "GET /secondary/students [<anonymous>]",
+   "GET /secondary/students/:matric [<anonymous>]",
+   "POST /secondary/students/:matric/reset-setup [<anonymous>]",
+   "DELETE /secondary/students/:matric/papers [<anonymous>]",
+   "POST /secondary/students/bulk [<anonymous>]",
+   "POST /secondary/announce [<anonymous>]",
+   "GET /secondary/papers [<anonymous>]",
+   "DELETE /secondary/papers/:id [<anonymous>]",
+   "GET /secondary/config [<anonymous>]",
+   "PUT /secondary/config [<anonymous>]",
+   "GET /secondary/export/students [<anonymous>]",
+   "GET /secondary/export/papers [<anonymous>]",
+   "GET /secondary/export/questions [<anonymous>]"
+  ]
+ },
+ {
+  "at": "^\\/api\\/admin\\/?(?=\\/|$)",
+  "router": [
+   "GET /platform/monitor [<anonymous>]",
+   "GET /platform/errors [<anonymous>]",
+   "POST /platform/errors/clear [<anonymous>]",
+   "GET /platform/controls [<anonymous>]",
+   "PUT /platform/controls [<anonymous>]",
+   "GET /platform/db [<anonymous>]",
+   "POST /platform/maintenance/purge [<anonymous>]",
+   "POST /platform/sessions/signout-all [<anonymous>]",
+   "GET /platform/audit [<anonymous>]"
+  ]
+ },
+ {
+  "at": "^\\/api\\/admin\\/?(?=\\/|$)",
+  "router": [
+   "GET /insights/overview [<anonymous>]",
+   "GET /bulk/segment [<anonymous>]",
+   "GET /bulk/segment.csv [<anonymous>]",
+   "POST /bulk/apply [<anonymous>]",
+   "GET /bulk/saved [<anonymous>]",
+   "POST /bulk/saved [<anonymous>]",
+   "DELETE /bulk/saved/:id [<anonymous>]",
+   "GET /bulk/history [<anonymous>]",
+   "POST /bulk/history/:id/undo [<anonymous>]",
+   "GET /crm/tags [<anonymous>]",
+   "PUT /crm/note/:id [<anonymous>]",
+   "DELETE /crm/note/:id [<anonymous>]",
+   "GET /crm/:matric/profile [<anonymous>]",
+   "GET /crm/:matric [<anonymous>]",
+   "POST /crm/:matric [<anonymous>]",
+   "GET /data/collections [<anonymous>]",
+   "GET /data/export/:name [<anonymous>]",
+   "GET /data/student/:matric/export [<anonymous>]",
+   "POST /data/student/:matric/erase [<anonymous>]",
+   "GET /access/blocks [<anonymous>]",
+   "POST /access/blocks [<anonymous>]",
+   "DELETE /access/blocks/:id [<anonymous>]",
+   "GET /access/sessions/:matric [<anonymous>]",
+   "POST /access/sessions/:id/revoke [<anonymous>]",
+   "GET /access/admin-sessions [<anonymous>]",
+   "POST /access/admin-sessions/:id/revoke [<anonymous>]"
+  ]
+ },
+ {
+  "at": "^\\/api\\/admin\\/?(?=\\/|$)",
+  "router": [
+   "GET /links [<anonymous>]",
+   "POST /links [<anonymous>]",
+   "PUT /links/:id [<anonymous>]",
+   "DELETE /links/:id [<anonymous>]",
+   "GET /links/:id/stats [<anonymous>]"
+  ]
+ },
+ {
+  "at": "^\\/api\\/admin\\/?(?=\\/|$)",
+  "router": [
+   "GET /email/audiences [<anonymous>]",
+   "POST /email/test [<anonymous> > <anonymous>]",
+   "POST /email/send [<anonymous>]",
+   "GET /email/campaigns [<anonymous>]",
+   "GET /email/campaigns/:id/failures [<anonymous>]",
+   "POST /email/campaigns/:id/stop [<anonymous>]",
+   "GET /email/quota [<anonymous>]",
+   "GET /email/students [<anonymous>]"
+  ]
+ },
+ {
+  "at": "^\\/api\\/admin\\/?(?=\\/|$)",
+  "router": [
+   "GET /sites [<anonymous>]",
+   "POST /sites/check [<anonymous>]",
+   "POST /sites [<anonymous>]",
+   "PUT /sites/:id [<anonymous>]",
+   "POST /sites/:id/recheck [<anonymous>]",
+   "DELETE /sites/:id [<anonymous>]"
+  ]
+ },
+ {
+  "at": "^\\/api\\/admin\\/addons\\/?(?=\\/|$)",
+  "router": []
+ },
+ "USE ^\\/api\\/?(?=\\/|$) secondaryFence",
+ {
+  "at": "^\\/api\\/email-gate\\/?(?=\\/|$)",
+  "router": [
+   "USE / requireStudent",
+   "GET / [<anonymous>]",
+   "POST /code [<anonymous> > <anonymous>]",
+   "POST /verify [<anonymous>]"
+  ]
+ },
+ {
+  "at": "^\\/api\\/quiz\\/?(?=\\/|$)",
+  "router": [
+   "USE / requireStudent",
+   "POST /generate [<anonymous> > featureGate > <anonymous>]",
+   "GET /history [<anonymous>]",
+   "GET /history/:id [<anonymous>]",
+   "POST /save-for-later [<anonymous>]",
+   "PATCH /history/:id/submit [<anonymous>]",
+   "POST /explain [<anonymous> > <anonymous>]",
+   "POST /history/:id/share [<anonymous>]",
+   "DELETE /history/:id/share [<anonymous>]",
+   "GET /shared/:token [<anonymous> > featureGate > <anonymous>]",
+   "POST /history/:id/challenge [<anonymous> > <anonymous>]",
+   "GET /challenge/:token [<anonymous> > featureGate > <anonymous>]",
+   "POST /challenge/:token/result [<anonymous> > <anonymous>]"
+  ]
+ },
+ {
+  "at": "^\\/api\\/written\\/?(?=\\/|$)",
+  "router": [
+   "USE / requireStudent",
+   "POST /start [<anonymous> > featureGate > <anonymous>]",
+   "GET / [<anonymous>]",
+   "GET /active [<anonymous>]",
+   "GET /:id [<anonymous>]",
+   "POST /:id/submit [<anonymous> > <anonymous>]"
+  ]
+ },
+ {
+  "at": "^\\/api\\/flashcards\\/?(?=\\/|$)",
+  "router": [
+   "USE / requireStudent",
+   "GET /due [featureGate > loadStudent > <anonymous>]",
+   "POST /generate [featureGate > loadStudent > <anonymous>]",
+   "POST /review [featureGate > loadStudent > <anonymous>]",
+   "GET /stats [featureGate > loadStudent > <anonymous>]"
+  ]
+ },
+ {
+  "at": "^\\/api\\/?(?=\\/|$)",
+  "router": [
+   "GET /contests [requireStudent > featureGate > <anonymous>]",
+   "GET /contests/past [requireStudent > featureGate > <anonymous>]",
+   "GET /contests/:id [requireStudent > featureGate > <anonymous>]",
+   "POST /contests/:id/join [requireStudent > featureGate > <anonymous> > <anonymous>]",
+   "POST /contests/:id/team/create [requireStudent > featureGate > <anonymous> > <anonymous>]",
+   "POST /contests/:id/team/join [requireStudent > featureGate > <anonymous> > <anonymous>]",
+   "GET /contests/:id/leaderboard [requireStudent > featureGate > <anonymous>]",
+   "GET /contests/:id/quiz-questions [requireStudent > featureGate > <anonymous>]",
+   "POST /contests/:id/submit-quiz [requireStudent > featureGate > <anonymous>]",
+   "POST /contests/:id/score [requireStudent > featureGate > <anonymous>]"
+  ]
+ },
+ {
+  "at": "^\\/api\\/?(?=\\/|$)",
+  "router": [
+   "GET /leaderboard [requireStudent > <anonymous>]"
+  ]
+ },
+ {
+  "at": "^\\/api\\/?(?=\\/|$)",
+  "router": [
+   "POST /study-rooms [requireStudent > featureGate > <anonymous>]",
+   "GET /study-rooms/:code [requireStudent > featureGate > <anonymous>]"
+  ]
+ },
+ {
+  "at": "^\\/api\\/?(?=\\/|$)",
+  "router": [
+   "GET /chat/history [requireStudent > featureGate > <anonymous>]",
+   "GET /chat/quota [requireStudent > featureGate > <anonymous>]",
+   "POST /chat/message [requireStudent > featureGate > <anonymous> > <anonymous>]",
+   "DELETE /chat/history [requireStudent > <anonymous>]"
+  ]
+ },
+ {
+  "at": "^\\/api\\/?(?=\\/|$)",
+  "router": [
+   "GET /brainiac/state [requireStudent > <anonymous> > <anonymous>]",
+   "PUT /brainiac/settings [requireStudent > <anonymous> > <anonymous>]",
+   "GET /brainiac/pulse [requireStudent > <anonymous> > <anonymous>]",
+   "POST /brainiac/chat [requireStudent > featureGate > <anonymous> > <anonymous>]",
+   "DELETE /brainiac/memory/:id [requireStudent > <anonymous> > <anonymous>]",
+   "DELETE /brainiac/memory [requireStudent > <anonymous> > <anonymous>]"
+  ]
+ },
+ {
+  "at": "^\\/api\\/sponsor\\/?(?=\\/|$)",
+  "router": [
+   "GET /public/:token [<anonymous> > <anonymous>]",
+   "GET / [requireStudent > <anonymous>]",
+   "POST / [requireStudent > <anonymous>]",
+   "DELETE / [requireStudent > <anonymous>]"
+  ]
+ },
+ {
+  "at": "^\\/api\\/wrapped\\/?(?=\\/|$)",
+  "router": [
+   "GET / [requireStudent > <anonymous>]"
+  ]
+ },
+ {
+  "at": "^\\/api\\/mistakes\\/?(?=\\/|$)",
+  "router": [
+   "USE / requireStudent",
+   "PUT /:qid [<anonymous>]",
+   "GET / [<anonymous>]"
+  ]
+ },
+ {
+  "at": "^\\/api\\/?(?=\\/|$)",
+  "router": [
+   "POST /guesses [requireStudent > <anonymous> > <anonymous>]",
+   "GET /guesses [requireStudent > <anonymous> > <anonymous>]",
+   "GET /guesses/questions [requireStudent > featureGate > <anonymous> > <anonymous>]"
+  ]
+ },
+ {
+  "at": "^\\/api\\/scores\\/?(?=\\/|$)",
+  "router": [
+   "GET /:matric [requireStudent > <anonymous>]",
+   "POST /:matric [requireStudent > <anonymous>]",
+   "GET /:matric/weak-topics [requireStudent > <anonymous>]",
+   "DELETE /:matric [requireAdmin > <anonymous>]"
+  ]
+ },
+ {
+  "at": "^\\/api\\/?(?=\\/|$)",
+  "router": [
+   "GET /study-guide/latest [requireStudent > featureGate > <anonymous>]",
+   "POST /study-guide/generate [requireStudent > <anonymous> > <anonymous>]"
+  ]
+ },
+ {
+  "at": "^\\/api\\/?(?=\\/|$)",
+  "router": [
+   "GET /cosmetics [requireStudent > <anonymous>]",
+   "PUT /cosmetics/equip [requireStudent > <anonymous>]"
+  ]
+ },
+ {
+  "at": "^\\/api\\/?(?=\\/|$)",
+  "router": [
+   "POST /upgrade-request [requireStudent > <anonymous> > <anonymous>]",
+   "POST /redeem-code [requireStudent > <anonymous> > <anonymous>]",
+   "POST /questions/report [requireStudent > <anonymous> > <anonymous>]"
+  ]
+ },
+ {
+  "at": "^\\/api\\/?(?=\\/|$)",
+  "router": [
+   "GET /study-plan [requireStudent > featureGate > <anonymous>]",
+   "GET /exams/overview [requireStudent > featureGate > <anonymous>]",
+   "GET /achievements [requireStudent > <anonymous>]",
+   "PUT /achievements/equip [requireStudent > <anonymous>]"
+  ]
+ },
+ {
+  "at": "^\\/api\\/?(?=\\/|$)",
+  "router": [
+   "GET /autopilot/today [requireStudent > featureGate > <anonymous>]",
+   "POST /autopilot/refresh [requireStudent > featureGate > <anonymous>]"
+  ]
+ },
+ {
+  "at": "^\\/api\\/?(?=\\/|$)",
+  "router": [
+   "GET /course-notes [requireStudent > featureGate > <anonymous>]",
+   "GET /course-notes/:course [requireStudent > featureGate > <anonymous>]",
+   "GET /my-notes/options [requireStudent > <anonymous>]",
+   "GET /my-notes [requireStudent > <anonymous>]",
+   "DELETE /my-notes/:id [requireStudent > <anonymous>]",
+   "POST /my-notes/generate [requireStudent > <anonymous> > featureGate > <anonymous>]"
+  ]
+ },
+ {
+  "at": "^\\/api\\/?(?=\\/|$)",
+  "router": [
+   "USE ^\\/secondary\\/?(?=\\/|$) requireStudent",
+   "USE ^\\/secondary\\/?(?=\\/|$) <anonymous>",
+   "GET /secondary/config [<anonymous>]",
+   "GET /secondary/profile [<anonymous>]",
+   "PUT /secondary/profile [<anonymous>]",
+   "PUT /secondary/track [<anonymous>]",
+   "GET /secondary/topics [<anonymous>]",
+   "GET /secondary/paper [<anonymous> > <anonymous>]",
+   "GET /secondary/overview [<anonymous>]",
+   "GET /secondary/history [<anonymous>]"
+  ]
+ },
+ {
+  "at": "^\\/api\\/admin\\/?(?=\\/|$)",
+  "router": [
+   "USE / requireAdmin",
+   "GET /cosmetics [<anonymous>]",
+   "POST /cosmetics [<anonymous>]",
+   "PUT /cosmetics/:id [<anonymous>]",
+   "DELETE /cosmetics/:id [<anonymous>]"
+  ]
+ },
+ {
+  "at": "^\\/api\\/?(?=\\/|$)",
+  "router": [
+   "GET /questions/counts [requireStudent > <anonymous> > <anonymous>]",
+   "GET /questions/missed [requireStudent > featureGate > <anonymous>]",
+   "GET /questions/:course [requireStudent > <anonymous> > <anonymous>]",
+   "GET /courses [<anonymous>]",
+   "GET /usage/limits [requireStudent > <anonymous>]",
+   "GET /plans [<anonymous>]",
+   "PUT /profile/grading-system [requireStudent > <anonymous>]",
+   "POST /gpa/calculate [requireStudent > <anonymous>]",
+   "GET /email-preferences [requireStudent > <anonymous>]",
+   "PUT /email-preferences [requireStudent > <anonymous>]",
+   "GET /me [requireStudent > <anonymous>]",
+   "GET /username/check/:username [requireStudent > <anonymous> > <anonymous>]",
+   "POST /username [requireStudent > <anonymous> > <anonymous>]",
+   "PUT /profile/display-name [requireStudent > <anonymous>]",
+   "PUT /profile/leaderboard-optin [requireStudent > <anonymous>]",
+   "PUT /profile/details [requireStudent > <anonymous>]",
+   "PUT /profile/show-all-courses [requireStudent > <anonymous>]",
+   "GET /profile [requireStudent > <anonymous>]",
+   "GET /notifications [requireStudent > <anonymous>]",
+   "POST /notifications/:id/read [requireStudent > <anonymous>]",
+   "POST /notifications/read-all [requireStudent > <anonymous>]",
+   "GET /student-data [requireStudent > <anonymous>]",
+   "PUT /student-data [requireStudent > <anonymous>]"
+  ]
+ },
+ {
+  "at": "^\\/api\\/addons\\/?(?=\\/|$)",
+  "router": []
+ },
+ "GET /api/version [<anonymous>]",
+ "USE ^\\/api\\/?(?=\\/|$) <anonymous>",
+ {
+  "at": "^\\/l\\/?(?=\\/|$)",
+  "router": [
+   "GET /:code [<anonymous>]"
+  ]
+ },
+ {
+  "at": "^\\/w\\/?(?=\\/|$)",
+  "router": [
+   "GET /:slug [<anonymous>]"
+  ]
+ },
+ "USE / privateNoindex",
+ {
+  "at": "/",
+  "router": [
+   "GET /robots.txt [<anonymous>]",
+   "GET /llms.txt [<anonymous>]",
+   "GET /llms-full.txt [<anonymous>]",
+   "GET /.well-known/mcp/server-card.json [<anonymous>]",
+   "GET /sitemap.xml [<anonymous>]",
+   "GET /jamb [<anonymous>]",
+   "GET /waec [<anonymous>]",
+   "GET /neco [<anonymous>]",
+   "GET /pricing [<anonymous>]",
+   "GET /faq [<anonymous>]"
+  ]
+ },
+ "GET /question-uploader,/question-uploader.html [<anonymous>]",
+ "GET /landing.html [<anonymous>]",
+ "GET /contests [<anonymous>]",
+ "GET /contests.html [<anonymous>]",
+ "GET /study-rooms [<anonymous>]",
+ "GET /study-rooms.html [<anonymous>]",
+ "GET /chat [<anonymous>]",
+ "GET /chat.html [<anonymous>]",
+ "GET /profile [<anonymous>]",
+ "GET /profile.html [<anonymous>]",
+ "GET /leaderboard [<anonymous>]",
+ "GET /leaderboard.html [<anonymous>]",
+ "GET /written [<anonymous>]",
+ "GET /written.html [<anonymous>]",
+ "GET /cheatsheet [<anonymous>]",
+ "GET /cheatsheet.html [<anonymous>]",
+ "GET /focus [<anonymous>]",
+ "GET /focus.html [<anonymous>]",
+ "GET /mistakes [<anonymous>]",
+ "GET /mistakes.html [<anonymous>]",
+ "GET /wrapped [<anonymous>]",
+ "GET /wrapped.html [<anonymous>]",
+ "GET /secondary [<anonymous>]",
+ "GET /secondary.html [<anonymous>]",
+ "GET /q/:token [<anonymous>]",
+ "GET /s/:token [<anonymous>]",
+ "GET /invite/:kind/:token [<anonymous>]",
+ "GET /c/:token [<anonymous>]",
+ "GET / [<anonymous>]",
+ "GET /login [<anonymous>]",
+ "GET /register [<anonymous>]",
+ "GET /dashboard [<anonymous>]",
+ "GET /admin [<anonymous>]",
+ "GET /forgot-password [<anonymous>]",
+ "GET /change-password [<anonymous>]",
+ "GET /about [<anonymous>]",
+ "GET /contact [<anonymous>]",
+ "GET /legal [<anonymous>]",
+ "GET /terms [<anonymous>]",
+ "GET /privacy [<anonymous>]",
+ "GET /cookies [<anonymous>]",
+ "GET /acceptable-use [<anonymous>]",
+ "GET /payments-refunds [<anonymous>]",
+ "GET /ai-disclaimer [<anonymous>]",
+ "USE / serveStatic",
+ "GET /healthz [<anonymous>]",
+ "GET * [<anonymous>]",
+ "USE / <anonymous>"
+]

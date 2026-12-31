@@ -13,7 +13,7 @@ const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   assert.ok(await bootstrapSecondaryCourses(Course, { SEED_SECONDARY_SUBJECTS: 'true' }) > 0, 'opt-in still works');
 
   // 2. Places that list "every course" must exclude secondary.
-  assert.ok(/Course\.countDocuments\(\{ track: \{ \$ne: 'secondary' \} \}\)/.test(read('server.js')), 'university default seed ignores secondary');
+  assert.ok(/Course\.countDocuments\(\{\s*track: \{ \$ne: 'secondary' \}\s*\}\)/.test(read('server.js')), 'university default seed ignores secondary');
   assert.ok(/Course\.find\(\{ track: \{ \$ne: 'secondary' \} \}\)/.test(read('src/services/telegramBot.service.js')), 'telegram /courses');
   assert.ok(/Course\.find\(\{ track: \{ \$ne: 'secondary' \} \}\)/.test(read('src/services/noteJob.service.js')), 'bulk note job');
   assert.ok(/t === 'secondary' \? \{ track: 'secondary' \}/.test(read('src/routes/student.routes.js')), '/api/courses hides secondary by default');

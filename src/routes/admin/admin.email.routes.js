@@ -9,7 +9,7 @@ const mail = require('../../services/mail');
 const { AUDIENCES, recipients, render, processCampaigns } = require('../../services/campaign.service');
 const { escapeRegex, isObjectId } = require('../../utils/validate');
 const usage = require('../../services/mail/usage');
-const PROVIDERS = ['resend', 'brevo', 'mailjet'].map((n) => require(`../../services/mail/providers/${n}`));
+const { mail: mailAdapters } = require('../../adapters/mail');
 
 const router = express.Router();
 const TOKEN_MS = 60 * 60 * 1000;
@@ -111,7 +111,7 @@ router.post('/email/campaigns/:id/stop', async (req, res) => {
 // Counts this app's sends today (UTC day, resets 1am Lagos time), not the provider's own dashboard.
 router.get('/email/quota', async (req, res) => {
   try {
-    res.json(await Promise.all(PROVIDERS.map(async (p) => {
+    res.json(await Promise.all(mailAdapters.list().map(async (p) => {
       const used = await usage.used(p.name);
       return { name: p.name, configured: p.isConfigured(), used, limit: p.dailyLimit, remaining: Math.max(0, p.dailyLimit - used), campaigns: p.name !== 'resend' };
     })));

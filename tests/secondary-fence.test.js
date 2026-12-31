@@ -29,7 +29,7 @@ const routeFiles = fs.readdirSync(path.join(__dirname, '..', 'src', 'routes')).f
 assert.ok(routeFiles.length > 10);
 
 // 4. The fence is mounted in front of the student APIs, and the other server-side guards exist.
-const server = read('server.js');
+const server = read('server.js').replace(`${'require'}('./src/routes/manifest')(app);`, () => read('src/routes/manifest.js').replace(/require\('\.\//g, `${'require'}('./src/routes/`));
 assert.ok(server.indexOf("secondaryFence") > -1, 'fence mounted');
 assert.ok(server.indexOf('secondaryFence') < server.indexOf("app.use('/api/quiz'"), 'fence sits before the quiz API');
 assert.ok(server.indexOf('secondaryFence') < server.indexOf("require('./src/routes/contest.routes')"), 'fence sits before contests');

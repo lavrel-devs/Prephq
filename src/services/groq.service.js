@@ -1,8 +1,8 @@
-const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
-const DEFAULT_MODEL = 'openai/gpt-oss-120b';
 const aiQueue = require('./aiQueue.service');
-const gemini = require('./gemini.service');          // v1.8.7 second provider
-const openrouter = require('./openrouter.service');  // v1.20 third provider
+const gemini = require('./gemini.service');
+const openrouter = require('./openrouter.service');
+const ai = require('../adapters/ai');                // providers are adapters
+const { callGroqOnce, DEFAULT_MODEL } = require('../adapters/ai/groq');
 const routing = require('./aiRouting.service');      // v1.20 admin's per-job choice
 const RL = require('./aiRouting.logic');
 const { AsyncLocalStorage } = require('async_hooks');
@@ -12,56 +12,6 @@ const { fixBareLatex } = require('../../public/js/phq-latexfix.js');
 const { strip: stripMdOnly } = require('../../public/js/phq-mdclean.js');   // v1.8.5: no stray * or _ in AI text
 const { fix: chemFix } = require('../../public/js/phq-chemfix.js');         // v1.8.7: \ce{Cu^2+} -> Cu²⁺ (no "ceCu2+" junk)
 const stripMd = (t, o) => stripMdOnly(chemFix(t), o);
-
-// Shared fetch wrapper for every Groq call in this file. Centralizes
-// the 30s hard timeout — without it, a slow/unreachable Groq endpoint
-// (or a flaky outbound connection from a free-tier host) can hang a
-// request indefinitely, leaving the student staring at a spinner with
-// no error to act on.
-async function callGroqOnce(body, timeoutMs = 30000) {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), timeoutMs);
-  let res;
-  try {
-    res = await fetch(GROQ_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.GROQ_API_KEY}` },
-      body: JSON.stringify(body),
-      signal: controller.signal,
-    });
-  } catch (e) {
-    if (e.name === 'AbortError') {
-      const err = new Error('The AI took too long to respond. Please try again.');
-      err.code = 'GROQ_TIMEOUT';
-      throw err;
-    }
-    const err = new Error(`Could not reach the AI service: ${e.message}`);
-    err.code = 'GROQ_UNREACHABLE';
-    throw err;
-  } finally {
-    clearTimeout(timeout);
-  }
-  if (!res.ok) {
-    const text = await res.text().catch(() => '');
-    // A model name in .env that Groq no longer serves (e.g. a retired llama model) shouldn't break every
-    // AI feature: retry once with the default model, and say what to fix in the log.
-    if (res.status === 404 && /model_not_found/.test(text) && body.model !== DEFAULT_MODEL) {
-      console.error(`[groq] Model "${body.model}" is not available — falling back to ${DEFAULT_MODEL}. Set GROQ_MODEL=${DEFAULT_MODEL} in your .env.`);
-      return callGroqOnce({ ...body, model: DEFAULT_MODEL }, timeoutMs);
-    }
-    if (res.status === 429 || res.status === 503) {
-      // Rate limited / overloaded: the queue (aiQueue.service) pauses and retries this automatically.
-      const err = new Error('The AI is busy for a moment.');
-      err.code = 'GROQ_RATE_LIMITED';
-      err.retryAfterMs = res.status === 503 ? 4000 : aiQueue.parseRetryAfter(res.headers, text);
-      throw err;
-    }
-    const err = new Error(`Groq API error (${res.status}): ${text.slice(0, 300)}`);
-    err.code = 'GROQ_REQUEST_FAILED';
-    throw err;
-  }
-  return res.json();
-}
 
 // Every Groq call goes through the queue: spaced-out starts, automatic wait-and-retry on rate limits.
 // `opts.priority` = 'low' for bulk jobs (they yield to students), default 'high'.
@@ -74,11 +24,14 @@ function callGroq(body, timeoutMs = 30000, opts = {}) {
 // v1.8.7 Groq + Gemini. Student-facing calls try Groq first and fall back to Gemini the moment Groq is rate-limited,
 // slow or down; bulk/background jobs (priority 'low') try Gemini first so students keep Groq's allowance.
 // Env: GROQ_API_KEY, GEMINI_API_KEY, GEMINI_MODEL, GEMINI_MODEL_BULK, AI_PROVIDER = auto | groq | gemini.
-const health = { groq: { coolUntil: 0, ok: 0, fail: 0, last: '' }, gemini: { coolUntil: 0, ok: 0, fail: 0, last: '' }, openrouter: { coolUntil: 0, ok: 0, fail: 0, last: '' } };
-const groqConfigured = () => { const k = process.env.GROQ_API_KEY; return !!k && k !== 'REPLACE_WITH_YOUR_GROQ_KEY'; };
+const health = {};
+const healthOf = p => (health[p] = health[p] || { coolUntil: 0, ok: 0, fail: 0, last: '' });
+['groq', 'gemini', 'openrouter'].forEach(healthOf);
+const groqConfigured = () => ai.get('groq').isConfigured();
+const coolingMap = () => Object.fromEntries(ai.list().map(a => [a.name, healthOf(a.name).coolUntil]));
 const providerPlan = (priority) => P.planProviders({ groq: groqConfigured(), gemini: gemini.isConfigured(), pref: String(process.env.AI_PROVIDER || 'auto').toLowerCase(), priority, cooling: { groq: health.groq.coolUntil, gemini: health.gemini.coolUntil }, now: Date.now() });
 // v1.20 The admin can send each job (chat / questions / notes) to a chosen provider and model. No choice = the plan above.
-const configuredMap = () => ({ groq: groqConfigured(), gemini: gemini.isConfigured(), openrouter: openrouter.isConfigured() });
+const configuredMap = () => Object.fromEntries(ai.list().map(a => [a.name, a.isConfigured()]));
 async function routePlan(task, priority, routeOverride, allowedProviders) {
   const r = (await routing.get())[task] || RL.DEFAULT_ROUTE;
   const automaticOrder = task === 'ocr'
@@ -91,7 +44,7 @@ async function routePlan(task, priority, routeOverride, allowedProviders) {
   const chosen = routeOverride ? RL.sanitize({ [task]: routeOverride }, {})[task] : r;
   return RL.planRoute({
     configured, route: chosen, autoOrder: order,
-    cooling: { groq: health.groq.coolUntil, gemini: health.gemini.coolUntil, openrouter: health.openrouter.coolUntil }, now: Date.now(),
+    cooling: coolingMap(), now: Date.now(),
   });
 }
 async function runProviders(body, timeoutMs, opts) {
@@ -105,15 +58,14 @@ async function runProviders(body, timeoutMs, opts) {
     const pick = plan.usedChoice && i === 0 && plan.model ? plan.model : '';
     const o = pick ? { ...opts, modelOverride: pick } : opts;
     try {
-      const out = p === 'gemini' ? await gemini.call(body, timeoutMs, o)
-        : p === 'openrouter' ? await openrouter.call(body, timeoutMs, o)
-        : await callGroqOnce(pick ? { ...body, model: pick } : body, timeoutMs);
+      const adapter = ai.get(p);
+      const out = await adapter.call(body, timeoutMs, o);
       out.provider = out.provider || p;
-      out.model = out.model || pick || (p === 'gemini' ? gemini.config().model : p === 'openrouter' ? (openrouter.config().model || '') : (process.env.GROQ_MODEL || DEFAULT_MODEL));
-      health[p].ok++; return out;
+      out.model = out.model || pick || adapter.defaultModel();
+      healthOf(p).ok++; return out;
     } catch (e) {
-      health[p].fail++; health[p].last = e.code || e.message;
-      if (e.code === 'GROQ_RATE_LIMITED') health[p].coolUntil = Date.now() + (e.retryAfterMs || 8000);
+      healthOf(p).fail++; healthOf(p).last = e.code || e.message;
+      if (e.code === 'GROQ_RATE_LIMITED') healthOf(p).coolUntil = Date.now() + (e.retryAfterMs || 8000);
       firstErr = firstErr || e;
       if (i === order.length - 1) throw firstErr;   // the first provider's error drives the queue's wait-and-retry
       console.warn(`[ai] ${p} failed (${e.code || e.message}); trying ${order[i + 1]}`);
@@ -123,7 +75,9 @@ async function runProviders(body, timeoutMs, opts) {
 }
 function aiStatus() {
   const now = Date.now(), g = gemini.config();
+  const extra = Object.fromEntries(ai.list().filter(a => !['groq', 'gemini', 'openrouter'].includes(a.name)).map(a => [a.name, { configured: a.isConfigured(), model: a.defaultModel(), coolingForSec: Math.max(0, Math.round((healthOf(a.name).coolUntil - now) / 1000)), ok: healthOf(a.name).ok, failed: healthOf(a.name).fail, lastError: healthOf(a.name).last }]));
   return {
+    ...extra,
     mode: String(process.env.AI_PROVIDER || 'auto').toLowerCase(),
     interactiveOrder: providerPlan('high'), bulkOrder: providerPlan('low'),
     groq: { configured: groqConfigured(), model: process.env.GROQ_MODEL || DEFAULT_MODEL, coolingForSec: Math.max(0, Math.round((health.groq.coolUntil - now) / 1000)), ok: health.groq.ok, failed: health.groq.fail, lastError: health.groq.last },
@@ -172,7 +126,7 @@ function fixLatexEscapes(v) {
 
 function requireGroqKey() {
   // v1.8.7: either provider is enough (the name is kept so existing error handling keeps working)
-  if (!groqConfigured() && !gemini.isConfigured() && !openrouter.isConfigured()) {
+  if (!ai.configured().length) {
     const err = new Error('No AI key is configured on the server (set GROQ_API_KEY, GEMINI_API_KEY or OPENROUTER_API_KEY)');
     err.code = 'GROQ_NOT_CONFIGURED';
     throw err;

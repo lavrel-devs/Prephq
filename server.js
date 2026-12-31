@@ -386,63 +386,7 @@ async function bootstrapCourses() {
 // API ROUTES
 // ══════════════════════════════════════════════════════════════
 
-app.use('/api/auth', require('./src/routes/auth.routes'));
-
-const { requireAdmin, adminGate } = require('./src/middleware/auth');
-
-app.use('/api/admin', requireAdmin, adminGate);
-
-app.use('/api/admin', require('./src/routes/admin/admin.admins.routes'));
-app.use('/api/admin', require('./src/routes/admin/admin.activity.routes'));
-app.use('/api/admin', require('./src/routes/admin.routes'));
-app.use('/api/admin', require('./src/routes/admin/admin.credits.routes'));
-app.use('/api/admin', require('./src/routes/admin/admin.contests.routes'));
-app.use('/api/admin', require('./src/routes/admin/admin.users.routes'));
-app.use('/api/admin', require('./src/routes/admin/admin.announcements.routes'));
-app.use('/api/admin', require('./src/routes/admin/admin.contest-templates.routes'));
-app.use('/api/admin', require('./src/routes/admin/admin.analytics.routes'));
-app.use('/api/admin', require('./src/routes/admin/admin.support.routes'));
-app.use('/api/admin', require('./src/routes/admin/admin.plancodes.routes'));
-app.use('/api/admin', require('./src/routes/admin/admin.aireview.routes'));
-app.use('/api/admin', require('./src/routes/admin/admin.coursetopics.routes'));
-app.use('/api/admin', require('./src/routes/admin/admin.aistatus.routes'));
-app.use('/api', require('./src/routes/invite.routes'));
-app.use('/api/admin', require('./src/routes/admin/admin.followups.routes'));
-app.use('/api/admin', require('./src/routes/admin/admin.notes.routes'));
-app.use('/api/admin', require('./src/routes/admin/admin.sources.routes'));
-app.use('/api/admin', require('./src/routes/admin/admin.platform.routes'));
-app.use('/api/admin', require('./src/routes/admin/admin.secondary.routes'));
-app.use('/api/admin', require('./src/routes/admin/admin.system.routes'));
-app.use('/api/admin', require('./src/routes/admin/admin.command.routes'));
-app.use('/api/admin', require('./src/routes/admin/admin.links.routes'));
-app.use('/api/admin', require('./src/routes/admin/admin.email.routes'));
-app.use('/api/admin', require('./src/routes/admin/admin.sites.routes'));
-
-app.use('/api', require('./src/middleware/auth').secondaryFence);
-
-app.use('/api/email-gate', require('./src/routes/emailGate.routes'));
-app.use('/api/quiz', require('./src/routes/quiz.routes'));
-app.use('/api/written', require('./src/routes/written.routes'));
-app.use('/api/flashcards', require('./src/routes/flashcards.routes'));
-app.use('/api', require('./src/routes/contest.routes'));
-app.use('/api', require('./src/routes/leaderboard.routes'));
-app.use('/api', require('./src/routes/studyRoom.routes'));
-app.use('/api', require('./src/routes/chat.routes'));
-app.use('/api', require('./src/routes/brainiac.routes'));
-app.use('/api/sponsor', require('./src/routes/sponsor.routes'));
-app.use('/api/wrapped', require('./src/routes/wrapped.routes'));
-app.use('/api/mistakes', require('./src/routes/mistakes.routes'));
-app.use('/api', require('./src/routes/guess.routes'));
-app.use('/api/scores', require('./src/routes/scores.routes'));
-app.use('/api', require('./src/routes/studyguide.routes'));
-app.use('/api', require('./src/routes/cosmetics.routes'));
-app.use('/api', require('./src/routes/support.routes'));
-app.use('/api', require('./src/routes/study.routes'));
-app.use('/api', require('./src/routes/autopilot.routes'));
-app.use('/api', require('./src/routes/notes.routes'));
-app.use('/api', require('./src/routes/secondary.routes'));
-app.use('/api/admin', require('./src/routes/admin/admin.cosmetics.routes'));
-app.use('/api', require('./src/routes/student.routes'));
+require('./src/routes/manifest')(app);
 
 // ══════════════════════════════════════════════════════════════
 // API VERSION

@@ -69,12 +69,12 @@ function planRoute({ configured, route, autoOrder, cooling = {}, now = Date.now(
   if (r.provider === 'auto' || !have(r.provider)) {
     // auto, or the chosen provider has no key on this server: behave exactly as before (openrouter only as a last backup)
     const order = [...autoOrder];
-    if (have('openrouter') && !order.includes('openrouter')) order.push('openrouter');
+    for (const p of PROVIDERS.slice(2)) if (have(p) && !order.includes(p)) order.push(p);   // openrouter, then add-ons
     return { order, model: '', usedChoice: false, missing: r.provider !== 'auto' && !have(r.provider) ? r.provider : '' };
   }
   let order = [r.provider];
   if (r.fallback !== false) {
-    for (const p of [...autoOrder, 'openrouter']) if (p !== r.provider && have(p) && !order.includes(p)) order.push(p);
+    for (const p of [...autoOrder, ...PROVIDERS.slice(2)]) if (p !== r.provider && have(p) && !order.includes(p)) order.push(p);
   }
   const hot = order.filter(p => !(cooling[p] > now)), cold = order.filter(p => cooling[p] > now);
   return { order: [...hot, ...cold], model: r.model || '', usedChoice: true, missing: '' };

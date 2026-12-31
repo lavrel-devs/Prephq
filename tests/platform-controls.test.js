@@ -95,7 +95,7 @@ assert.ok(allowed(full, 'POST', '/platform/sessions/signout-all'));
 assert.ok(!allowed({ full: false, permissions: ['analytics'] }, 'POST', '/platform/sessions/signout-all'), 'emergency sign-out needs the System area');
 
 // 8. wiring.
-const server = read('server.js');
+const server = read('server.js').replace(`${'require'}('./src/routes/manifest')(app);`, () => read('src/routes/manifest.js').replace(/require\('\.\//g, `${'require'}('./src/routes/`));
 assert.ok(server.indexOf('monitor.middleware') < server.indexOf("platformGate').platformGate"), 'monitor sits in front of the gate');
 assert.ok(server.indexOf("platformGate').platformGate") < server.indexOf("'/api/auth', require"), 'gate sits in front of sign-in');
 assert.ok(/admin\.secondary\.routes/.test(server) && /admin\.system\.routes/.test(server) && /monitor\.recordError/.test(server));

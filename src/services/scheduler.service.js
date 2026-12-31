@@ -47,6 +47,13 @@ const DAILY_JOBS = [
   }],
 ];
 
+// Add-ons add a daily job here. `at` is Lagos time, "HH:MM".
+function addDailyJob(name, at, fn) {
+  if (!name || DAILY_JOBS.some(j => j[0] === name)) throw new Error(`Daily job "${name}" needs a unique name`);
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(at) || typeof fn !== 'function') throw new Error(`Daily job "${name}" needs a time like "04:00" and a function`);
+  DAILY_JOBS.push([name, at, fn]);
+}
+
 async function runDueJobs() {
   if (dailyRunning) return;
   dailyRunning = true;
@@ -97,4 +104,4 @@ function startScheduler() {
   console.log('[scheduler] Started: daily credit refresh (00:00 WAT), contest transitions + recurring spawns (every minute), Autopilot plans (00:30 WAT)');
 }
 
-module.exports = { startScheduler };
+module.exports = { startScheduler, addDailyJob };

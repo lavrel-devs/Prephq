@@ -64,7 +64,7 @@ function buildReport({ rows, students, freeCap = null, weeks = 8, now = new Date
   let freeCapStats = null;
   if (freeCap != null) {
     const since = new Date(now.getTime() - 30 * DAY).toISOString().slice(0, 10);
-    const free = new Set(students.filter(s => !isPremiumActive(s)).map(s => s.matric));
+    const free = new Set(students.filter(s => !isPremiumActive(s, now)).map(s => s.matric));
     const days = rows.filter(r => free.has(r.matric) && r.day >= since);
     const hit = days.filter(r => r.n >= freeCap).length;
     freeCapStats = { cap: freeCap, studentDays: days.length, hit, pct: pct(hit, days.length) };

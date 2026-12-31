@@ -1,3 +1,4 @@
+const events = require('../addons/events');
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const rateLimit = require('express-rate-limit');
@@ -179,6 +180,7 @@ router.post('/register', async (req, res) => {
         termsAcceptedAt:   new Date(),
         termsVersion:      LEGAL_VERSION,
       });
+      events.emit('student.registered', { matric: student.matric, source: 'signup' });
     } catch (e) {
       // Two signups racing for the same matric/username slip past the
       // pre-checks above; the unique indexes catch them here.

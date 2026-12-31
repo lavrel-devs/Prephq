@@ -1,3 +1,4 @@
+const events = require('../addons/events');
 const express = require('express');
 const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
@@ -174,6 +175,7 @@ router.post('/students', async (req, res) => {
         username:          usernameCheck.username,
         usernameChangedAt: new Date(),
       });
+      events.emit('student.registered', { matric: student.matric, source: 'admin' });
     } catch (e) {
       if (e.code === 11000) return res.status(409).json({ error: 'Matric, username or email already exists' });
       throw e;

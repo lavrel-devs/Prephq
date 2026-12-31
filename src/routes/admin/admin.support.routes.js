@@ -1,3 +1,4 @@
+const events = require('../../addons/events');
 const express = require('express');
 const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
@@ -141,6 +142,7 @@ router.post('/support/:id/upgrade/grant', async (req, res) => {
     );
     if (!student) return res.status(404).json({ error: 'Student not found' });
     forgetSubject('student', student.matric);
+    events.emit('plan.granted', { matric: student.matric, plan, expiresAt: student.tierExpiresAt, source: 'support' });
 
     const paid = Number.isFinite(amount) && amount > 0 ? amount : (listed || 0);
     if (paid > 0) {

@@ -1,17 +1,9 @@
 // The one place the app sends email from.
 const crypto = require('crypto');
-const resend = require('./providers/resend');
-const brevo = require('./providers/brevo');
-const mailjet = require('./providers/mailjet');
+const { route, CATEGORIES } = require('../../adapters/mail');
 const usage = require('./usage');
 const optout = require('./optout');
 
-// Who sends what, in failover order. Reminders and promos never use Resend, so codes keep their quota.
-const ROUTES = {
-  auth: [resend, brevo, mailjet],
-  reminder: [brevo, mailjet],
-  promo: [mailjet, brevo],
-};
 // Stops anyone flooding one inbox or draining the daily quota, whichever screen they use.
 const AUTH_PER_ADDRESS_PER_DAY = 10;
 const EMAIL_RE = /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/;
@@ -23,10 +15,10 @@ const EMAIL_RE = /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/;
 async function sendEmail({ to, subject, html, text, category = 'auth', idempotencyKey } = {}) {
   if (typeof to !== 'string' || !EMAIL_RE.test(to)) return { ok: false, error: 'Invalid recipient' };
   if (!subject || !(html || text)) return { ok: false, error: 'Subject and a body are required' };
-  if (!ROUTES[category]) return { ok: false, error: 'Unknown category' };
+  if (!CATEGORIES.includes(category)) return { ok: false, error: 'Unknown category' };
 
   const from = (category !== 'auth' && process.env.MAIL_FROM_NEWS) || process.env.MAIL_FROM_AUTH;
-  const providers = ROUTES[category].filter((p) => p.isConfigured());
+  const providers = route(category).filter((p) => p.isConfigured());
   if (!providers.length || !from) return { ok: false, error: 'Email is not configured' };
 
   try {
