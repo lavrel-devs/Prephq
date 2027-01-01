@@ -426,6 +426,8 @@ const PAGE_ROUTES = {
   '/': 'landing.html',
   '/login': 'login.html',
   '/register': 'register.html',
+  '/try': 'try.html',
+  '/sheet': 'sheet.html',
   '/dashboard': 'dashboard.html',
   '/admin': 'admin.html',
   '/forgot-password': 'forgot-password.html',

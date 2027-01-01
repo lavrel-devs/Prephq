@@ -1263,6 +1263,20 @@ tbody td{padding:14px 16px;}
             <tbody id="pc-body"><tr class="empty-row"><td colspan="5">No codes yet</td></tr></tbody>
           </table></div>
         </div>
+        <div class="tw" style="padding:16px 18px;margin-bottom:16px;">
+          <div style="font-size:13px;font-weight:800;margin-bottom:4px;">Giveaway codes <span style="font-weight:600;color:var(--t3)">— one code, many winners, once per student</span></div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:10px 0;align-items:end;">
+            <div class="field" style="margin:0;"><label>Code <span style="color:var(--t4)">(blank = random)</span></label><input type="text" id="gw-code" maxlength="20" placeholder="e.g. NEWYEAR2027"></div>
+            <div class="field" style="margin:0;"><label>Premium days</label><input type="number" id="gw-days" min="1" max="90" value="7"></div>
+            <div class="field" style="margin:0;"><label>Winners</label><input type="number" id="gw-max" min="1" max="1000" value="10"></div>
+            <div class="field" style="margin:0;"><label>Open for (days)</label><input type="number" id="gw-valid" min="1" max="90" value="3"></div>
+            <button class="btn-main" style="width:auto;padding:11px 18px;font-size:13px;" onclick="makeGiveaway()">Create</button>
+          </div>
+          <div class="tbl-wrap"><table>
+            <thead><tr><th>Code</th><th>Premium</th><th>Claimed</th><th>Ends</th><th>Actions</th></tr></thead>
+            <tbody id="gw-body"></tbody>
+          </table></div>
+        </div>
         <div class="tw">
           <div class="th"><div class="th-title" id="sup-title">Open requests</div>
             <div class="th-right">
@@ -2678,7 +2692,32 @@ function supGrant(id){
   openPlanModal({ mode:'support', id, preselect:x.plan, title:'Premium request', sub:`${x.student?.name||x.name||x.matric} (${x.matric}) asked for ${x.plan}. Confirm they have paid first.` });
 }
 function pcPlanChanged(){ document.getElementById('pc-days-wrap').style.display = document.getElementById('pc-plan').value === 'custom' ? '' : 'none'; }
+async function loadGiveaways(){
+  const body = document.getElementById('gw-body');
+  try{
+    const r = await adminFetch('/api/admin/plan-codes/giveaways', { headers:{} });
+    if(!r.ok) throw 0;
+    body.innerHTML = (await r.json()).map(g => {
+      const open = !g.revoked && new Date(g.expiresAt) > new Date() && g.used < g.maxUses;
+      return `<tr><td style="font-family:monospace;font-weight:800;">${escHtml(g.code)}</td><td>${g.days} day(s)</td><td>${g.used} / ${g.maxUses}</td><td style="font-size:12px;">${open ? fmtWhen(g.expiresAt) : 'Ended'}</td><td><div class="act-row">${open ? `<button class="ab ab-edit" onclick="copyPlanCode('${escHtml(g.code)}')">Copy</button> <button class="ab ab-del" onclick="endGiveaway('${g._id}')">End</button>` : ''}</div></td></tr>`;
+    }).join('') || '<tr class="empty-row"><td colspan="5">No giveaways yet</td></tr>';
+  }catch(e){ body.innerHTML = '<tr class="empty-row"><td colspan="5">Could not load giveaways</td></tr>'; }
+}
+async function makeGiveaway(){
+  const v = id => document.getElementById(id).value.trim();
+  const r = await adminFetch('/api/admin/plan-codes/giveaways', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ code:v('gw-code'), days:v('gw-days'), maxUses:v('gw-max'), validDays:v('gw-valid') }) });
+  const d = await r.json().catch(()=>({}));
+  if(!r.ok) return toast(d.error || 'Could not create the giveaway');
+  document.getElementById('gw-code').value = '';
+  copyPlanCode(d.code); loadGiveaways();
+}
+async function endGiveaway(id){
+  if(!confirm('End this giveaway now? Nobody else will be able to claim it.')) return;
+  const r = await adminFetch(`/api/admin/plan-codes/giveaways/${id}/end`, { method:'POST', headers:{'Content-Type':'application/json'}, body:'{}' });
+  toast(r.ok ? 'Giveaway ended' : 'Could not end it'); loadGiveaways();
+}
 async function loadPlanCodes(){
+  loadGiveaways();
   const sel = document.getElementById('pc-plan');
   if(!sel.options.length){ sel.innerHTML = PLAN_CHOICES.map(([v,l]) => `<option value="${v}">${l}</option>`).join(''); sel.value = 'monthly'; pcPlanChanged(); }
   const body = document.getElementById('pc-body');

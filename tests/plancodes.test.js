@@ -5,6 +5,7 @@ const ent = require(abs('services/entitlements.service.js'));
 const PlanCode = require(abs('models/PlanCode.js')), Student = require(abs('models/Student.js'));
 const Payment = require(abs('models/Payment.js')), SupportRequest = require(abs('models/SupportRequest.js'));
 const Notification = require(abs('models/Notification.js'));
+require(abs('models/Giveaway.js')).exists = async () => null;
 
 // ── plan helpers ──
 assert.deepStrictEqual(ent.resolvePlanDays('daily'), { days: 1 });

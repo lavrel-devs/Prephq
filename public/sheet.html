@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mistake sheet | Wreddi</title>
+<style>
+/* always black on white: this page is for paper */
+body{margin:0 auto;max-width:720px;padding:18px;font:15px/1.5 system-ui,sans-serif;color:#111;background:#fff}
+h1{font-size:21px;margin:6px 0}
+h2{font-size:16px;margin:24px 0 8px;border-bottom:1px solid #999}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:10px}
+button,.bar a{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid #2433C2;background:#2433C2;color:#fff;font:700 14px system-ui;cursor:pointer}
+.bar a{background:#fff;color:#2433C2;text-decoration:none;display:inline-flex;align-items:center}
+.q{break-inside:avoid;margin:14px 0;overflow-wrap:anywhere}
+ol.o{list-style:upper-alpha;margin:4px 0}
+.k{break-inside:avoid;margin:8px 0;overflow-wrap:anywhere}
+small{color:#555}
+@media print{.bar{display:none}body{padding:0;max-width:none}}
+</style>
+</head>
+<body>
+<div class="bar"><a href="/dashboard">Back</a><button type="button" id="print" hidden>Print or save as PDF</button></div>
+<h1>My mistake sheet</h1>
+<small id="meta" role="status">Loading…</small>
+<div id="sheet"></div>
+<script src="/js/auth-guard.js"></script>
+<script src="/js/phq-latexfix.js"></script>
+<script src="/js/phq-sci.js"></script>
+<script>
+(async function () {
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  if (!PhqAuth.getSession()) return location.replace('/login');
+  try {
+    const [qr, nr] = await Promise.all([PhqAuth.authFetch('/api/questions/missed', {}, 'student'), PhqAuth.authFetch('/api/mistakes', {}, 'student')]);
+    if (!qr.ok) { $('meta').textContent = (await qr.json().catch(() => ({}))).error || 'Could not load your questions.'; return; }
+    const list = await qr.json();
+    const lessons = {};
+    if (nr.ok) ((await nr.json()).notes || []).forEach(n => { if (n.lesson) lessons[n.qid] = n.lesson; });
+    if (!list.length) { $('meta').textContent = 'Nothing to print. Questions you get wrong will appear here.'; return; }
+    const head = q => `<small>${esc(String(q.course || '').toUpperCase())}${q.tag ? ' · ' + esc(q.tag) : ''}</small>`;
+    $('sheet').innerHTML = list.map((q, i) => `<div class="q">${head(q)}<div><b>${i + 1}.</b> ${esc(q.q)}</div><ol class="o">${q.opts.map(o => `<li>${esc(o)}</li>`).join('')}</ol></div>`).join('')
+      + '<h2>Answers (cover these while you try)</h2>'
+      + list.map((q, i) => `<div class="k"><b>${i + 1}. ${'ABCDEFGH'[q.ans]}</b> ${esc(q.opts[q.ans])}${q.exp ? `<div><small>${esc(q.exp)}</small></div>` : ''}${lessons[q._id] ? `<div><small>My note: ${esc(lessons[q._id])}</small></div>` : ''}</div>`).join('');
+    $('meta').textContent = `${list.length} question${list.length > 1 ? 's' : ''} you last answered wrong (most recent first, up to 30)`;
+    if (window.PhqSci) PhqSci.render($('sheet'));
+    $('print').hidden = false; $('print').onclick = () => window.print();
+  } catch (e) { $('meta').textContent = 'Could not load. Check your connection and try again.'; }
+})();
+</script>
+</body>
+</html>

@@ -3,6 +3,7 @@
 module.exports = function mountRoutes(app) {
   const addons = require('../addons/loader').loadAddons();
 
+  app.use('/api/try', require('./try.routes'));
   app.use('/api/auth', require('./auth.routes'));
 
   const { requireAdmin, adminGate } = require('../middleware/auth');

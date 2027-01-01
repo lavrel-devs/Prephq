@@ -19,7 +19,7 @@ exports.register = ctx => {
 |---|---|
 | `student.registered` | matric, source (signup, admin, telegram) |
 | `quiz.completed` | matric, correct, total, pct, mode |
-| `plan.granted` | matric, plan, expiresAt, source (admin, admin-bulk, support, code) |
+| `plan.granted` | matric, plan, expiresAt, source (admin, admin-bulk, support, code, giveaway) |
 
 ## Routes
 `public` and `student` are served at `/api/addons/<name>`. `admin` is served at `/api/admin/addons/<name>`, full-access admins only.

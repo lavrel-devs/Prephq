@@ -2,7 +2,8 @@ const express = require('express');
 const PlanCode = require('../../models/PlanCode');
 const Student = require('../../models/Student');
 const { requireAdmin } = require('../../middleware/auth');
-const { createCodes, CodeError } = require('../../services/planCode.service');
+const Giveaway = require('../../models/Giveaway');
+const { createCodes, createGiveaway, CodeError } = require('../../services/planCode.service');
 const { planText } = require('../../services/entitlements.service');
 const { isObjectId } = require('../../utils/validate');
 const { logActivity } = require('../../services/activity.service');
@@ -41,6 +42,30 @@ router.post('/plan-codes/:id/revoke', async (req, res) => {
     if (!isObjectId(req.params.id)) return res.status(404).json({ error: 'Code not found' });
     const r = await PlanCode.updateOne({ _id: req.params.id, status: 'unused' }, { status: 'revoked', revokedAt: new Date() });
     if (!r.matchedCount) return res.status(400).json({ error: 'Only an unused code can be revoked' });
+    res.json({ success: true });
+  } catch (e) { fail(res, e); }
+});
+
+// Giveaway codes (same "payments" permission, because the path starts with /plan-codes)
+router.post('/plan-codes/giveaways', async (req, res) => {
+  try {
+    const b = req.body || {};
+    const g = await createGiveaway({ code: b.code, days: b.days, maxUses: b.maxUses, validDays: b.validDays, note: b.note, createdBy: req.admin.sub });
+    logActivity({ actorType: 'admin', actor: req.admin.sub, action: 'giveaway.created', detail: { code: g.code, days: g.days, maxUses: g.maxUses } });
+    res.status(201).json(g);
+  } catch (e) { fail(res, e); }
+});
+
+router.get('/plan-codes/giveaways', async (req, res) => {
+  try { res.json(await Giveaway.find().sort({ createdAt: -1 }).limit(50).lean()); }
+  catch (e) { fail(res, e); }
+});
+
+router.post('/plan-codes/giveaways/:id/end', async (req, res) => {
+  try {
+    if (!isObjectId(req.params.id)) return res.status(404).json({ error: 'Giveaway not found' });
+    const r = await Giveaway.updateOne({ _id: req.params.id }, { revoked: true });
+    if (!r.matchedCount) return res.status(404).json({ error: 'Giveaway not found' });
     res.json({ success: true });
   } catch (e) { fail(res, e); }
 });

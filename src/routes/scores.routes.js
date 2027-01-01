@@ -42,6 +42,11 @@ router.get('/:matric', requireStudent, async (req, res) => {
 // check before a quiz starts to avoid that in the common case.
 router.post('/:matric', requireStudent, async (req, res) => {
   try {
+    // A retried save (weak network) must not count twice.
+    const clientId = typeof req.body.clientId === 'string' ? req.body.clientId.slice(0, 40) : '';
+    if (clientId && await Score.exists({ matric: req.params.matric.toUpperCase(), clientId })) {
+      return res.status(200).json({ success: true, duplicate: true, achievements: [] });
+    }
     if (req.student.sub !== req.params.matric.toUpperCase())
       return res.status(403).json({ error: 'Forbidden' });
     const { perQuestion } = req.body;
@@ -120,6 +125,7 @@ router.post('/:matric', requireStudent, async (req, res) => {
     await Score.create({
       matric: req.params.matric.toUpperCase(),
       correct, total, pct, wrong, skip, courses, mode,
+      ...(clientId ? { clientId } : {}),
       ...(topicMap.size ? { topics: [...topicMap.values()] } : {}),
       ...(sec ? { sec } : {}),
     });

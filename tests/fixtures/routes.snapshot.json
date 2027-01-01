@@ -18,6 +18,12 @@
  },
  "USE ^\\/api\\/?(?=\\/|$) platformGate",
  {
+  "at": "^\\/api\\/try\\/?(?=\\/|$)",
+  "router": [
+   "GET /questions [<anonymous> > <anonymous>]"
+  ]
+ },
+ {
   "at": "^\\/api\\/auth\\/?(?=\\/|$)",
   "router": [
    "POST /signup-code [<anonymous> > <anonymous>]",
@@ -716,6 +722,7 @@
  "GET / [<anonymous>]",
  "GET /login [<anonymous>]",
  "GET /register [<anonymous>]",
+ "GET /try [<anonymous>]",
  "GET /dashboard [<anonymous>]",
  "GET /admin [<anonymous>]",
  "GET /forgot-password [<anonymous>]",

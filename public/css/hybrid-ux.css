@@ -1,0 +1,54 @@
+/* Hybrid UX layer. Colours come from tokens.css, so light and dark follow the student's theme. */
+#hx-rank{display:flex;align-items:center;gap:10px;margin:10px 18px 0;font-size:12px;color:var(--t3)}
+#hx-rank[hidden],#hx-net[hidden]{display:none}
+#hx-rank b{color:var(--t1)}
+#hx-rank.risk{color:var(--warn);font-weight:700}
+.hx-track{flex:1;height:6px;border-radius:9px;background:var(--fill2);overflow:hidden}
+.hx-track i{display:block;height:100%;background:var(--brand)}
+#hx-continue,#hx-next{display:flex;align-items:center;gap:12px;margin:12px 18px;padding:16px;border-radius:var(--r16,16px);background:var(--royal);color:#fff}
+#hx-next{background:var(--surf);color:var(--t1);border:1px solid var(--bd)}
+.hx-c-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.hx-c-t b{font-size:16px;line-height:1.3;overflow-wrap:anywhere}
+.hx-c-t span{font-size:12.5px;opacity:.82}
+#hx-continue button,#hx-next button,.hx-go{min-height:46px;padding:0 18px;border:0;border-radius:12px;font:700 13.5px var(--ff-b,system-ui);cursor:pointer;background:var(--brand);color:var(--on-brand)}
+#hx-continue button{background:#fff;color:#2433C2}
+.hist-empty .hx-go,.bmark-empty .hx-go{margin-top:14px}
+#hx-practise .sheet,#hx-search .sheet{max-height:85vh;overflow-y:auto}
+.hx-label{margin:14px 0 8px;font-size:13px;font-weight:700;color:var(--t2)}
+.hx-chips{display:flex;flex-wrap:wrap;gap:8px}
+.hx-chip{min-height:44px;min-width:56px;padding:0 14px;border-radius:999px;border:1px solid var(--bd2);background:var(--surf);color:var(--t2);font-weight:600;cursor:pointer}
+.hx-chip.on{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+#hx-practise .hx-go{width:100%;margin-top:20px}
+#hx-q{width:100%;padding:13px 16px;margin:10px 0;border:1px solid var(--bd2);border-radius:12px;background:var(--fill);color:var(--t1);font-size:16px}
+#hx-hits{min-height:40vh}
+#hx-hits button{display:flex;justify-content:space-between;gap:12px;width:100%;padding:13px 2px;border:0;border-bottom:1px solid var(--bd);background:none;color:var(--t1);text-align:left;cursor:pointer}
+#hx-hits span,#hx-hits p{font-size:12px;color:var(--t3);white-space:nowrap}
+.cc{position:relative}
+.hx-ring{position:absolute;right:10px;bottom:10px;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:10px;font-weight:700;color:var(--t1);background:radial-gradient(closest-side,var(--surf) 74%,transparent 76%),conic-gradient(var(--c) calc(var(--p)*1%),var(--fill2) 0)}
+#hx-net{position:fixed;left:12px;right:12px;bottom:calc(var(--nav-space,92px) + 4px);z-index:80;padding:10px 14px;border-radius:12px;background:var(--inv-bg);color:var(--inv-fg);font-size:12.5px;text-align:center}
+body.quiz-active #hx-net{display:none}
+.hx-read{display:flex;gap:8px;margin:10px 0}
+.hx-read button{min-height:40px;padding:0 14px;border:1px solid var(--bd2);border-radius:10px;background:var(--surf);color:var(--t1);font-weight:600;cursor:pointer}
+.hx-paper,.hx-paper .np-note,.hx-paper .np-note *{background-color:#F6EFDC;color:#2E2718}
+.hx-burst{position:fixed;left:50%;top:42%;z-index:200;pointer-events:none}
+.hx-burst i{position:absolute;width:8px;height:8px;border-radius:2px;background:var(--c);animation:hx-burst .8s ease-out forwards}
+@keyframes hx-burst{from{transform:rotate(var(--a)) translateY(0);opacity:1}to{transform:rotate(var(--a)) translateY(calc(var(--d)*-1.6));opacity:0}}
+.hx-find{display:none}
+@media(max-width:1023px){
+  .hx-find{display:grid;place-items:center}
+  /* thumb zone: short questions push their options towards the bottom of the screen */
+  body #quiz-body .qcard{display:flex;flex-direction:column;min-height:calc(100dvh - 330px)}
+  body #quiz-body .qcard>.qcard-head{margin-bottom:auto}
+}
+@media(prefers-reduced-motion:no-preference){ body .fb-strip.on{animation:hx-up .22s ease-out} }
+@keyframes hx-up{from{transform:translateY(14px);opacity:0}to{transform:none;opacity:1}}
+html[data-lowpower] body .fb-strip.on{animation:none}
+#hx-practise .sheet,#hx-search .sheet{padding-left:18px;padding-right:18px;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+#hx-practise .sheet>.sheet-title,#hx-search .sheet>.sheet-title{padding-left:0;padding-right:0}
+@media(max-width:1023px){
+  body #quiz-body .qcard{min-height:calc(100dvh - 250px)}
+  /* the note box appears once the answer is locked, so options sit lower while choosing */
+  body #quiz-body .qcard:not(:has(.opt.locked)) .note-panel{display:none}
+}
+/* a brand-new student already has the "Your next step" card */
+.hv2:has(#onboard-card:not([style*="display: none"]):not([style*="display:none"])) #hx-continue.first{display:none}

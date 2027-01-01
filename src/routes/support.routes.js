@@ -15,6 +15,9 @@ const router = express.Router();
 
 const limiter = (max) => rateLimit({ windowMs: 60 * 60 * 1000, max, standardHeaders: true, legacyHeaders: false,
   message: { error: 'Too many requests. Please try again later.' } });
+// Codes: counted per student, because a whole campus or mobile network can share one address.
+const perStudent = (max) => rateLimit({ windowMs: 60 * 60 * 1000, max, standardHeaders: true, legacyHeaders: false,
+  keyGenerator: (req) => req.student.sub, message: { error: 'Too many tries. Please try again later.' } });
 
 
 // POST /api/upgrade-request  { plan }
@@ -52,7 +55,7 @@ router.post('/upgrade-request', requireStudent, limiter(10), async (req, res) =>
 // POST /api/redeem-code  { code }
 // The last step of the WhatsApp upgrade flow: the admin confirms payment and sends an activation code, the
 // student enters it in Profile, and the plan the code was issued for is applied to their own account.
-router.post('/redeem-code', requireStudent, limiter(15), async (req, res) => {
+router.post('/redeem-code', requireStudent, limiter(600), perStudent(15), async (req, res) => {
   try {
     const r = await redeemCode(req.student.sub, req.body && req.body.code);
     forgetSubject('student', req.student.sub);   // drop any cached plan so it applies on the very next request

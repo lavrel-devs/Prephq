@@ -1,5 +1,6 @@
 const events = require('../addons/events');
 const PlanCode = require('../models/PlanCode');
+const Giveaway = require('../models/Giveaway');
 const Student = require('../models/Student');
 const Payment = require('../models/Payment');
 const SupportRequest = require('../models/SupportRequest');
@@ -46,6 +47,7 @@ async function redeemCode(matric, raw) {
   if (code.length < 8) throw new CodeError(400, 'Enter your activation code');
 
   const doc = await PlanCode.findOne({ code });
+  if (!doc && await Giveaway.exists({ code })) return redeemGiveaway(matric, code);
   if (!doc) throw new CodeError(404, "That code isn't valid. Check it and try again.", 'CODE_INVALID');
   if (doc.status === 'used') throw new CodeError(409, 'This code has already been used.', 'CODE_USED');
   if (doc.status === 'revoked') throw new CodeError(410, 'This code is no longer active. Ask support for a new one.', 'CODE_REVOKED');
@@ -91,4 +93,45 @@ async function redeemCode(matric, raw) {
   return { plan: claimed.plan, label, days: claimed.days, lifetime: claimed.plan === 'lifetime', tierExpiresAt: expiresAt };
 }
 
-module.exports = { CodeError, normalizeCode, createCodes, redeemCode };
+// ── Giveaway codes: one code, many winners, once per student ──
+async function createGiveaway({ code, days, maxUses, validDays = 7, note = '', createdBy = '' }) {
+  const int = v => (Number.isInteger(Number(v)) ? Number(v) : NaN);
+  if (!(int(days) >= 1 && int(days) <= 90)) throw new CodeError(400, 'Premium days must be from 1 to 90');
+  if (!(int(maxUses) >= 1 && int(maxUses) <= 1000)) throw new CodeError(400, 'Winners must be from 1 to 1000');
+  if (!(int(validDays) >= 1 && int(validDays) <= 90)) throw new CodeError(400, 'The code can stay open from 1 to 90 days');
+  const word = String(code || '').trim() ? normalizeCode(code) : normalizeCode(generateCode());
+  const letters = word.replace(/-/g, '');
+  if (letters.length < 8 || letters.length > 16) throw new CodeError(400, 'Use 8 to 16 letters and numbers');
+  if (await PlanCode.exists({ code: word }) || await Giveaway.exists({ code: word })) throw new CodeError(409, 'That code already exists');
+  return Giveaway.create({ code: word, days: int(days), maxUses: int(maxUses), expiresAt: new Date(Date.now() + int(validDays) * 86400000), note: String(note).slice(0, 200), createdBy });
+}
+
+async function redeemGiveaway(matric, code) {
+  const g = await Giveaway.findOne({ code });
+  if (g.revoked || g.expiresAt <= new Date()) throw new CodeError(410, 'This giveaway has ended.', 'CODE_REVOKED');
+  if (g.redeemedBy.includes(matric)) throw new CodeError(409, 'You have already used this code.', 'CODE_USED');
+  const student = await Student.findOne({ matric });
+  if (!student) throw new CodeError(404, 'Student not found');
+  const active = isPremiumActive(student);
+  if (active && (student.premiumPlan === 'lifetime' || !student.tierExpiresAt)) throw new CodeError(409, 'You already have Premium with no end date.', 'ALREADY_PERMANENT');
+
+  // one atomic update, so the winner limit holds even when everyone taps at once
+  const claimed = await Giveaway.findOneAndUpdate(
+    { _id: g._id, revoked: false, used: { $lt: g.maxUses }, redeemedBy: { $ne: matric } },
+    { $inc: { used: 1 }, $push: { redeemedBy: matric } }, { new: true },
+  );
+  if (!claimed) throw new CodeError(409, 'All the winning spots have been taken.', 'CODE_USED');
+
+  const now = Date.now();
+  const base = active ? Math.max(now, new Date(student.tierExpiresAt).getTime()) : now;
+  const expiresAt = new Date(base + g.days * 86400000);
+  try { await Student.updateOne({ matric }, { tier: 'premium', premiumPlan: 'custom', tierExpiresAt: expiresAt }); }
+  catch (e) { await Giveaway.updateOne({ _id: g._id }, { $inc: { used: -1 }, $pull: { redeemedBy: matric } }).catch(() => {}); throw e; }
+
+  events.emit('plan.granted', { matric, plan: 'custom', expiresAt, source: 'giveaway' });
+  const label = planText('custom', g.days);
+  await notify({ matric, type: 'announcement', title: '🎁 Giveaway won', message: `Your Premium ${label} is now active.` }).catch(e => console.error('[giveaway] notify failed:', e.message));
+  return { plan: 'custom', label, days: g.days, lifetime: false, tierExpiresAt: expiresAt };
+}
+
+module.exports = { CodeError, normalizeCode, createCodes, redeemCode, createGiveaway };

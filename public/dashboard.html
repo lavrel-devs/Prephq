@@ -732,6 +732,7 @@ details.np-card>summary::-webkit-details-marker{display:none;}
 <link rel="stylesheet" href="/css/nest.css">
 <link rel="stylesheet" href="/css/guided-home.css">
 <link rel="stylesheet" href="/css/dashboard-v2.css">
+<link rel="stylesheet" href="/css/hybrid-ux.css">
 <style>
 /* Student shell visual refinement — presentation only; Wreddi brand tokens remain unchanged. */
 body .topbar{background:var(--bar-solid);border-bottom:1px solid var(--bd);box-shadow:none;}
@@ -1438,6 +1439,12 @@ body .cg{gap:14px;}
       <div class="mi-body"><div class="mi-title">Notifications</div><div class="mi-sub">Credits, contests, announcements</div></div>
       <div class="mi-chev"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></div>
     </div>
+    <div class="menu-item" onclick="closeSheet('menu-sheet');PhqShell.go('/study-rooms')">
+      <div class="mi-body"><div class="mi-title">Study rooms</div><div class="mi-sub">Study with other students</div></div>
+    </div>
+    <div class="menu-item" onclick="closeSheet('menu-sheet');PhqShell.go('/chat')">
+      <div class="mi-body"><div class="mi-title">Assistant</div><div class="mi-sub">Ask a study question</div></div>
+    </div>
     <div class="menu-item" onclick="closeSheet('menu-sheet');openFlashcards()">
       <div class="mi-icon" style="color:var(--brand)"><i class="fa-solid fa-layer-group" style="font-size:18px;"></i></div>
       <div class="mi-body"><div class="mi-title">Flashcards</div><div class="mi-sub">Spaced-repetition review</div></div>
@@ -1785,12 +1792,14 @@ const getSettings= () => load('settings',{examDate:'',examName:'',notif:false,no
 const saveSettings=s => save('settings',s);
 
 async function pushScore(entry){
+  entry.clientId = entry.clientId || (Date.now().toString(36) + Math.random().toString(36).slice(2,8));
   try{
     const r = await PhqAuth.authFetch(`${API_BASE}/api/scores/${encodeURIComponent(curUser.matric)}`,{
       method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify(entry)
     }, 'student');
     if(!r.ok){
+      if(r.status >= 500) window.PhqHybrid?.queueScore(entry);
       const d = await r.json().catch(()=>({}));
       if(d.code==='LIMIT_REACHED') showPaywall(d.error);
       return;
@@ -1802,7 +1811,7 @@ async function pushScore(entry){
     loadPlanBanner();
     loadAutopilot(true);   // v1.9.0: tick off whatever this quiz just completed
     showUsageStrip();
-  }catch{}
+  }catch{ window.PhqHybrid?.queueScore(entry); }
 }
 
 async function pullHistory(){
@@ -1932,6 +1941,12 @@ async function bootFromSession(){
       else recoverInterruptedActivity();
     }
   }catch(e){
+    // a dropped connection is not a reason to sign the student out
+    if(!navigator.onLine || /fetch|network|load failed/i.test(String(e && e.message))){
+      toast('No connection. Reconnect and the app will reload.');
+      window.addEventListener('online', () => location.reload(), { once: true });
+      return;
+    }
     try { PhqAuth.logout('student'); } catch(e2){}
     window.location.replace(location.pathname === '/secondary' ? '/login?as=secondary' : '/login');
   }
@@ -3478,7 +3493,11 @@ function renderQ(){
     </div>`;
 
   updateMainBtn();renderDots();
-  document.getElementById('quiz-body').scrollTo({top:0,behavior:'smooth'});
+  // keep the student's place when the same question redraws with its explanation
+  const _qb=document.getElementById('quiz-body');
+  if(_qb.dataset.q!==String(cur) || !locked) _qb.scrollTo({top:0,behavior:'smooth'});
+  else setTimeout(()=>_qb.querySelector('.fb-strip')?.scrollIntoView({behavior:'smooth',block:'nearest'}),60);
+  _qb.dataset.q=String(cur);
   persistQuizRecovery();
 }
 
@@ -3490,6 +3509,8 @@ function pickOpt(i){
     window.dispatchEvent(new CustomEvent('phq:answer',{detail:{correct:i===quizQ[cur].ans}})); // Brainiac reacts
     renderQ();
     clearAutoAdvance();
+    // only a correct answer with nothing to read moves on by itself
+    if(i!==quizQ[cur].ans || quizQ[cur].exp) return;
     autoAdvanceTimer = setTimeout(() => {
       autoAdvanceTimer = null;
       if(cur < quizQ.length-1){ cur++; renderQ(); }
@@ -5043,5 +5064,6 @@ bootFromSession();
 <script src="/js/listen.js" defer></script>
 <script src="/js/a11y.js" defer></script>
 <script src="/js/rank-card.js"></script>
+<script src="/js/hybrid-ux.js"></script>
 </body>
 </html>
