@@ -1,8 +1,8 @@
 const assert = require('assert'), fs = require('fs');
 const { pickDaily } = require('../src/routes/try.routes');
 const ids = ['a','b','c','d','e','f','g'];
-assert.deepStrictEqual(pickDaily(ids, 0), ['a','b','c','d','e']);
-assert.deepStrictEqual(pickDaily(ids, 1), ['f','g','a','b','c']);
+assert.deepStrictEqual(pickDaily(ids, 0, 5), ['a','b','c','d','e']);
+assert.deepStrictEqual(pickDaily(ids, 1, 5), ['f','g','a','b','c']);
 assert.deepStrictEqual(pickDaily(ids, 1), pickDaily(ids, 1), 'same set all day');
 assert.deepStrictEqual(pickDaily(['a'], 5), ['a']);
 assert.deepStrictEqual(pickDaily([], 5), []);

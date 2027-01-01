@@ -92,7 +92,9 @@ router.post('/:matric', requireStudent, async (req, res) => {
 
     // Omitting `total` used to skip the daily-question cap entirely; the
     // per-question list is a second, independent count of what was answered.
-    const questionCount = Math.max(total, attemptDocs.length);
+    // the readiness test taken before signup is free, once, as the account's very first score
+    const freeTrial = clientId.startsWith('trial-') && total <= 10 && !(await Score.exists({ matric: req.params.matric.toUpperCase() }));
+    const questionCount = freeTrial ? 0 : Math.max(total, attemptDocs.length);
     if (questionCount > 0) {
       try {
         await checkDailyLimit(student, 'questions', questionCount);

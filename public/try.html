@@ -3,67 +3,131 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Try 5 questions | Wreddi</title>
+<title>How ready are you? | Wreddi</title>
+<meta name="description" content="Pick your course, answer 10 questions and see how ready you are.">
 <script src="/js/theme.js"></script>
 <link rel="stylesheet" href="/css/tokens.css">
 <style>
 *{box-sizing:border-box}
-body{margin:0;min-height:100dvh;background:var(--bg);color:var(--t1);font-family:var(--ff-b,system-ui,sans-serif)}
-main{max-width:560px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;gap:12px;padding:20px 16px calc(20px + env(safe-area-inset-bottom))}
+body{margin:0;background:var(--bg);color:var(--t1);font:16px/1.5 var(--ff-b,system-ui,sans-serif)}
+main{max-width:560px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;gap:14px;padding:20px 16px calc(20px + env(safe-area-inset-bottom))}
 a.home{color:var(--brand);font-weight:700;text-decoration:none}
-h1{font-size:19px;line-height:1.45;margin:0;overflow-wrap:anywhere}
-#meta,#exp{font-size:13px;color:var(--t3);line-height:1.6}
-#opts{margin-top:auto;display:flex;flex-direction:column;gap:10px}
-button,a.btn{min-height:50px;padding:12px 16px;border-radius:14px;border:1px solid var(--bd2);background:var(--surf);color:var(--t1);font:600 15px inherit;text-align:left;cursor:pointer}
-button.ok{border-color:var(--ok);background:var(--ok-lt)}
-button.no{border-color:var(--no);background:var(--no-lt)}
-.btn,#next{display:block;text-align:center;text-decoration:none;background:var(--brand);border-color:var(--brand);color:#fff}
-[hidden]{display:none}
+h1{font-size:22px;line-height:1.4;margin:0;overflow-wrap:anywhere}
+p{margin:0;color:var(--t2)}
+small{color:var(--t3);font-size:14px}
+.score{font-size:64px;font-weight:800;line-height:1;color:var(--brand)}
+.stack{margin-top:auto;display:flex;flex-direction:column;gap:10px}
+button,a.btn{min-height:54px;padding:13px 16px;border-radius:14px;border:2px solid var(--bd2);background:var(--surf);color:var(--t1);font-family:inherit;font-size:16px;font-weight:600;line-height:1.4;text-align:left;cursor:pointer;overflow-wrap:anywhere}
+button[aria-pressed="true"]{border-color:var(--brand);background:var(--brand-lt,var(--fill2))}
+button.main,a.main{display:block;text-align:center;text-decoration:none;background:var(--brand);border-color:var(--brand);color:var(--on-brand,#fff)}
+button:disabled{opacity:.5}
+.row{display:flex;gap:10px}
+.row>*{flex:1;text-align:center}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
 </style>
 </head>
 <body>
 <main>
   <a class="home" href="/">Wreddi</a>
-  <div id="meta" role="status">Loading questions…</div>
-  <h1 id="q"></h1>
-  <div id="exp"></div>
-  <div id="opts"></div>
-  <button id="next" type="button" hidden>Next question</button>
-  <a id="join" class="btn" href="/register" hidden>Sign up to save your score</a>
+  <small id="meta" role="status">Loading…</small>
+  <h1 id="title"></h1>
+  <div id="info"></div>
+  <div class="stack" id="stack"></div>
 </main>
 <script>
 (function () {
   const $ = id => document.getElementById(id);
-  let list = [], at = 0, right = 0;
-  function show() {
-    const x = list[at];
-    $('meta').textContent = `Question ${at + 1} of ${list.length}`;
-    $('q').textContent = x.q; $('exp').textContent = ''; $('next').hidden = true;
-    $('opts').replaceChildren(...x.opts.map((o, i) => {
-      const b = document.createElement('button'); b.type = 'button'; b.textContent = o;
-      b.onclick = () => {
-        [...$('opts').children].forEach((c, j) => { c.disabled = true; if (j === x.ans) c.className = 'ok'; });
-        if (i === x.ans) right++; else b.className = 'no';
-        $('exp').textContent = x.exp;
-        $('next').textContent = at === list.length - 1 ? 'See my score' : 'Next question';
-        $('next').hidden = false;
-      };
-      return b;
-    }));
+  const params = new URLSearchParams(location.search);
+  const friend = /^\d{1,3}$/.test(params.get('s') || '') && +params.get('s') <= 100 ? +params.get('s') : null;
+  let course, list = [], picks = [], at = 0, courses = [];
+  const el = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; if (tag === 'button') e.type = 'button'; return e; };
+  const button = (text, fn, cls) => { const b = el('button', text, cls); b.onclick = fn; return b; };
+  function screen(meta, title, info, actions) {
+    $('meta').textContent = meta; $('title').textContent = title;
+    $('info').replaceChildren(...info); $('stack').replaceChildren(...actions);
+    scrollTo(0, 0);
   }
-  $('next').onclick = () => {
-    if (++at < list.length) return show();
-    try { localStorage.setItem('phq_trial', JSON.stringify({ correct: right, total: list.length, ts: Date.now() })); } catch (e) {}
-    $('meta').textContent = 'Your score';
-    $('q').textContent = `${right} out of ${list.length}`;
-    $('exp').textContent = 'Create a free account on this phone today and this result is saved to it.';
-    $('opts').replaceChildren(); $('next').hidden = true; $('join').hidden = false;
-  };
-  fetch('/api/try/questions').then(r => { if (!r.ok) throw 0; return r.json(); }).then(d => {
-    list = d.questions || [];
-    if (list.length) return show();
-    $('meta').textContent = 'No trial questions yet. Create a free account to start practising.'; $('join').textContent = 'Create free account'; $('join').hidden = false;
-  }).catch(() => { $('meta').textContent = 'Could not load the questions. Check your connection and reload.'; });
+  const fail = msg => screen('', msg, [], [button('Try again', () => location.reload(), 'main')]);
+  const get = url => fetch(url).then(r => { if (!r.ok) throw 0; return r.json(); });
+
+  function chooseCourse() {
+    if (!courses.length) return screen('', 'No tests are ready yet', [el('p', 'Create a free account to start practising.')], [link('Create free account')]);
+    screen('10 questions, no account needed', 'Which course is worrying you?', [],
+      courses.map(c => button(c.title ? `${c.code}: ${c.title}` : c.code, () => start(c.key))));
+  }
+  const link = text => { const a = el('a', text, 'btn main'); a.href = '/register'; return a; };
+
+  function start(key) {
+    screen('Loading…', '', [], []);
+    get('/api/try/questions?course=' + encodeURIComponent(key)).then(d => {
+      course = d.course; list = d.questions; picks = list.map(() => null); at = 0; question();
+    }).catch(() => fail('Could not load the questions.'));
+  }
+
+  // pick, move on, and change your mind: nothing is marked until the end
+  function question() {
+    const x = list[at], last = at === list.length - 1;
+    const opts = x.opts.map((o, i) => {
+      const b = button(o, () => { picks[at] = i; opts.forEach((c, j) => c.setAttribute('aria-pressed', j === i)); next.disabled = false; });
+      b.setAttribute('aria-pressed', picks[at] === i);
+      return b;
+    });
+    const back = button('Back', () => { if (at) { at--; question(); } else chooseCourse(); });
+    const next = button(last ? 'See my score' : 'Next', () => { if (last) return result(); at++; question(); }, 'main');
+    next.disabled = picks[at] === null;
+    const row = el('div', '', 'row'); row.append(back, next);
+    screen(`${course.code} · question ${at + 1} of ${list.length}`, x.q, [], [...opts, row]);
+  }
+
+  function result() {
+    const right = list.filter((x, i) => picks[i] === x.ans).length;
+    const pct = Math.round(right / list.length * 100);
+    const topics = new Set(list.filter((x, i) => picks[i] !== x.ans).map(x => x.tag || 'General')).size;
+    try {
+      localStorage.setItem('phq_trial', JSON.stringify({ course: course.key, code: course.code, correct: right, total: list.length, ts: Date.now(),
+        perQuestion: list.map((x, i) => ({ course: course.key, tag: x.tag, correct: picks[i] === x.ans, qid: x.id })) }));
+    } catch (e) {}
+    let signedIn = false; try { signedIn = !!localStorage.getItem('phq_session'); } catch (e) {}
+    const info = [el('div', pct + '%', 'score'), el('p', `You got ${right} of ${list.length} right. This is practice readiness, not a predicted grade.`)];
+    if (friend !== null) info.push(el('p', pct > friend ? `You beat your friend's ${friend}%.` : pct === friend ? `You tied with your friend at ${friend}%.` : `Your friend scored ${friend}%.`));
+    info.push(el('p', topics ? `${topics} topic${topics > 1 ? 's' : ''} pulled your score down.` : 'No weak topics in this set.'));
+    const go = link(signedIn ? 'See my weak topics' : 'Sign up free to see your weak topics');
+    if (signedIn) go.href = '/dashboard';
+    screen(course.code, `${course.code}: ${pct}% ready`, info, [go, button('Share and challenge a friend', () => share(pct)), button('Test another course', chooseCourse)]);
+  }
+
+  function card(pct) {
+    const c = document.createElement('canvas'); c.width = 1080; c.height = 1080;
+    const g = c.getContext('2d');
+    g.fillStyle = '#2433C2'; g.fillRect(0, 0, 1080, 1080);
+    g.fillStyle = '#FFD166'; g.fillRect(90, 820, 900 * pct / 100, 22);
+    g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(90 + 900 * pct / 100, 820, 900 - 900 * pct / 100, 22);
+    g.fillStyle = '#fff';
+    g.font = '700 54px system-ui, sans-serif'; g.fillText('Wreddi', 90, 140);
+    g.font = '600 66px system-ui, sans-serif'; g.fillText(`My ${course.code} readiness`, 90, 340, 900);
+    g.font = '800 330px system-ui, sans-serif'; g.fillText(pct + '%', 80, 690, 920);
+    g.font = '700 76px system-ui, sans-serif'; g.fillText('Are you readier than me?', 90, 960, 900);
+    return new Promise(done => c.toBlob(done, 'image/png'));
+  }
+
+  async function share(pct) {
+    const url = `${location.origin}/try?c=${encodeURIComponent(course.key)}&s=${pct}`;
+    const text = `I'm ${pct}% ready for ${course.code}. Are you? ${url}`;
+    try {
+      const blob = await card(pct);
+      const file = new File([blob], 'readiness.png', { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) return await navigator.share({ files: [file], text });
+      if (navigator.share) return await navigator.share({ text });
+    } catch (e) { if (e.name === 'AbortError') return; }
+    location.href = 'https://wa.me/?text=' + encodeURIComponent(text);
+  }
+
+  get('/api/try/courses').then(d => {
+    courses = d.courses || [];
+    const asked = courses.find(c => c.key === params.get('c'));
+    if (asked && friend !== null) return screen('A friend challenged you', `They are ${friend}% ready for ${asked.code}. Are you?`, [el('p', '10 questions, no account needed.')], [button('Take the test', () => start(asked.key), 'main'), button('Choose another course', chooseCourse)]);
+    chooseCourse();
+  }).catch(() => fail('Could not load the courses. Check your connection.'));
 })();
 </script>
 </body>

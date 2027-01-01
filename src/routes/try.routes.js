@@ -1,32 +1,56 @@
-// Five questions a visitor can answer before signing up. The set only changes once a day,
+// The readiness test a visitor can take before signing up. Each course's set changes once a day,
 // so repeated requests cannot be used to copy the question bank.
 const express = require('express');
 const rateLimit = require('express-rate-limit');
 const Question = require('../models/Question');
+const Course = require('../models/Course');
 
 const router = express.Router();
-const COURSE = () => process.env.TRY_COURSE || 'gst101';
-let cache = { key: '', list: [] };
+const SIZE = 10;
+const cache = new Map();   // "course:day" -> questions
+let courseList = { at: 0, list: [] };
 
-// same five for everyone on a given day
-function pickDaily(ids, day, n = 5) {
+// same questions for everyone on a given day
+function pickDaily(ids, day, n = SIZE) {
   if (!ids.length) return [];
   const start = (day * n) % ids.length;
   return Array.from({ length: Math.min(n, ids.length) }, (_, i) => ids[(start + i) % ids.length]);
 }
 
-router.get('/questions', rateLimit({ windowMs: 60000, max: 20, standardHeaders: true, legacyHeaders: false }), async (req, res) => {
+// university courses with enough questions to give a fair score
+async function testable() {
+  if (Date.now() - courseList.at < 600000) return courseList.list;
+  const [courses, counts] = await Promise.all([
+    Course.find({ track: { $ne: 'secondary' } }).select('key courseCode courseTitle').lean(),
+    Question.aggregate([{ $group: { _id: '$course', n: { $sum: 1 } } }]),
+  ]);
+  const have = new Map(counts.map(c => [c._id, c.n]));
+  const list = courses.filter(c => have.get(c.key) >= SIZE).map(c => ({ key: c.key, code: c.courseCode || c.key.toUpperCase(), title: c.courseTitle || '' }))
+    .sort((a, b) => a.code.localeCompare(b.code));
+  courseList = { at: Date.now(), list };
+  return list;
+}
+
+router.use(rateLimit({ windowMs: 60000, max: 60, standardHeaders: true, legacyHeaders: false }));
+
+router.get('/courses', async (req, res) => {
+  try { res.json({ courses: await testable() }); }
+  catch (e) { res.status(500).json({ error: 'Could not load courses. Try again.' }); }
+});
+
+router.get('/questions', async (req, res) => {
   try {
+    const course = (await testable()).find(c => c.key === String(req.query.course || ''));
+    if (!course) return res.status(404).json({ error: 'That course has no test yet.' });
     const day = Math.floor((Date.now() + 3600000) / 86400000);   // Nigerian date
-    const key = `${COURSE()}:${day}`;
-    if (cache.key !== key) {
-      const ids = (await Question.find({ course: COURSE() }).select('_id').sort({ _id: 1 }).lean()).map(x => x._id);
-      const chosen = pickDaily(ids, day);
-      const list = await Question.find({ _id: { $in: chosen } }).select('q opts ans exp').lean();
-      if (list.length) cache = { key, list: list.map(x => ({ q: x.q, opts: x.opts, ans: x.ans, exp: x.exp || '' })) };
-      else return res.json({ course: COURSE(), questions: [] });
+    const key = `${course.key}:${day}`;
+    if (!cache.has(key)) {
+      const ids = (await Question.find({ course: course.key }).select('_id').sort({ _id: 1 }).lean()).map(x => x._id);
+      const list = await Question.find({ _id: { $in: pickDaily(ids, day) } }).select('q opts ans tag').lean();
+      if (cache.size > 200) cache.clear();
+      cache.set(key, list.map(x => ({ id: String(x._id), q: x.q, opts: x.opts, ans: x.ans, tag: x.tag || '' })));
     }
-    res.json({ course: COURSE(), questions: cache.list });
+    res.json({ course, questions: cache.get(key) });
   } catch (e) { res.status(500).json({ error: 'Could not load questions. Try again.' }); }
 });
 

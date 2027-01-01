@@ -310,10 +310,29 @@
 
   addEventListener('online', () => { paintNet(); flush(); });
   addEventListener('offline', paintNet);
-  function trialScore() {
+  async function trialScore() {
     let t = null; try { t = JSON.parse(localStorage.getItem('phq_trial')); localStorage.removeItem('phq_trial'); } catch (e) {}
-    if (!t || !t.total || Date.now() - t.ts > 86400000) return;
-    pushScore({ correct: t.correct, total: t.total, pct: Math.round(t.correct / t.total * 100), wrong: t.total - t.correct, skip: 0, courses: 'Trial', mode: 'practice', clientId: 'trial-' + t.ts });
+    if (!t || !t.total || !t.code || Date.now() - t.ts > 86400000) return;
+    await pushScore({ correct: t.correct, total: t.total, pct: Math.round(t.correct / t.total * 100), wrong: t.total - t.correct, skip: 0, courses: t.code, mode: 'practice', perQuestion: t.perQuestion, clientId: 'trial-' + t.ts });
+    showReadiness(t);
+  }
+  function showReadiness(t) {
+    if (document.querySelector('.modal-bg.on')) return void setTimeout(() => showReadiness(t), 1000);   // let setup finish first
+    const miss = {};
+    (t.perQuestion || []).forEach(p => { if (!p.correct) miss[p.tag || 'General'] = (miss[p.tag || 'General'] || 0) + 1; });
+    const weak = Object.entries(miss).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    const mine = !!COURSES[t.course];
+    const bg = sheet('hx-ready', `<div class="sheet-title">${esc(t.code)}: ${Math.round(t.correct / t.total * 100)}% ready</div>
+      <p class="hx-note">From ${t.total} practice questions. This is not a predicted grade.</p>
+      <div class="hx-label">${weak.length ? 'Work on these' : 'You got them all right'}</div>
+      ${weak.map(([tag, n]) => `<div class="hx-weak"><span>${esc(tag)}</span><b>${n} missed</b></div>`).join('')}
+      ${mine ? '' : `<p class="hx-note">Add ${esc(t.code)} to your courses in Profile to practise it.</p>`}
+      <button type="button" class="hx-go">${mine ? 'Practise ' + esc(t.code) : 'Open Profile'}</button>`);
+    bg.querySelector('.hx-go').onclick = () => {
+      bg.classList.remove('on');
+      if (!mine) return PhqShell.go('/profile');
+      apply({ courses: [t.course], mode: 'practice', qty: 10 }); remember(); startQuiz();
+    };
   }
   let tries = 0;
   const boot = setInterval(() => {

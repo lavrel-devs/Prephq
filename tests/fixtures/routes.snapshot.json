@@ -20,7 +20,9 @@
  {
   "at": "^\\/api\\/try\\/?(?=\\/|$)",
   "router": [
-   "GET /questions [<anonymous> > <anonymous>]"
+   "USE / <anonymous>",
+   "GET /courses [<anonymous>]",
+   "GET /questions [<anonymous>]"
   ]
  },
  {
@@ -202,7 +204,10 @@
    "USE / requireAdmin",
    "POST /plan-codes [<anonymous>]",
    "GET /plan-codes [<anonymous>]",
-   "POST /plan-codes/:id/revoke [<anonymous>]"
+   "POST /plan-codes/:id/revoke [<anonymous>]",
+   "POST /plan-codes/giveaways [<anonymous>]",
+   "GET /plan-codes/giveaways [<anonymous>]",
+   "POST /plan-codes/giveaways/:id/end [<anonymous>]"
   ]
  },
  {
@@ -573,7 +578,7 @@
   "at": "^\\/api\\/?(?=\\/|$)",
   "router": [
    "POST /upgrade-request [requireStudent > <anonymous> > <anonymous>]",
-   "POST /redeem-code [requireStudent > <anonymous> > <anonymous>]",
+   "POST /redeem-code [requireStudent > <anonymous> > <anonymous> > <anonymous>]",
    "POST /questions/report [requireStudent > <anonymous> > <anonymous>]"
   ]
  },
@@ -723,6 +728,7 @@
  "GET /login [<anonymous>]",
  "GET /register [<anonymous>]",
  "GET /try [<anonymous>]",
+ "GET /sheet [<anonymous>]",
  "GET /dashboard [<anonymous>]",
  "GET /admin [<anonymous>]",
  "GET /forgot-password [<anonymous>]",

@@ -43,12 +43,17 @@ body.quiz-active #hx-net{display:none}
 @media(prefers-reduced-motion:no-preference){ body .fb-strip.on{animation:hx-up .22s ease-out} }
 @keyframes hx-up{from{transform:translateY(14px);opacity:0}to{transform:none;opacity:1}}
 html[data-lowpower] body .fb-strip.on{animation:none}
-#hx-practise .sheet,#hx-search .sheet{padding-left:18px;padding-right:18px;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
-#hx-practise .sheet>.sheet-title,#hx-search .sheet>.sheet-title{padding-left:0;padding-right:0}
+#hx-ready .sheet,#hx-practise .sheet,#hx-search .sheet{padding-left:18px;padding-right:18px;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+#hx-ready .sheet>.sheet-title,#hx-practise .sheet>.sheet-title,#hx-search .sheet>.sheet-title{padding-left:0;padding-right:0}
 @media(max-width:1023px){
   body #quiz-body .qcard{min-height:calc(100dvh - 250px)}
   /* the note box appears once the answer is locked, so options sit lower while choosing */
-  body #quiz-body .qcard:not(:has(.opt.locked)) .note-panel{display:none}
+  body #quiz-body .qcard:not(:has(.opt.locked,.opt.sel)) .note-panel{display:none}
 }
 /* a brand-new student already has the "Your next step" card */
 .hv2:has(#onboard-card:not([style*="display: none"]):not([style*="display:none"])) #hx-continue.first{display:none}
+#hx-ready .hx-go{width:100%;margin-top:18px}
+.hx-note{font-size:13px;line-height:1.6;color:var(--t3);margin-top:8px}
+.hx-weak{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--bd)}
+/* a sheet the student is reading sits above the floating companion */
+#hx-ready,#hx-practise,#hx-search{z-index:100000}

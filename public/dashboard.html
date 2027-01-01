@@ -2791,7 +2791,7 @@ function resumeVoiceQuizAttempt(r, tries){
 function restoreQuizAttempt(r){
   if(r.type === 'voice'){ resumeVoiceQuizAttempt(r); return; }
   clearAutoAdvance(); stopSessionClock();
-  quizQ = r.questions; cur = r.current; answers = r.answers; confirmed = r.confirmed.map(Boolean); timedOut = r.timedOut.map(Boolean);
+  quizQ = r.questions; cur = r.current; answers = r.answers; confirmed = r.mode==='exam' ? r.confirmed.map(()=>false) : r.confirmed.map(Boolean); timedOut = r.timedOut.map(Boolean);
   quizMode = r.mode; selCourses = Array.isArray(r.courses) ? r.courses : [...new Set(quizQ.map(q => q.course).filter(Boolean))];
   if(Number.isFinite(r.quantity)) selQtyVal = r.quantity;
   timerOn = !!r.timerOn; if(Number.isFinite(r.timerMins) && r.timerMins > 0) timerMins = r.timerMins;
@@ -3522,6 +3522,7 @@ function pickOpt(i){
     b.classList.remove('sel');if(idx===i)b.classList.add('sel');
   });
   updateMainBtn();
+  renderDots();
   persistQuizRecovery();
 }
 
@@ -3542,24 +3543,21 @@ function updateMainBtn(){
     ico.innerHTML=FWD;
     txt.textContent=isLast?'See Results':'Next';
     btn.disabled=false;skip.style.display='none';
+  } else if(quizMode==='exam'){
+    // Next is always open: an unanswered question can be answered later
+    skip.style.display='none';
+    ico.innerHTML=FWD;txt.textContent=isLast?'Submit':'Next';btn.disabled=false;
   } else {
     skip.style.display='';
-    if(quizMode==='exam'){
-      if(hasSel){ico.innerHTML=CHECK;txt.textContent='Confirm';btn.disabled=false;}
-      else{ico.innerHTML=HAND;txt.textContent='Select';btn.disabled=true;}
-    } else {
-      ico.innerHTML=HAND;txt.textContent='Select an Answer';btn.disabled=true;
-    }
+    ico.innerHTML=HAND;txt.textContent='Select an Answer';btn.disabled=true;
   }
 }
 
 function mainAct(){
-  if(confirmed[cur] || timedOut[cur]){
+  if(quizMode==='exam' || confirmed[cur] || timedOut[cur]){
     clearAutoAdvance();
     if(cur<quizQ.length-1){cur++;renderQ();}else finishQuiz();
-    return;
   }
-  if(quizMode==='exam'&&answers[cur]!==null){confirmed[cur]=true;renderQ();}
 }
 
 // v1.9.1 Submitting with unanswered or flagged questions asks first. The timer auto-submit still calls showResults() directly.
@@ -3630,7 +3628,7 @@ function renderDots(){
     let cls='dot ';
     if(i===cur)cls+='curr';
     else if(timedOut[i])cls+='timeout';
-    else if(confirmed[i])cls+='done';
+    else if(confirmed[i] || (quizMode==='exam' && answers[i]!==null))cls+='done';
     else cls+='unans';
     if(REVIEW.has(i))cls+=' flag';
     return `<div class="${cls}" onclick="jumpTo(${i})">${i+1}</div>`;
