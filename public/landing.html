@@ -123,6 +123,19 @@ nav{background:var(--bar);backdrop-filter:saturate(180%) blur(20px);-webkit-back
 .btn.pri{background:linear-gradient(105deg,#3A35D6,#6B3FE0);border-color:transparent;box-shadow:0 10px 26px rgba(74,58,218,.34)}
 h1,h2{font-weight:800}section{padding:80px 0}.kick{font-size:14px}
 
+/* Top bar */
+.m-theme{display:none}
+html{scroll-padding-top:76px}
+nav .w{flex-wrap:nowrap;min-height:64px}.links{gap:24px}.burger{display:none;width:40px;height:40px;border:1px solid var(--bd2);border-radius:12px;background:var(--surf);color:var(--t1);font-size:16px;cursor:pointer}
+.acts{gap:12px;white-space:nowrap}nav .btn{min-height:40px;padding:8px 16px;font-size:14px}nav .btn.pri:hover{transform:none}
+@media(max-width:860px){
+ .burger{display:inline-block}nav .w{flex-wrap:wrap;column-gap:10px;padding-left:16px;padding-right:16px}
+ .links{display:none;order:3;width:100%;flex-direction:column;gap:0;padding:6px 0 4px}nav.open .links{display:flex}
+ .links a{padding:13px 4px;border-top:1px solid var(--bd);font-size:15px}
+}
+@media(max-width:760px){nav .tbtn{display:inline-block}}
+@media(max-width:480px){.acts{gap:8px}.logo img{height:22px}nav .tbtn{display:none}.m-theme{display:block}nav .btn{padding:8px 13px}}
+@media(max-width:350px){#nav-login{display:none}nav.open #nav-login{display:inline}}
 /* Hero */
 main>section:first-child{position:relative;isolation:isolate;overflow:hidden;color:#fff;padding:78px 0 96px;
  background:radial-gradient(620px 420px at 88% 8%,rgba(139,92,246,.55),transparent 70%),radial-gradient(560px 420px at -8% 92%,rgba(45,156,219,.42),transparent 70%),linear-gradient(155deg,#0F1240,#211C72 60%,#2D2390)}
@@ -180,8 +193,10 @@ html[data-lowpower] .mock .pane{animation:none}html[data-lowpower] nav{backdrop-
 </head>
 <body>
 <nav aria-label="Main"><div class="w"><a class="logo" href="#top"><img class="wm-light" src="/icons/wreddi-wordmark.png" alt="Wreddi"><img class="wm-dark" src="/icons/wreddi-wordmark-white.png" alt=""></a>
-<div class="links"><a href="#explore">Explore</a><a href="#academics">Academics</a><a href="#skills">Skills &amp; Careers</a><a href="#opportunities">Opportunities</a><a href="/blog">Blog</a></div>
-<div class="acts"><button class="tbtn" onclick="PhqTheme.toggle()" aria-label="Switch between light and dark"><svg id="theme-ico" viewBox="0 0 24 24" fill="currentColor" width="17" height="17"></svg></button><a href="/login" id="nav-login">Log in</a><a class="btn pri" href="/dashboard" id="nav-main">Open Wreddi</a></div></div></nav>
+<div class="links" id="menu"><a href="#explore">Explore</a><a href="#academics">Academics</a><a href="#skills">Skills &amp; Careers</a><a href="#opportunities">Opportunities</a><a href="/blog">Blog</a><a href="#top" class="m-theme" onclick="PhqTheme.toggle()">Light or dark mode</a></div>
+<div class="acts"><button class="tbtn" onclick="PhqTheme.toggle()" aria-label="Switch between light and dark"><svg id="theme-ico" viewBox="0 0 24 24" fill="currentColor" width="17" height="17"></svg></button><a href="/login" id="nav-login">Log in</a><a class="btn pri" href="/dashboard" id="nav-main">Open Wreddi</a>
+<button class="burger" type="button" aria-label="Menu" aria-controls="menu" aria-expanded="false"><i class="fa-solid fa-bars"></i></button></div></div></nav>
+<script>(function(){var b=document.querySelector('.burger'),n=b.closest('nav');function set(o){n.classList.toggle('open',o);b.setAttribute('aria-expanded',o)}b.onclick=function(){set(!n.classList.contains('open'))};document.getElementById('menu').onclick=function(){set(false)};addEventListener('keydown',function(e){if(e.key==='Escape')set(false)})})();</script>
 <main id="top">
 <section><div class="w two"><div><p class="kick">For every student building towards something</p><h1>Your student years can mean so much more.</h1>
 <p class="lead">Learn better. Prepare for your exams. Develop practical skills. Discover opportunities.</p><p class="lead">Wreddi brings together the tools, resources and knowledge to help you make more of your time as a student.</p>
