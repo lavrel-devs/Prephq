@@ -11,7 +11,7 @@ require.cache[abs('middleware/auth.js')] = { id: 'auth', filename: abs('middlewa
 const GeneratedQuestion = require(abs('models/GeneratedQuestion.js'));
 const Student = require(abs('models/Student.js'));
 const Settings = require(abs('models/Settings.js'));
-const { watDateString } = require(abs('services/credit.service.js'));
+const { watDateString } = require(abs('services/account.service.js'));
 
 const hex = c => c.repeat(24);
 const quizzes = [

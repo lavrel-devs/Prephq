@@ -1,6 +1,5 @@
 const express = require('express');
 const Student = require('../../models/Student');
-const CreditTransaction = require('../../models/CreditTransaction');
 const Contest = require('../../models/Contest');
 const { requireAdmin } = require('../../middleware/auth');
 const Settings = require('../../models/Settings');
@@ -87,26 +86,6 @@ router.get('/analytics/retention', async (req, res) => {
       d30: pct(c.d30[0], c.d30[1]),
     }));
     res.json(result);
-  } catch (e) { res.status(500).json({ error: e.message }); }
-});
-
-// GET /api/admin/analytics/credit-velocity?days=30 — credits granted vs
-// spent per day (granted = positive deltas, spent = absolute value of
-// negative deltas).
-router.get('/analytics/credit-velocity', async (req, res) => {
-  try {
-    const days = Math.min(parseInt(req.query.days, 10) || 30, 180);
-    const since = daysAgo(days);
-    const rows = await CreditTransaction.aggregate([
-      { $match: { createdAt: { $gte: since } } },
-      { $group: {
-        _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: 'Africa/Lagos' } },
-        granted: { $sum: { $cond: [{ $gt: ['$delta', 0] }, '$delta', 0] } },
-        spent: { $sum: { $cond: [{ $lt: ['$delta', 0] }, { $multiply: ['$delta', -1] }, 0] } },
-      } },
-      { $sort: { _id: 1 } },
-    ]);
-    res.json(rows.map(r => ({ date: r._id, granted: r.granted, spent: r.spent })));
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 

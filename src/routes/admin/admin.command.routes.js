@@ -14,7 +14,6 @@ const mongoose = require('mongoose');
 
 const Student = require('../../models/Student');
 const Score = require('../../models/Score');
-const CreditTransaction = require('../../models/CreditTransaction');
 const Payment = require('../../models/Payment');
 const Notification = require('../../models/Notification');
 const SupportRequest = require('../../models/SupportRequest');
@@ -29,7 +28,6 @@ const BulkRun = require('../../models/BulkRun');
 const { buildFilter, cleanTags } = require('../../services/segment.service');
 const { cleanDoc, flat } = require('../../utils/dataExport');
 const { canChange } = require('../../utils/adminAccess');
-const { applyCreditDelta } = require('../../utils/credits');
 const { csvRow } = require('../../utils/csv');
 const { forgetSubject } = require('../../middleware/auth');
 const { invalidate: invalidateBlocks, normIp } = require('../../middleware/blockGate');
@@ -43,7 +41,6 @@ const up = s => String(s || '').trim().toUpperCase();
 const fail = (res, e) => { console.error('[admin command]', e); res.status(500).json({ error: e.message }); };
 
 const MAX_APPLY = 2000;      // most students one bulk action may touch
-const MAX_CREDIT_APPLY = 500; // credits are written one by one, so the cap matches the existing bulk-grant
 const MAX_EXPORT_ROWS = 200000;
 
 // ══════════════════════════════════════════════════════════════
@@ -54,7 +51,7 @@ router.get('/insights/overview', async (req, res) => {
     const now = Date.now(), nowD = new Date(now), ago = d => new Date(now - d * DAY);
     const day = f => ({ $dateToString: { format: '%Y-%m-%d', date: '$' + f, timezone: TZ } });
     const [total, dau, wau, mau, premium, expiring7, signupRows, cohortSize, cohortActive, scoreRows, hourRows, quiz30, courseRows,
-           picked, takers, payRows, payWeeks, credits, grants] = await Promise.all([
+           picked, takers, payRows, payWeeks] = await Promise.all([
       Student.countDocuments({}),
       Student.countDocuments({ lastActiveAt: { $gte: ago(1) } }),
       Student.countDocuments({ lastActiveAt: { $gte: ago(7) } }),
@@ -73,8 +70,6 @@ router.get('/insights/overview', async (req, res) => {
       Score.aggregate([{ $group: { _id: '$matric', n: { $sum: 1 } } }, { $group: { _id: null, one: { $sum: 1 }, five: { $sum: { $cond: [{ $gte: ['$n', 5] }, 1, 0] } } } }]),
       Payment.aggregate([{ $match: { status: 'confirmed', createdAt: { $gte: ago(60) } } }, { $group: { _id: { $cond: [{ $gte: ['$createdAt', ago(30)] }, 'cur', 'prev'] }, total: { $sum: '$amount' }, n: { $sum: 1 } } }]),
       Payment.aggregate([{ $match: { status: 'confirmed', createdAt: { $gte: ago(56) } } }, { $group: { _id: { $floor: { $divide: [{ $subtract: [nowD, '$createdAt'] }, 7 * DAY] } }, total: { $sum: '$amount' } } }]),
-      Student.aggregate([{ $group: { _id: null, held: { $sum: '$credits' } } }]),
-      CreditTransaction.aggregate([{ $match: { createdAt: { $gte: ago(30) } } }, { $group: { _id: { $cond: [{ $gt: ['$delta', 0] }, 'in', 'out'] }, total: { $sum: '$delta' } } }]),
     ]);
 
     const signups = fillDays(signupRows, 30, now);
@@ -100,7 +95,6 @@ router.get('/insights/overview', async (req, res) => {
       signups, quizzes, hours, weeks, funnel,
       courses: { hardest: byAcc.slice(0, 5), easiest: byAcc.slice(-5).reverse(), busiest: [...courseStats].sort((a, b) => b.attempts - a.attempts).slice(0, 5) },
       money: { cur: rev('cur'), prev: rev('prev'), payments: (payRows.find(r => r._id === 'cur') || {}).n || 0 },
-      credits: { held: (credits[0] || {}).held || 0, given30: (grants.find(r => r._id === 'in') || {}).total || 0, spent30: Math.abs((grants.find(r => r._id === 'out') || {}).total || 0) },
     });
   } catch (e) { fail(res, e); }
 });
@@ -117,8 +111,8 @@ async function resolveFilter(q) {
   return buildFilter(q, Date.now(), matricIn);
 }
 
-const SEG_KEYS = ['track', 'tier', 'status', 'course', 'inactiveDays', 'activeDays', 'joinedDays', 'expiringDays', 'expiredDays', 'minCredits', 'maxCredits', 'tag', 'q'];
-const SEG_FIELDS = 'matric name track tier tierExpiresAt active lastActiveAt credits createdAt';
+const SEG_KEYS = ['track', 'tier', 'status', 'course', 'inactiveDays', 'activeDays', 'joinedDays', 'expiringDays', 'expiredDays', 'tag', 'q'];
+const SEG_FIELDS = 'matric name track tier tierExpiresAt active lastActiveAt rankPoints createdAt';
 
 router.get('/bulk/segment', async (req, res) => {
   try {
@@ -138,8 +132,8 @@ router.get('/bulk/segment.csv', async (req, res) => {
     const { filter, error } = await resolveFilter(req.query);
     if (error) return res.status(400).json({ error });
     const rows = await Student.find(filter).sort({ name: 1 }).limit(MAX_EXPORT_ROWS).select(SEG_FIELDS + ' phone whatsapp university department').lean();
-    const head = ['matric', 'name', 'phone', 'whatsapp', 'track', 'tier', 'premium_ends', 'active', 'last_active', 'credits', 'joined', 'university', 'department'];
-    const lines = [csvRow(head)].concat(rows.map(s => csvRow([s.matric, s.name, s.phone, s.whatsapp, s.track || 'university', s.tier || 'free', s.tierExpiresAt, s.active !== false ? 'yes' : 'no', s.lastActiveAt, s.credits, s.createdAt, s.university, s.department])));
+    const head = ['matric', 'name', 'phone', 'whatsapp', 'track', 'tier', 'premium_ends', 'active', 'last_active', 'rank_points', 'joined', 'university', 'department'];
+    const lines = [csvRow(head)].concat(rows.map(s => csvRow([s.matric, s.name, s.phone, s.whatsapp, s.track || 'university', s.tier || 'free', s.tierExpiresAt, s.active !== false ? 'yes' : 'no', s.lastActiveAt, s.rankPoints, s.createdAt, s.university, s.department])));
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename="wreddi-segment-${new Date().toISOString().slice(0, 10)}.csv"`);
     audit(req, 'command.segment.csv', `${rows.length} students`);
@@ -154,7 +148,6 @@ const ACTIONS = {
   signout:          { area: 'students' },
   'grant-premium':  { area: 'payments' },
   'revoke-premium': { area: 'payments' },
-  credits:          { area: 'credits' },
   notify:           { area: 'bulk' },
 };
 
@@ -165,11 +158,6 @@ function checkParams(action, p) {
     if (!title || title.length > 80) return { error: 'Title is required (up to 80 characters)' };
     if (!message || message.length > 500) return { error: 'Message is required (up to 500 characters)' };
     return { params: { title, message } };
-  }
-  if (action === 'credits') {
-    const amount = Number(p.amount);
-    if (!Number.isInteger(amount) || amount === 0 || Math.abs(amount) > 100000) return { error: 'Amount must be a non-zero whole number (up to 100,000)' };
-    return { params: { amount, note: String(p.note || '').trim().slice(0, 120) || 'Bulk admin adjustment' } };
   }
   if (action === 'grant-premium') {
     const { resolvePlanDays, planText } = require('../../services/entitlements.service');
@@ -196,7 +184,6 @@ router.post('/bulk/apply', async (req, res) => {
     const count = await Student.countDocuments(filter);
     if (!count) return res.status(400).json({ error: 'No students match this segment' });
     if (count > MAX_APPLY) return res.status(400).json({ error: `${count} students match. Narrow the segment to ${MAX_APPLY} or fewer.` });
-    if (b.action === 'credits' && count > MAX_CREDIT_APPLY) return res.status(400).json({ error: `Credit changes are limited to ${MAX_CREDIT_APPLY} students at a time (${count} match).` });
 
     if (b.dryRun !== false) {
       const sample = await Student.find(filter).limit(10).select('matric name').lean();
@@ -232,14 +219,8 @@ router.post('/bulk/apply', async (req, res) => {
       matrics.forEach(m => events.emit('plan.granted', { matric: m, plan: p.plan, expiresAt: p.days == null ? null : new Date(Date.now() + p.days * 86400000), source: 'admin-bulk' }));
     } else if (b.action === 'notify') {
       await Notification.insertMany(matrics.map(m => ({ matric: m, type: 'announcement', title: p.title, message: p.message })), { ordered: false });
-    } else if (b.action === 'credits') {
-      affected = 0;
-      for (const matric of matrics) {
-        try { await applyCreditDelta({ matric, delta: p.amount, reason: p.amount > 0 ? 'admin_grant' : 'admin_deduct', note: p.note, actor: who(req) }); affected++; }
-        catch (e) { failed++; }
-      }
     }
-    const summary = b.action === 'notify' ? p.title : b.action === 'credits' ? `${p.amount > 0 ? '+' : ''}${p.amount} credits` : b.action === 'grant-premium' ? p.label : '';
+    const summary = b.action === 'notify' ? p.title : b.action === 'grant-premium' ? p.label : '';
     const run = await BulkRun.create({ action: b.action, by: who(req), matched: count, affected, failed, summary: String(summary || '').slice(0, 80), matrics, prevActive }).catch(() => null);
     audit(req, `command.bulk.${b.action}`, JSON.stringify({ matched: count, affected, failed, segment: Object.keys(b.filter || {}).filter(k => b.filter[k] !== ''), params: b.action === 'notify' ? { title: p.title } : p }).slice(0, 500));
     res.json({ success: true, action: b.action, matched: count, affected, failed, runId: run && run._id });
@@ -336,16 +317,15 @@ router.delete('/crm/note/:id', async (req, res) => {
   } catch (e) { fail(res, e); }
 });
 
-// One-screen picture of a student: account, plan, recent quizzes, credits, payments, sessions, notes.
+// One-screen picture of a student: account, plan, recent quizzes, payments, sessions, notes.
 router.get('/crm/:matric/profile', async (req, res) => {
   try {
     const matric = up(req.params.matric);
     const student = await Student.findOne({ matric }).lean();
     if (!student) return res.status(404).json({ error: 'Student not found' });
-    const [scores, quizCount, credits, payments, sessions, notes, openSupport] = await Promise.all([
+    const [scores, quizCount, payments, sessions, notes, openSupport] = await Promise.all([
       Score.find({ matric }).sort({ ts: -1 }).limit(8).select('pct correct total mode courses ts').lean(),
       Score.countDocuments({ matric }),
-      CreditTransaction.find({ matric }).sort({ createdAt: -1 }).limit(8).select('delta balanceAfter reason note actor createdAt').lean(),
       Payment.find({ matric }).sort({ createdAt: -1 }).limit(5).select('amount method status reference createdAt').lean(),
       Session.find({ subjectId: matric, role: 'student' }).sort({ createdAt: -1 }).limit(5).select('ip userAgent createdAt lastActiveAt revoked expiresAt').lean(),
       AdminNote.find({ matric }).sort({ pinned: -1, createdAt: -1 }).limit(5).lean(),
@@ -354,9 +334,9 @@ router.get('/crm/:matric/profile', async (req, res) => {
     const avg = scores.length ? Math.round(scores.reduce((a, x) => a + (x.pct || 0), 0) / scores.length) : null;
     res.json({
       student: { matric: student.matric, name: student.name, username: student.username, phone: student.phone, whatsapp: student.whatsapp, track: student.track || 'university', university: student.university, department: student.department,
-        tier: student.tier || 'free', tierExpiresAt: student.tierExpiresAt, active: student.active !== false, credits: student.credits, createdAt: student.createdAt, lastActiveAt: student.lastActiveAt, courses: (student.selectedCourses || []).length },
+        tier: student.tier || 'free', tierExpiresAt: student.tierExpiresAt, active: student.active !== false, rankPoints: student.rankPoints || 0, createdAt: student.createdAt, lastActiveAt: student.lastActiveAt, courses: (student.selectedCourses || []).length },
       stats: { quizzes: quizCount, recentAverage: avg, openSupport },
-      scores, credits, payments, sessions: sessions.map(sessionRow), notes,
+      scores, payments, sessions: sessions.map(sessionRow), notes,
     });
   } catch (e) { fail(res, e); }
 });
@@ -393,7 +373,6 @@ router.post('/crm/:matric', async (req, res) => {
 const EXPORTS = {
   students:               { label: 'Students',            model: Student,          drop: ['password', 'passwordHash', 'devices', 'telegramChatId', 'gradingScale'] },
   scores:                 { label: 'Quiz scores',         model: Score },
-  'credit-transactions':  { label: 'Credit transactions', model: CreditTransaction },
   payments:               { label: 'Payments',            model: Payment },
   notifications:          { label: 'Notifications',       model: Notification },
   'support-requests':     { label: 'Support requests',    model: SupportRequest },
@@ -447,10 +426,10 @@ router.get('/data/student/:matric/export', async (req, res) => {
     if (!student) return res.status(404).json({ error: 'Student not found' });
     const pick = (M, n = 5000) => M.find({ matric }).sort({ _id: -1 }).limit(n).lean().then(rows => rows.map(r => cleanDoc(r)));
     const StudentNote = require('../../models/StudentNote'), PersonalNote = require('../../models/PersonalNote'), MistakeNote = require('../../models/MistakeNote');
-    const [scores, credits, payments, notifications, studyNotes, personalNotes, mistakes, support] = await Promise.all([
-      pick(Score), pick(CreditTransaction), pick(Payment), pick(Notification, 1000), pick(StudentNote, 1000), pick(PersonalNote, 1000), pick(MistakeNote, 1000), pick(SupportRequest, 500),
+    const [scores, payments, notifications, studyNotes, personalNotes, mistakes, support] = await Promise.all([
+      pick(Score), pick(Payment), pick(Notification, 1000), pick(StudentNote, 1000), pick(PersonalNote, 1000), pick(MistakeNote, 1000), pick(SupportRequest, 500),
     ]);
-    const bundle = { exportedAt: new Date().toISOString(), student: cleanDoc(student, EXPORTS.students.drop), scores, creditTransactions: credits, payments, notifications, studyNotes, personalNotes, mistakeNotebook: mistakes, supportRequests: support };
+    const bundle = { exportedAt: new Date().toISOString(), student: cleanDoc(student, EXPORTS.students.drop), scores, payments, notifications, studyNotes, personalNotes, mistakeNotebook: mistakes, supportRequests: support };
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename="wreddi-student-${matric}.json"`);
     audit(req, 'command.student.export', matric);
@@ -481,7 +460,7 @@ router.post('/data/student/:matric/erase', async (req, res) => {
     const s = await Session.updateMany({ subjectId: matric, role: 'student', revoked: { $ne: true } }, { revoked: true, revokedAt: new Date() });
     forgetSubject('student', matric);
     audit(req, 'command.student.erase', `${matric}${(req.body.reason ? ' — ' + String(req.body.reason).slice(0, 120) : '')}`);
-    res.json({ success: true, matric, removed, sessionsRevoked: s.modifiedCount, kept: 'Quiz scores, credit transactions and payment records are kept (without the name) as financial and aggregate records.' });
+    res.json({ success: true, matric, removed, sessionsRevoked: s.modifiedCount, kept: 'Quiz scores, payment records are kept (without the name) as financial and aggregate records.' });
   } catch (e) { fail(res, e); }
 });
 

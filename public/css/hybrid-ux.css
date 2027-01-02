@@ -57,3 +57,14 @@ html[data-lowpower] body .fb-strip.on{animation:none}
 .hx-weak{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--bd)}
 /* a sheet the student is reading sits above the floating companion */
 #hx-ready,#hx-practise,#hx-search{z-index:100000}
+/* roomier rank strip */
+#hx-rank{margin:12px 18px 2px;padding:14px 16px;gap:14px;border-radius:14px;background:var(--surf);border:1px solid var(--bd);flex-wrap:wrap;line-height:1.5}
+/* course picker: one row you swipe, with the next card peeking to show there is more */
+body #home #course-grid{display:flex;flex-direction:row;flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding-inline:18px;gap:12px;padding:2px 18px 10px;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none}
+body #home #course-grid::-webkit-scrollbar{display:none}
+body #home #course-grid>.cc{display:block !important;flex:0 0 min(44vw,190px);scroll-snap-align:start}
+#home #course-more{display:none !important}
+.cn-pick{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;color:var(--t2)}
+.cn-pick select{width:100%;min-height:48px;padding:0 14px;font-size:16px}
+/* a soft hand-over between full pages (browsers that support it), with no extra download */
+@view-transition{navigation:auto}

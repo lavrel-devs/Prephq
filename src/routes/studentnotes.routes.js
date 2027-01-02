@@ -7,7 +7,6 @@ const Settings = require('../models/Settings');
 const Student = require('../models/Student');
 const { requireStudent } = require('../middleware/auth');
 const { requireFeature } = require('../services/entitlements.service');
-const { applyCreditDelta } = require('../utils/credits');
 const { generateCourseNote } = require('../services/groq.service');
 const { strip } = require('../services/notes.service');
 const { normCourseKey, isObjectId, escapeRegex } = require('../utils/validate');
@@ -16,13 +15,12 @@ const { courseMatchFilter } = require('../utils/courseMatch');
 const router = express.Router();
 const MAX_SAVED = 100;
 const DEPTHS = ['quick', 'standard', 'detailed'];
-const costOf = (settings, depth) => settings.studentNotes[{ quick: 'costQuick', standard: 'costStandard', detailed: 'costDetailed' }[depth]];
 
-// GET /api/my-notes/options — what it costs (admin-editable) and whether the feature is on.
+// GET /api/my-notes/options — whether the feature is on.
 router.get('/my-notes/options', requireStudent, requireFeature('courseNotes'), async (req, res) => {
   try {
     const s = (await Settings.getGlobal()).studentNotes;
-    res.json({ enabled: s.enabled, costs: { quick: s.costQuick, standard: s.costStandard, detailed: s.costDetailed }, dailyLimit: s.dailyLimit });
+    res.json({ enabled: s.enabled, dailyLimit: s.dailyLimit });
   } catch (e) { res.status(500).json({ error: 'Could not load options' }); }
 });
 
@@ -40,7 +38,6 @@ router.get('/my-notes', requireStudent, requireFeature('courseNotes'), async (re
 });
 
 // POST /api/my-notes/generate  { course, topic, depth }
-// Charged up front (atomic), refunded automatically if the AI fails, so a failed attempt never costs credits.
 router.post('/my-notes/generate', requireStudent, requireFeature('courseNotes'), async (req, res) => {
   try {
     const matric = req.student.sub;
@@ -52,32 +49,18 @@ router.post('/my-notes/generate', requireStudent, requireFeature('courseNotes'),
     const topic = strip(req.body.topic).slice(0, 100);
     if (topic.length < 3) return res.status(400).json({ error: 'Type the topic you want notes on (at least 3 letters).' });
     const depth = DEPTHS.includes(req.body.depth) ? req.body.depth : 'standard';
-    const cost = costOf(settings, depth);
     const re = new RegExp(`^${escapeRegex(topic)}$`, 'i');
 
     // Already free? A published note on this exact topic, or one this student already generated at this depth.
     const published = await CourseNote.findOne({ courseKey: course.key, published: true, $or: [{ topic: re }, { title: re }] }).select('_id').lean();
     if (published) return res.status(409).json({ error: 'A note on this topic is already published for this course — read it free in the notes list.', code: 'NOTE_EXISTS' });
     const mine = await StudentNote.findOne({ matric, courseKey: course.key, topic: re, depth });
-    if (mine) return res.json({ note: { id: mine._id, title: mine.topic, depth: mine.depth, body: mine.body, createdAt: mine.createdAt }, charged: 0, cached: true });
+    if (mine) return res.json({ note: { id: mine._id, title: mine.topic, depth: mine.depth, body: mine.body, createdAt: mine.createdAt }, cached: true });
 
     if ((await StudentNote.countDocuments({ matric })) >= MAX_SAVED) return res.status(400).json({ error: `You have ${MAX_SAVED} saved notes — delete some before making new ones.`, code: 'NOTES_FULL' });
     const limit = settings.studentNotes.dailyLimit;
     if (limit > 0 && (await StudentNote.countDocuments({ matric, createdAt: { $gte: new Date(Date.now() - 86400000) } })) >= limit) {
       return res.status(403).json({ error: `You can generate up to ${limit} notes a day. Try again tomorrow.`, code: 'LIMIT_REACHED' });
-    }
-
-    let balance;
-    if (cost > 0) {
-      try {
-        ({ balance } = await applyCreditDelta({ matric, delta: -cost, reason: 'note_generation', note: `Study notes — ${course.courseCode}: ${topic} (${depth})`, actor: 'system' }));
-      } catch (e) {
-        if (e.code === 'INSUFFICIENT_CREDITS') {
-          const s = await Student.findOne({ matric }).select('credits').lean();
-          return res.status(402).json({ error: `Not enough credits. These notes cost ${cost}, you have ${s?.credits || 0}.`, code: 'INSUFFICIENT_CREDITS', required: cost, balance: s?.credits || 0 });
-        }
-        throw e;
-      }
     }
 
     try {
@@ -87,12 +70,11 @@ router.post('/my-notes/generate', requireStudent, requireFeature('courseNotes'),
         courseCode: course.courseCode, courseTitle: course.courseTitle, topic, depth, priority: 'high',
         questions: qs.map(q => ({ q: strip(q.q).slice(0, 400), correct: strip((q.opts || [])[q.ans]).slice(0, 200), exp: strip(q.exp).slice(0, 300) })),
       });
-      const note = await StudentNote.create({ matric, courseKey: course.key, topic, depth, body, cost });
-      res.status(201).json({ note: { id: note._id, title: note.topic, depth, body, createdAt: note.createdAt }, charged: cost, balance });
+      const note = await StudentNote.create({ matric, courseKey: course.key, topic, depth, body });
+      res.status(201).json({ note: { id: note._id, title: note.topic, depth, body, createdAt: note.createdAt } });
     } catch (e) {
-      if (cost > 0) await applyCreditDelta({ matric, delta: cost, reason: 'refund', note: 'Study notes could not be written — refunded', actor: 'system' }).catch(() => {});
       const status = e.code === 'GROQ_NOT_CONFIGURED' ? 503 : e.code === 'GROQ_TIMEOUT' ? 504 : e.code === 'GROQ_RATE_LIMITED' ? 429 : e.code && String(e.code).startsWith('GROQ') ? 502 : 500;
-      res.status(status).json({ error: `${e.message}${cost > 0 ? ' Your credits were returned.' : ''}`, code: e.code || 'ERROR' });
+      res.status(status).json({ error: `${e.message}`, code: e.code || 'ERROR' });
     }
   } catch (e) { res.status(500).json({ error: 'Could not generate your notes' }); }
 });

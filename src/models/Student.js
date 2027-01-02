@@ -5,7 +5,6 @@ const mongoose = require('mongoose');
 //   - `password`     : legacy plaintext field, kept read-only for old
 //                       accounts. New/updated accounts use `passwordHash`.
 //   - `passwordHash` : bcrypt hash, used for all logins going forward.
-//   - `credits`      : new Wreddi Credits balance, starts at 0.
 //   - `devices`      : known device fingerprints seen at login, for
 //                       the "flag new device" security feature.
 const StudentSchema = new mongoose.Schema({
@@ -27,7 +26,6 @@ const StudentSchema = new mongoose.Schema({
   telegramLastPlanDate: { type: String, default: '' },
   role:         { type: String, default: 'student' },
   active:       { type: Boolean, default: true },
-  credits:      { type: Number, default: 0 },          // Wreddi Credits — new users start at 0
   devices: [{
     fingerprint: String,
     firstSeenAt: { type: Date, default: Date.now },
@@ -54,11 +52,10 @@ const StudentSchema = new mongoose.Schema({
   displayName:       { type: String, default: '', trim: true },
   usernameChangedAt: { type: Date, default: null },
 
-  lastDailyRefresh:  { type: Date, default: null },   // last date the daily 5-credit refresh was applied
 
   // v1.3: server-side streak tracking. The dashboard previously kept
   // streak count in localStorage only — fine for display, but not
-  // trustworthy as the basis for awarding credits (trivially edited
+  // trustworthy as the basis for awarding rewards (trivially edited
   // client-side). This is the source of truth; the client mirrors it.
   streakCount:      { type: Number, default: 0 },
   streakLastDate:   { type: String, default: null }, // WAT YYYY-MM-DD of the last day counted
@@ -186,7 +183,7 @@ const StudentSchema = new mongoose.Schema({
   dailyQuestionDate:  { type: String, default: null },
 
   // Daily AI-quiz generations (free tier: 2/day) — separate from and
-  // in addition to the existing per-generation credit cost.
+  // in addition to the daily limit.
   dailyAIQuizCount: { type: Number, default: 0 },
   dailyAIQuizDate:  { type: String, default: null },
   termsAcceptedAt: { type: Date, default: null },       // v1.8.2: when they last accepted the Terms/Privacy Policy (by signing up or logging in)
@@ -201,8 +198,8 @@ const StudentSchema = new mongoose.Schema({
   // ── Cosmetics shop (routes/cosmetics.routes.js) ─────────────
   // These three fields were referenced by the shop routes but never
   // defined on the schema, so Mongoose's strict mode dropped them:
-  // `student.ownedCosmetics.push(...)` threw *after* the credits had
-  // already been deducted.
+  // `student.ownedCosmetics.push(...)` threw *after* the payment had
+  // already been taken.
   ownedCosmetics: { type: [mongoose.Schema.Types.ObjectId], ref: 'CosmeticItem', default: [] },
   equippedBadge:  { type: mongoose.Schema.Types.ObjectId, ref: 'CosmeticItem', default: null },
   equippedFrame:  { type: mongoose.Schema.Types.ObjectId, ref: 'CosmeticItem', default: null },

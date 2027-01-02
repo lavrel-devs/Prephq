@@ -7,7 +7,7 @@ require.cache[abs('middleware/auth.js')] = { id: 'auth', filename: abs('middlewa
 
 const GeneratedQuestion = require(abs('models/GeneratedQuestion.js')), Challenge = require(abs('models/Challenge.js'));
 const Student = require(abs('models/Student.js')), Settings = require(abs('models/Settings.js')), Notification = require(abs('models/Notification.js'));
-const { watDateString } = require(abs('services/credit.service.js'));
+const { watDateString } = require(abs('services/account.service.js'));
 
 const hex = c => c.repeat(24);
 const quizzes = [{ _id: hex('a'), matric: 'OWNER1', course: 'CHM101', difficulty: 'medium', shareOpens: 0,

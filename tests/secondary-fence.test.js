@@ -8,7 +8,7 @@ const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
  ['GET', '/me'], ['GET', '/profile'], ['PUT', '/profile/display-name'], ['GET', '/username/check/ada'], ['POST', '/username'],
  ['GET', '/notifications'], ['POST', '/notifications/read-all'], ['POST', '/notifications/abc/read'], ['GET', '/usage/limits'], ['GET', '/plans'],
  ['POST', '/upgrade-request'], ['POST', '/redeem-code'], ['GET', '/student-data'], ['PUT', '/student-data'],
- ['POST', '/transfer'], ['GET', '/transfer/history'], ['GET', '/scores/SEC001'], ['POST', '/scores/SEC001'],
+ ['GET', '/scores/SEC001'], ['POST', '/scores/SEC001'],
  ['POST', '/chat/message'], ['GET', '/chat/history'], ['GET', '/brainiac/state']]
   .forEach(([m, p]) => assert.ok(secondaryAllows(m, p), `should allow ${m} ${p}`));
 

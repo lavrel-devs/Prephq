@@ -14,7 +14,6 @@ const ParticipantSchema = new mongoose.Schema({
   score:        { type: Number, default: 0 },
   rank:         { type: Number, default: null },
   prizeAwarded: { type: Number, default: 0 },
-  entryFeePaid: { type: Number, default: 0 },
   submittedAt:  { type: Date, default: null }, // set on quiz submission — a 0% score must still count as "submitted"
 }, { _id: false });
 
@@ -29,7 +28,6 @@ const TeamMemberSchema = new mongoose.Schema({
   matric:    { type: String, required: true, uppercase: true },
   username:  { type: String, default: '' },
   joinedAt:  { type: Date, default: Date.now },
-  entryFeePaid: { type: Number, default: null }, // null on pre-fix records; refunds fall back to contest.entryFee
 }, { _id: false });
 
 const TeamSchema = new mongoose.Schema({
@@ -55,7 +53,6 @@ const ContestSchema = new mongoose.Schema({
   startTime:      { type: Date, required: true },
   endTime:        { type: Date, required: true },
 
-  entryFee:       { type: Number, default: 0, min: 0 },
   maxParticipants:{ type: Number, default: null },   // null = unlimited
 
   prizePool:          { type: Number, default: 0, min: 0 },
@@ -75,7 +72,6 @@ const ContestSchema = new mongoose.Schema({
   teamSize:  { type: Number, default: null },
   teams:     { type: [TeamSchema], default: [] },
 
-  prizeUnit: { type: String, enum: ['credits', 'points'] }, // set at settlement; missing = paid in credits (old contests)
 
   createdBy: { type: String, default: '' }, // admin username
   remindersSent: { type: Boolean, default: false },

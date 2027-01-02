@@ -7,10 +7,10 @@ let Query = null; try { ({ Query } = require('mingo')); } catch (e) { /* optiona
 
 const NOW = Date.UTC(2026, 10, 24), D = 86400000, ago = n => new Date(NOW - n * D), ahead = n => new Date(NOW + n * D);
 const S = [
-  { matric: 'A1', name: 'Ada Obi',    active: true,  track: 'university', tier: 'free',    credits: 0,   createdAt: ago(3),   lastActiveAt: ago(1),  selectedCourses: ['CHM101', 'MTH101'] },
-  { matric: 'B2', name: 'Bayo Musa',  active: false, track: 'secondary',  tier: 'premium', premiumPlan: 'monthly', tierExpiresAt: ahead(5),  credits: 40,  createdAt: ago(90),  lastActiveAt: ago(45), selectedCourses: [] },
-  { matric: 'C3', name: 'Chi Eze',    tier: 'premium', premiumPlan: 'lifetime', tierExpiresAt: null, credits: 10, createdAt: ago(400), lastActiveAt: null, selectedCourses: ['chm101'] },   // old account: no track, no active field
-  { matric: 'D4', name: 'Dayo Bello', active: true,  track: 'university', tier: 'premium', premiumPlan: 'weekly', tierExpiresAt: ago(2),     credits: 5,   createdAt: ago(20),  lastActiveAt: ago(9),  selectedCourses: ['PHY101'] },
+  { matric: 'A1', name: 'Ada Obi',    active: true,  track: 'university', tier: 'free',   createdAt: ago(3),   lastActiveAt: ago(1),  selectedCourses: ['CHM101', 'MTH101'] },
+  { matric: 'B2', name: 'Bayo Musa',  active: false, track: 'secondary',  tier: 'premium', premiumPlan: 'monthly', tierExpiresAt: ahead(5),  createdAt: ago(90),  lastActiveAt: ago(45), selectedCourses: [] },
+  { matric: 'C3', name: 'Chi Eze',    tier: 'premium', premiumPlan: 'lifetime', tierExpiresAt: null, createdAt: ago(400), lastActiveAt: null, selectedCourses: ['chm101'] },   // old account: no track, no active field
+  { matric: 'D4', name: 'Dayo Bello', active: true,  track: 'university', tier: 'premium', premiumPlan: 'weekly', tierExpiresAt: ago(2),   createdAt: ago(20),  lastActiveAt: ago(9),  selectedCourses: ['PHY101'] },
 ];
 const run = (q, tags) => { const r = buildFilter(q, NOW, tags === undefined ? null : tags); assert.ok(!r.error, r.error); return Query ? S.filter(x => new Query(r.filter).test(x)).map(x => x.matric).sort().join(',') : null; };
 const err = q => { const r = buildFilter(q, NOW); assert.ok(r.error, 'expected error for ' + JSON.stringify(q)); };
@@ -30,7 +30,6 @@ if (Query) {
   assert.strictEqual(run({ joinedDays: '30' }), 'A1,D4');
   assert.strictEqual(run({ expiringDays: '7' }), 'B2');                 // lifetime never expires
   assert.strictEqual(run({ expiredDays: '7' }), 'D4');
-  assert.strictEqual(run({ minCredits: '10', maxCredits: '40' }), 'B2,C3');
   assert.strictEqual(run({ q: 'bayo' }), 'B2');
   assert.strictEqual(run({ q: 'd4' }), 'D4');
   assert.strictEqual(run({ q: '.*' }), '');                              // regex characters are escaped
@@ -39,7 +38,7 @@ if (Query) {
   assert.strictEqual(run({ tier: 'premium' }, ['A1', 'B2']), 'B2');
 } else console.log('(mingo not installed: filter checks skipped)');
 ['track', 'tier', 'status'].forEach(k => err({ [k]: 'nope' }));
-['inactiveDays', 'joinedDays', 'expiringDays', 'minCredits'].forEach(k => err({ [k]: 'abc' }));
+['inactiveDays', 'joinedDays', 'expiringDays'].forEach(k => err({ [k]: 'abc' }));
 err({ inactiveDays: '0' }); err({ joinedDays: '99999' });
 
 // tags

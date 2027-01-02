@@ -2,7 +2,7 @@
    Wreddi v1.13 — dashboard redesign (loaded last on dashboard.html)
 
    From 1024px up the Home screen follows the supplied "Study Dashboard" design: a lavender canvas, a white
-   sidebar with the Premium card, a search + bell + credits top bar, a blue hero banner with stat cards, the
+   sidebar with the Premium card, a search + bell + points top bar, a blue hero banner with stat cards, the
    daily goal and today's drills, then the course / session cards beside a Quick Tools rail.
 
    Below 1024px the phone layout is unchanged (css/guided-home.css orders the same cards in one column),

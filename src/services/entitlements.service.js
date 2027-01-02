@@ -9,7 +9,7 @@ const Student = require('../models/Student');
 //
 //  • Premium (daily / weekly / monthly / yearly / lifetime / custom days) → every feature.
 //  • Free → each feature follows an admin ON/OFF switch stored in
-//    Settings.tiers.free.features (Admin ▸ Credit Settings).
+//    Settings.tiers.free.features (Admin ▸ Plan Settings).
 //  Routes use requireFeature('<key>'); the frontend reads the resolved
 //  map from /api/me. To add a gated feature: add it to FEATURES and to
 //  Settings.tiers.free.features, then put requireFeature on its route.

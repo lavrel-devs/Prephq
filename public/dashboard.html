@@ -784,9 +784,9 @@ body .cg{gap:14px;}
         <svg id="theme-ico" viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9c0-.46-.04-.92-.1-1.36-.98 1.37-2.58 2.26-4.4 2.26-2.98 0-5.4-2.42-5.4-5.4 0-1.81.89-3.42 2.26-4.4-.44-.06-.9-.1-1.36-.1z"/></svg>
       </div>
       <button type="button" class="ib tb-bell" id="tb-bell" aria-label="Notifications" onclick="showScr('notifications');loadNotifications()"><i class="fa-solid fa-bell" aria-hidden="true"></i><span class="tb-bell-n" id="tb-bell-n" hidden>0</span></button>
-      <div class="ib compact" id="credits-pill" onclick="showScr('settings')">
-        <i class="fa-solid fa-coins"></i><span id="tb-credits">0</span><i class="fa-solid fa-chevron-down tb-cred-chev" aria-hidden="true"></i>
-      </div>
+      <button type="button" class="ib compact" id="points-pill" aria-label="Rank points, open leaderboard" onclick="PhqShell.go('/leaderboard')">
+        <i class="fa-solid fa-star" aria-hidden="true"></i><span id="tb-points">0</span>
+      </button>
       <div class="ib tb-menu" role="button" tabindex="0" aria-label="Open menu" aria-haspopup="dialog" onclick="openMenu()">
         <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg>
       </div>
@@ -1057,11 +1057,11 @@ body .cg{gap:14px;}
           <div id="ai-generator-card" class="tool tool-ai">
             <button type="button" class="tool-row" id="ai-tool-toggle" aria-expanded="false" aria-controls="ai-body" onclick="toggleAiTool()">
               <span class="tool-ico ti-slate"><i class="fa-solid fa-robot" aria-hidden="true"></i></span>
-              <span class="tool-t"><b>AI Quiz Generator</b><small><span id="ai-cost-sub">5</span> credits per quiz</small></span>
+              <span class="tool-t"><b>AI Quiz Generator</b><small>Fresh questions on any course</small></span>
               <i class="fa-solid fa-chevron-down tool-go" aria-hidden="true"></i>
             </button>
             <div class="ai-body" id="ai-body" hidden>
-    <div style="font-size:12.5px;color:var(--t3);margin-bottom:12px;">Generate a fresh set of questions for any course with AI. Costs <b id="ai-quiz-cost">5</b> credits per quiz. Questions the AI writes for you may be reviewed by Wreddi and added to the practice bank (questions made from notes you paste are never shared).</div>
+    <div style="font-size:12.5px;color:var(--t3);margin-bottom:12px;">Generate a fresh set of questions for any course with AI. Questions the AI writes for you may be reviewed by Wreddi and added to the practice bank (questions made from notes you paste are never shared).</div>
     <div style="display:flex;gap:8px;margin-bottom:10px;">
       <input id="ai-course-input" placeholder="Course code e.g. CHM142" style="flex:1;min-width:0;padding:12px;border-radius:12px;border:none;background:var(--fill);font-size:14px;font-weight:600;color:var(--t1);outline:none;box-shadow:var(--sh-in-sm);" autocapitalize="characters">
       <div class="neu-select" id="ai-diff-select-wrap" data-value="medium" style="flex-shrink:0;width:104px;">
@@ -1220,8 +1220,7 @@ body .cg{gap:14px;}
   <div style="padding:16px;display:flex;flex-direction:column;gap:14px;overflow-y:auto;">
     <div style="background:var(--surf);border-radius:var(--r16);padding:18px;box-shadow:var(--sh);">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
-        <div style="font-size:15px;font-weight:700;color:var(--t1);font-family:var(--ff-h);">Wallet</div>
-        <div style="font-size:20px;font-weight:700;color:var(--purple);"><i class="fa-solid fa-coins" style="font-size:15px;margin-right:5px;"></i><span id="wallet-credits">0</span></div>
+        <div style="font-size:15px;font-weight:700;color:var(--t1);font-family:var(--ff-h);">Your account</div>
       </div>
       <div style="font-size:13px;color:var(--t3);margin-bottom:14px;">@<span id="wallet-username">—</span></div>
       <div style="display:flex;gap:8px;margin-bottom:12px;">
@@ -1436,7 +1435,7 @@ body .cg{gap:14px;}
     <div class="sheet-sub" id="menu-matric">—</div>
     <div class="menu-item" onclick="closeSheet('menu-sheet');showScr('notifications');loadNotifications()">
       <div class="mi-icon" style="color:var(--no)"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg></div>
-      <div class="mi-body"><div class="mi-title">Notifications</div><div class="mi-sub">Credits, contests, announcements</div></div>
+      <div class="mi-body"><div class="mi-title">Notifications</div><div class="mi-sub">Contests, points, announcements</div></div>
       <div class="mi-chev"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></div>
     </div>
     <div class="menu-item" onclick="closeSheet('menu-sheet');PhqShell.go('/study-rooms')">
@@ -1522,7 +1521,7 @@ body .cg{gap:14px;}
     </div>
     <div class="menu-item" onclick="closeSheet('menu-sheet');PhqShell.go('/contests')">
       <div class="mi-icon" style="color:var(--warn)"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M5 4v3h5.5v12h3V7H19V4z"/></svg></div>
-      <div class="mi-body"><div class="mi-title">Contests</div><div class="mi-sub">Compete and win credits</div></div>
+      <div class="mi-body"><div class="mi-title">Contests</div><div class="mi-sub">Compete and win rank points</div></div>
       <div class="mi-chev"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></div>
     </div>
     <div class="menu-item" onclick="closeSheet('menu-sheet');PhqShell.go('/written')">
@@ -1571,7 +1570,7 @@ body .cg{gap:14px;}
         <button class="btn-surf" style="flex:1;" onclick="shareLinkWhatsApp()"><i class="fa-brands fa-whatsapp"></i>&nbsp; WhatsApp</button>
       </div>
       <button class="btn-surf" id="share-native-btn" style="margin-top:10px;display:none;" onclick="shareLinkNative()"><i class="fa-solid fa-share-nodes"></i>&nbsp; More apps…</button>
-      <div id="share-fine" style="font-size:11.5px;color:var(--t3);margin:14px 2px 6px;line-height:1.5;">Taking it uses your friend's own daily question limit — it never costs them credits or touches your score.</div>
+      <div id="share-fine" style="font-size:11.5px;color:var(--t3);margin:14px 2px 6px;line-height:1.5;">Taking it uses your friend's own daily question limit — it never touches your score.</div>
       <button class="btn-surf" id="share-stop-btn" style="margin-top:6px;color:var(--no);font-size:13px;padding:11px;" onclick="stopSharingQuiz()"><i class="fa-solid fa-link-slash"></i>&nbsp; Stop sharing (disable link)</button>
     </div>
   </div>
@@ -1581,7 +1580,7 @@ body .cg{gap:14px;}
 <div class="modal-bg" id="m-username" style="z-index:300;">
   <div class="modal">
     <div class="modal-title">Choose your username</div>
-    <div class="modal-sub">This is how other students will find you to send credits. 3–20 characters, letters/numbers/underscore only.</div>
+    <div class="modal-sub">This is how other students will recognise you. 3–20 characters, letters/numbers/underscore only.</div>
     <input class="modal-input" id="username-input" placeholder="@yourname" maxlength="20" autocapitalize="none" autocomplete="off" oninput="checkUsernameLive()">
     <div class="modal-hint" id="username-hint"></div>
     <button class="btn-grad" style="width:100%;" id="username-submit-btn" onclick="submitUsername()">Continue</button>
@@ -1646,7 +1645,7 @@ body .cg{gap:14px;}
   </div>
 </div>
 
-<!-- ═══ SEND CREDITS ══════════════════════════════════════════════ -->
+<!-- ═══ REPORT QUESTION ═══ -->
 <div class="modal-bg" id="m-report" onclick="if(event.target===this)closeReport()">
   <div class="modal">
     <div class="modal-title">Report this question</div>
@@ -1954,7 +1953,6 @@ async function bootFromSession(){
 
 function referralLink(code){ return `${window.location.origin}/register?ref=${code}`; }
 function populateWallet(data){
-  const cEl = document.getElementById('wallet-credits'); if(cEl) cEl.textContent = data.credits ?? 0;
   const uEl = document.getElementById('wallet-username'); if(uEl) uEl.textContent = data.username || 'not set';
   const rEl = document.getElementById('referral-code-txt'); if(rEl) rEl.textContent = data.referralCode ? referralLink(data.referralCode) : '—';
   const rcEl = document.getElementById('referral-code-only'); if(rcEl) rcEl.textContent = data.referralCode || '—';
@@ -2386,18 +2384,6 @@ async function startWeakTopicQuiz(only){
   renderQ();
 }
 
-async function refreshCredits(){
-  try{
-    const res = await PhqAuth.authFetch('/api/me', {}, 'student');
-    if(!res.ok) return;
-    const data = await res.json();
-    curUser.credits = data.credits;
-    curUser.tier = data.tier; curUser.premiumPlan = data.premiumPlan; curUser.entitlements = data.entitlements;
-    const el = document.getElementById('tb-credits');
-    if(el) el.textContent = data.credits;
-  }catch(e){}
-}
-
 async function loadCourses(){
   try{
     const res = await fetch(`${API_BASE}/api/courses`);
@@ -2499,7 +2485,6 @@ async function initHome(){
   document.getElementById('tb-name').textContent=curUser.matric;
   document.getElementById('menu-user-lbl').textContent=curUser.matric;
   document.getElementById('menu-matric').textContent=curUser.name||curUser.matric;
-  document.getElementById('tb-credits').textContent=curUser.credits ?? 0;
 
   const hr=new Date().getHours();
   const g=hr<12?'Good morning':hr<17?'Good afternoon':'Good evening';
@@ -3300,17 +3285,13 @@ async function generateAIQuiz(){
     }, 'student');
     const data = await res.json();
     if(!res.ok){
-      if(data.code==='INSUFFICIENT_CREDITS'){
-        toast(`Not enough credits — you have ${data.balance}, need ${data.required}.`);
-      } else if(data.code==='LIMIT_REACHED'){
+      if(data.code==='LIMIT_REACHED'){
         showPaywall(data.error);
       } else {
         toast(data.error || 'Could not generate quiz. Try again.');
       }
       return;
     }
-    curUser.credits = data.newBalance;
-    document.getElementById('tb-credits').textContent = data.newBalance;
     curAIQuizId = data.id;
     quizQ = data.questions.map(q=>({ ...q, course: data.course }));
     answers = new Array(quizQ.length).fill(null);
@@ -3326,7 +3307,7 @@ async function generateAIQuiz(){
     extractedMaterialText = '';
     showScr('quiz');
     renderQ();
-    toast(`Quiz ready — ${data.creditsCharged} credits used`);
+    toast('Quiz ready');
     loadPlanBanner();
   }catch(e){
     toast('Cannot connect to server.');
@@ -4059,7 +4040,7 @@ function paintShareSheet(){
   document.getElementById('share-title').textContent = ch ? 'Challenge a friend' : 'Share this quiz';
   document.getElementById('share-sub').textContent = ch ? 'Send the link — they play the same questions and see if they can beat your score.' : 'Friends who open the link can take this quiz in Wreddi.';
   document.getElementById('share-stop-btn').style.display = ch ? 'none' : '';
-  document.getElementById('share-fine').textContent = ch ? "You'll get a notification when they finish. It uses their own daily question limit." : "Taking it uses your friend's own daily question limit — it never costs them credits or touches your score.";
+  document.getElementById('share-fine').textContent = ch ? "You'll get a notification when they finish. It uses their own daily question limit." : "Taking it uses your friend's own daily question limit — it never touches your score.";
 }
 function shareLinkWhatsApp(){ if(curShareUrl) window.open('https://wa.me/?text=' + encodeURIComponent(shareLinkText()), '_blank', 'noopener'); }
 function shareLinkNative(){ if(curShareUrl && navigator.share) navigator.share({ title:'Wreddi quiz', text:'Try this quiz on Wreddi', url:curShareUrl }).catch(()=>{}); }
@@ -4713,7 +4694,7 @@ async function openCourseNotes(key){
     myNoteOpts = (mo && mo.ok) ? await mo.json() : null;
     myNotes = (mn && mn.ok) ? ((await mn.json()).notes || []) : [];
     const counts = cr.ok ? (await cr.json()).counts || {} : {};
-    const chips = `<div>${keys.map(k=>`<button class="np-btn" style="margin:0 6px 8px 0;${k===cur?'box-shadow:var(--sh-in-sm);':''}${counts[k]?'':'opacity:.55;'}" onclick="openCourseNotes('${k}')">${escapeHtml(COURSES[k].code)}${counts[k]?` · ${counts[k]}`:''}</button>`).join('')}</div>`;
+    const chips = `<label class="cn-pick"><span>Course</span><select class="f-input" onchange="openCourseNotes(this.value)">${keys.map(k=>`<option value="${escapeHtml(k)}"${k===cur?' selected':''}>${escapeHtml(COURSES[k].code)}${counts[k]?` (${counts[k]} note${counts[k]===1?'':'s'})`:' (no notes yet)'}</option>`).join('')}</select></label>`;
     const d = await nr.json();
     if(!nr.ok){ box.innerHTML = chips + `<div class="np-empty">${escapeHtml(d.error||'Could not load')}</div>`; return; }
     if(!Array.isArray(d.notes)){ box.innerHTML = chips + '<div class="np-card np-empty">Course notes are being updated. Please try again in a moment.</div>'; return; }

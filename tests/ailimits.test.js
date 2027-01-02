@@ -1,4 +1,4 @@
-// Notes and flashcards: a daily allowance, no credits.
+// Notes and flashcards: a daily allowance, free to use.
 const assert = require('assert');
 const stub = (mod, exports) => { const id = require.resolve(mod); require.cache[id] = { id, filename: id, loaded: true, exports }; };
 let aiFails = false;
@@ -8,11 +8,10 @@ stub('../src/services/groq.service', {
   generateStudentNote: async () => { if (aiFails) throw new Error('AI down.'); return { body: 'words', model: 'm' }; },
   generateQuiz: async () => ({ questions: [{ q: 'q', opts: ['a', 'b'], ans: 0, exp: '' }] }),
 });
-stub('../src/utils/credits', { applyCreditDelta: async () => { throw new Error('credits must not be touched'); } });
 
 const express = require('express');
 const M = (n) => require(`../src/models/${n}`);
-const row = { _id: 'u1', matric: 'A1', tier: 'free', credits: 0, set(k, v) { this[k] = v; }, unmarkModified() {} };
+const row = { _id: 'u1', matric: 'A1', tier: 'free', set(k, v) { this[k] = v; }, unmarkModified() {} };
 const chain = (v) => ({ select() { return this; }, limit() { return this; }, lean: async () => v });
 const settings = { notes: { enabled: true }, tiers: { free: { dailyNotes: 2, dailyFlashcards: 1, features: { flashcards: true, courseNotes: true } }, premium: {} } };
 M('Settings').getGlobal = async () => settings;

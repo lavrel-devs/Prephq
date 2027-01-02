@@ -91,15 +91,14 @@
       '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px">' +
         panel('Hardest courses', 'Lowest share of questions answered correctly (last 90 days).', courseList(d.courses.hardest, accColor, 'Not enough answers yet.')) +
         panel('Easiest courses', 'Highest share answered correctly.', courseList(d.courses.easiest, accColor, 'Not enough answers yet.')) +
-        panel('Most practised', 'Which courses get the most questions answered.', busy) + '</div>' +
-      panel('Credits', 'Credits are the in-app currency.', '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px">' + big(nf(d.credits.held), 'Held by students', 'total balance right now') + big(nf(d.credits.given30), 'Given out', 'last 30 days', GOOD) + big(nf(d.credits.spent30), 'Spent', 'last 30 days', WARN) + '</div>');
+        panel('Most practised', 'Which courses get the most questions answered.', busy) + '</div>';
   }
 
   // ══ SEGMENTS & BULK ══════════════════════════════════════════
-  var FIELDS = ['track', 'tier', 'status', 'course', 'inactiveDays', 'joinedDays', 'expiringDays', 'expiredDays', 'minCredits', 'maxCredits', 'tag', 'q'];
+  var FIELDS = ['track', 'tier', 'status', 'course', 'inactiveDays', 'joinedDays', 'expiringDays', 'expiredDays', 'tag', 'q'];
   var PRESETS = [
     ['Inactive 14+ days', { inactiveDays: 14 }], ['Premium ending in 7 days', { tier: 'premium', expiringDays: 7 }], ['New this week', { joinedDays: 7 }],
-    ['Premium ended in last 14 days', { expiredDays: 14 }], ['Suspended', { status: 'suspended' }], ['Secondary students', { track: 'secondary' }], ['Zero credits', { maxCredits: 0 }],
+    ['Premium ended in last 14 days', { expiredDays: 14 }], ['Suspended', { status: 'suspended' }], ['Secondary students', { track: 'secondary' }],
   ];
   function readFilter() { var f = {}; FIELDS.forEach(function (k) { var v = val('sg-' + k).trim(); if (v !== '') f[k] = v; }); return f; }
   function setFilter(f) { FIELDS.forEach(function (k) { var e = document.getElementById('sg-' + k); if (e) e.value = f[k] === undefined ? '' : f[k]; }); }
@@ -117,8 +116,6 @@
       field('Joined in the last (days)', input('sg-joinedDays', '7', 'number')) +
       field('Premium ends within (days)', input('sg-expiringDays', '7', 'number')) +
       field('Premium ended in the last (days)', input('sg-expiredDays', '14', 'number')) +
-      field('Credits at least', input('sg-minCredits', '', 'number')) +
-      field('Credits at most', input('sg-maxCredits', '', 'number')) +
       field('Has tag', input('sg-tag', 'from Student notes')) +
       field('Name, matric or username', input('sg-q', 'search')) +
       '</div><div class="xbar" style="margin:6px 0 0">' + btn('Preview group', 'AdminCommand.preview()', 'btn-main', 'width:auto;padding:9px 18px;font-size:13px') + btn('Clear', 'AdminCommand.clearFilter()') + btn('Save this group…', 'AdminCommand.saveGroup()') + '</div>' +
@@ -142,7 +139,7 @@
 
   async function loadHistory() {
     var r = await api('GET', '/api/admin/bulk/history'); var box = document.getElementById('sg-history'); if (!box || !r.ok) return;
-    var NAMES = { notify: 'Message', suspend: 'Suspend', reactivate: 'Reactivate', signout: 'Sign out', 'grant-premium': 'Grant Premium', 'revoke-premium': 'Remove Premium', credits: 'Credits' };
+    var NAMES = { notify: 'Message', suspend: 'Suspend', reactivate: 'Reactivate', signout: 'Sign out', 'grant-premium': 'Grant Premium', 'revoke-premium': 'Remove Premium' };
     box.innerHTML = '<div class="tw"><div class="th"><div class="th-title">Bulk history</div></div><div class="tbl-wrap"><table><thead><tr><th>When</th><th>Action</th><th>Students</th><th>By</th><th></th></tr></thead><tbody>' +
       (r.data.length ? r.data.map(function (x) { return '<tr><td>' + ago(x.at) + '</td><td><b>' + E(NAMES[x.action] || x.action) + '</b>' + (x.summary ? '<div class="xmut">' + E(x.summary) + '</div>' : '') + '</td><td>' + E(x.affected) + (x.failed ? ' <span class="xmut">(' + x.failed + ' failed)</span>' : '') + '</td><td>' + E(x.by) + '</td><td>' + (x.undoneAt ? badge('undone', 'b-gray') : x.canUndo ? btn('Undo', 'AdminCommand.undoRun(\'' + x._id + '\')') : '') + '</td></tr>'; }).join('') : '<tr><td colspan="5" class="xmut" style="padding:14px">No bulk actions yet.</td></tr>') + '</tbody></table></div></div>';
   }
@@ -156,19 +153,19 @@
     var r = await api('GET', '/api/admin/bulk/segment?' + qs(f)); if (!r.ok) { box.innerHTML = ''; return fail(r, 'Could not load the group'); }
     lastFilter = f; lastCount = r.data.count;
     var rows = r.data.rows.map(function (s) {
-      return '<tr><td><b>' + E(s.name) + '</b><div class="xmut">' + E(s.matric) + '</div></td><td>' + E(s.track === 'secondary' ? 'Secondary' : 'University') + '</td><td>' + (s.tier === 'premium' ? badge('Premium', 'b-ok') + '<div class="xmut">' + (s.tierExpiresAt ? 'ends ' + fmtDate(s.tierExpiresAt) : 'no end date') + '</div>' : badge('Free', 'b-gray')) + '</td><td>' + (s.active === false ? badge('Suspended', 'b-no') : badge('Active', 'b-ok')) + '</td><td>' + ago(s.lastActiveAt) + '</td><td>' + E(s.credits) + '</td></tr>';
+      return '<tr><td><b>' + E(s.name) + '</b><div class="xmut">' + E(s.matric) + '</div></td><td>' + E(s.track === 'secondary' ? 'Secondary' : 'University') + '</td><td>' + (s.tier === 'premium' ? badge('Premium', 'b-ok') + '<div class="xmut">' + (s.tierExpiresAt ? 'ends ' + fmtDate(s.tierExpiresAt) : 'no end date') + '</div>' : badge('Free', 'b-gray')) + '</td><td>' + (s.active === false ? badge('Suspended', 'b-no') : badge('Active', 'b-ok')) + '</td><td>' + ago(s.lastActiveAt) + '</td><td>' + E(s.rankPoints || 0) + '</td></tr>';
     }).join('') || '<tr><td colspan="6" class="xmut" style="padding:14px">No students match.</td></tr>';
     box.innerHTML =
       '<div class="sg">' + card(r.data.count, 'Students in this group') + '</div>' +
-      '<div class="tw"><div class="th"><div class="th-title">Preview' + (r.data.capped ? ' (first 50)' : '') + '</div>' + (canView('students') ? btn('Download contact list (CSV)', 'AdminCommand.segmentCsv()') : '') + '</div><div class="tbl-wrap"><table><thead><tr><th>Student</th><th>App</th><th>Plan</th><th>Account</th><th>Last active</th><th>Credits</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>' +
+      '<div class="tw"><div class="th"><div class="th-title">Preview' + (r.data.capped ? ' (first 50)' : '') + '</div>' + (canView('students') ? btn('Download contact list (CSV)', 'AdminCommand.segmentCsv()') : '') + '</div><div class="tbl-wrap"><table><thead><tr><th>Student</th><th>App</th><th>Plan</th><th>Account</th><th>Last active</th><th>Points</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>' +
       (r.data.count ? actionCard(r.data.count, r.data.maxApply) : '');
     syncAction();
   }
   function segmentCsv() { if (lastFilter) download('/api/admin/bulk/segment.csv?' + qs(lastFilter), 'wreddi-segment.csv'); }
 
   function actionCard(count, max) {
-    var NEEDS = { suspend: 'students', reactivate: 'students', signout: 'students', 'grant-premium': 'payments', 'revoke-premium': 'payments', credits: 'credits' };
-    var opts = [['notify', 'Send an in-app message'], ['suspend', 'Suspend accounts'], ['reactivate', 'Reactivate accounts'], ['signout', 'Sign out everywhere'], ['grant-premium', 'Grant Premium'], ['revoke-premium', 'Remove Premium (back to Free)'], ['credits', 'Add or deduct credits']]
+    var NEEDS = { suspend: 'students', reactivate: 'students', signout: 'students', 'grant-premium': 'payments', 'revoke-premium': 'payments' };
+    var opts = [['notify', 'Send an in-app message'], ['suspend', 'Suspend accounts'], ['reactivate', 'Reactivate accounts'], ['signout', 'Sign out everywhere'], ['grant-premium', 'Grant Premium'], ['revoke-premium', 'Remove Premium (back to Free)']]
       .filter(function (o) { return !NEEDS[o[0]] || canChange2(NEEDS[o[0]]); });
     return '<div class="xcard"><h3>2 · Do something for all ' + E(count) + (count > max ? ' (too many — narrow the group to ' + max + ' or fewer)' : '') + '</h3><div class="xs">You will see exactly how many students are affected before anything happens.</div>' +
       '<div class="xrow2">' + field('Action', '<select class="f-input" id="ac-action" onchange="AdminCommand.syncAction()">' + opts.map(function (o) { return '<option value="' + o[0] + '">' + E(o[1]) + '</option>'; }).join('') + '</select>') + '<div id="ac-params"></div></div>' +
@@ -178,7 +175,6 @@
   function syncAction() {
     var a = val('ac-action'), p = document.getElementById('ac-params'); if (!p) return;
     p.innerHTML = a === 'notify' ? field('Title', input('ap-title', 'Up to 80 characters')) + field('Message', '<textarea class="f-input" id="ap-message" placeholder="Up to 500 characters"></textarea>')
-      : a === 'credits' ? field('Credits (negative to deduct)', input('ap-amount', '10', 'number')) + field('Note', input('ap-note', 'Shown in the credit history'))
       : a === 'grant-premium' ? field('Plan', sel('ap-plan', [['daily', 'Daily'], ['weekly', 'Weekly'], ['monthly', 'Monthly'], ['yearly', 'Yearly'], ['lifetime', 'Lifetime'], ['custom', 'Custom days']])) + field('Days (only for Custom, or to override)', input('ap-days', '', 'number'))
       : '<div class="xmut" style="padding-top:22px">No extra details needed.</div>';
     var o = document.getElementById('ac-out'); if (o) o.innerHTML = '';
@@ -186,11 +182,10 @@
   function actionBody(dry, extra) {
     var a = val('ac-action'), p = {};
     if (a === 'notify') p = { title: val('ap-title'), message: val('ap-message') };
-    if (a === 'credits') p = { amount: Number(val('ap-amount')), note: val('ap-note') };
     if (a === 'grant-premium') p = { plan: val('ap-plan'), durationDays: val('ap-days') === '' ? undefined : Number(val('ap-days')) };
     return Object.assign({ filter: lastFilter, action: a, params: p, dryRun: dry }, extra || {});
   }
-  var VERB = { notify: 'receive your message', suspend: 'be suspended and signed out', reactivate: 'be reactivated', signout: 'be signed out on every device', 'grant-premium': 'get Premium', 'revoke-premium': 'go back to the Free plan', credits: 'have their credits changed' };
+  var VERB = { notify: 'receive your message', suspend: 'be suspended and signed out', reactivate: 'be reactivated', signout: 'be signed out on every device', 'grant-premium': 'get Premium', 'revoke-premium': 'go back to the Free plan' };
   async function dryRun() {
     var r = await api('POST', '/api/admin/bulk/apply', actionBody(true)); var o = document.getElementById('ac-out');
     if (!r.ok) { o.innerHTML = '<div class="xal danger">' + E((r.data && r.data.error) || 'Could not check') + '</div>'; return; }
@@ -240,10 +235,9 @@ async function profile(m) {
     var list = function (arr, fn, empty) { return arr.length ? arr.map(fn).join('') : '<div class="xmut" style="font-size:13px;padding:4px 0">' + empty + '</div>'; };
     U.modal('<div style="max-height:75vh;overflow:auto"><h3 style="margin:0 0 2px;font:800 18px var(--ff-h,inherit)">' + E(s.name) + '</h3><div class="xmut" style="margin-bottom:10px">' + E(s.matric) + (s.username ? ' · @' + E(s.username) : '') + '</div>' +
       row('Plan', s.tier === 'premium' ? 'Premium' + (s.tierExpiresAt ? ' until ' + fmtDate(s.tierExpiresAt) : '') : 'Free') + row('Account', s.active ? 'Active' : 'Suspended') + row('App', s.track === 'secondary' ? 'Secondary' : 'University') +
-      row('Credits', E(s.credits)) + row('Joined', fmtDate(s.createdAt)) + row('Last active', ago(s.lastActiveAt)) + row('Phone / WhatsApp', E(s.phone || '—') + ' / ' + E(s.whatsapp || '—')) +
+      row('Rank points', E(s.rankPoints || 0)) + row('Joined', fmtDate(s.createdAt)) + row('Last active', ago(s.lastActiveAt)) + row('Phone / WhatsApp', E(s.phone || '—') + ' / ' + E(s.whatsapp || '—')) +
       row('School', E([s.university, s.department].filter(Boolean).join(' · ') || '—')) + row('Courses chosen', E(s.courses)) + row('Quizzes taken', E(d.stats.quizzes) + (d.stats.recentAverage != null ? ' (recent average ' + d.stats.recentAverage + '%)' : '')) + row('Open support requests', E(d.stats.openSupport)) +
       '<h4 style="margin:14px 0 4px">Recent quizzes</h4>' + list(d.scores, function (x) { return row(fmtDate(x.ts) + ' · ' + E(x.mode || ''), E(x.correct) + '/' + E(x.total) + ' · ' + E(Math.round(x.pct || 0)) + '%'); }, 'None yet') +
-      '<h4 style="margin:14px 0 4px">Credit history</h4>' + list(d.credits, function (x) { return row(fmtDate(x.createdAt) + ' · ' + E(x.reason), (x.delta > 0 ? '+' : '') + E(x.delta) + ' → ' + E(x.balanceAfter)); }, 'None yet') +
       '<h4 style="margin:14px 0 4px">Payments</h4>' + list(d.payments, function (x) { return row(fmtDate(x.createdAt) + ' · ' + E(x.method), '₦' + E(x.amount) + ' · ' + E(x.status)); }, 'None') +
       '<h4 style="margin:14px 0 4px">Recent sign-ins</h4>' + list(d.sessions, function (x) { return row(ago(x.createdAt) + ' · ' + E(x.ip || ''), E(x.state)); }, 'None') +
       '</div><div class="xbar" style="margin-top:12px">' + btn('Close', 'AdminUI.closeModal()') + '</div>');
@@ -264,7 +258,7 @@ async function profile(m) {
       r.data.map(function (c) { return '<tr><td><b>' + E(c.label) + '</b></td><td>' + (c.count == null ? '—' : E(c.count)) + '</td><td style="white-space:nowrap">' + btn('CSV', 'AdminCommand.exportData(\'' + c.name + '\',\'csv\')') + ' ' + btn('JSON', 'AdminCommand.exportData(\'' + c.name + '\',\'json\')') + '</td></tr>'; }).join('') + '</tbody></table></div></div></div>' +
       '<div class="xcard"><h3>One student\'s data</h3><div class="xs">For a student who asks what Wreddi holds about them, or asks to be forgotten.</div><div class="xbar">' + input('dp-matric', 'Matric number') + btn('Download their data (JSON)', 'AdminCommand.studentExport()') +
       (myAccess.fullAccess ? btn('Erase personal data…', 'AdminCommand.eraseAsk()', 'ab ab-del') : '') + '</div>' +
-      '<div class="xmut">Erasing removes the name, phone, WhatsApp, username, notes, chats and study content, suspends the account and ends its sessions. Scores, credit transactions and payment records stay (without the name). ' + (myAccess.fullAccess ? '' : 'Erasing needs a full-access admin.') + '</div></div>';
+      '<div class="xmut">Erasing removes the name, phone, WhatsApp, username, notes, chats and study content, suspends the account and ends its sessions. Scores and payment records stay (without the name). ' + (myAccess.fullAccess ? '' : 'Erasing needs a full-access admin.') + '</div></div>';
   }
   function exportData(name, fmt) { download('/api/admin/data/export/' + name + '?format=' + fmt, 'wreddi-' + name + '.' + fmt); }
   function studentExport() { var m = val('dp-matric').trim(); if (!m) return toast('Enter a matric number'); download('/api/admin/data/student/' + encodeURIComponent(m) + '/export', 'wreddi-student.json'); }

@@ -1,6 +1,6 @@
 const mongoose = require('mongoose');
 
-// A note a student paid credits to have the AI write for a topic they typed. Private to that student.
+// A note a student asked the AI to write for a topic they typed. Private to that student.
 const PersonalNoteSchema = new mongoose.Schema({
   matric:    { type: String, required: true, uppercase: true, index: true },
   courseKey: { type: String, required: true },

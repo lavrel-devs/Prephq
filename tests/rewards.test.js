@@ -27,8 +27,7 @@ assert.strictEqual(BUILT_IN.length, 11);
 // services, with the database stubbed
 const M = (n) => require(`../src/models/${n}`);
 const stub = (mod, exports) => { const id = require.resolve(mod); require.cache[id] = { id, filename: id, loaded: true, exports }; };
-stub('../src/utils/credits', { applyCreditDelta: async (a) => { credits.push(a); return { balance: 0 }; } });
-const credits = [], students = {};
+const students = {};
 M('Student').findOne = ({ matric, referralCode }) => {
   const s = referralCode ? (referralCode === 'CODE' ? students.REF : null) : students[matric];
   return Object.assign(Promise.resolve(s), { select() { return this; }, lean: async () => (s ? { ...s } : null) });
@@ -37,28 +36,24 @@ M('Student').updateOne = async ({ matric }, set) => { Object.assign(students[mat
 M('Student').exists = async () => false;
 M('Notification').create = async () => ({});
 M('ActivityLog').create = async () => ({});
-M('Settings').getGlobal = async () => ({ welcomeBonus: 20, referral: { enabled: true, referrerReward: 15, refereeBonus: 10 } });
+M('Settings').getGlobal = async () => ({ referral: { enabled: true, referrerReward: 15, refereeBonus: 10 } });
 
 (async () => {
-  const { activateNewStudent } = require('../src/services/credit.service');
+  const { activateNewStudent } = require('../src/services/account.service');
   students.REF = { _id: 'r', matric: 'REF', rankPoints: 0 };
   students.NEW = { _id: 'n', matric: 'NEW', rankPoints: 0, save: async () => {} };
   await activateNewStudent(students.NEW, 'CODE');
   assert.deepStrictEqual([students.REF.rankPoints, students.NEW.rankPoints], [15, 10]);
-  assert.deepStrictEqual(credits.map((c) => c.delta), [20]); // welcome credits only
 
   const contests = require('../src/services/contest.service');
-  const contest = { _id: 'c', title: 'T', status: 'live', type: 'quiz', entryFee: 50, participants: [], teams: [],
+  const contest = { _id: 'c', title: 'T', status: 'live', type: 'quiz', participants: [], teams: [],
     prizeDistribution: [{ rank: 1, amount: 40 }], save: async () => {} };
   M('Contest').findById = async () => contest;
   M('Contest').findOneAndUpdate = async () => contest;
   await contests.joinContest(contest, students.NEW);
-  assert.strictEqual(contest.participants[0].entryFeePaid, 0);
   await contests.settleContest(contest);
   assert.strictEqual(students.NEW.rankPoints, 50);
   assert.strictEqual(contest.participants[0].prizeAwarded, 40);
-  assert.strictEqual(contest.prizeUnit, 'points');
-  assert.strictEqual(credits.length, 1); // neither entry nor prize touched credits
   console.log('rewards ok');
   process.exit(0);
 })().catch((e) => { console.error(e); process.exit(1); });

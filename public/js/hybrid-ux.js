@@ -283,7 +283,10 @@
   addEventListener('phq:answer', e => { if (!calm() && navigator.vibrate) navigator.vibrate(e.detail.correct ? 20 : [30, 50, 30]); });
   addEventListener('phq:screen', e => {
     if (e.detail.id === 'home') setTimeout(() => { paintHome(); paintRings(); }, 0);
-    document.querySelectorAll('#shared-glass-nav [data-tab^="#"]').forEach(a => a.classList.toggle('on', a.dataset.tab === '#notes' && /notes/.test(e.detail.id)));
+    const onNotes = /notes/.test(e.detail.id);
+    document.querySelectorAll('#shared-glass-nav [data-tab^="#"]').forEach(a => a.classList.toggle('on', a.dataset.tab === '#notes' && onNotes));
+    const homeTab = document.querySelector('#shared-glass-nav [data-tab="/dashboard"]');
+    if (homeTab && (onNotes || e.detail.id === 'home')) homeTab.classList.toggle('on', !onNotes);
   });
   wrap('startQuiz', async function (old, ...a) { if (quizMode !== 'wrong') remember(); return old(...a); });
   wrap('showResults', function (old, ...a) {

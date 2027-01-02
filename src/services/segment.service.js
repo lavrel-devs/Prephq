@@ -10,7 +10,7 @@ function num(v, label, min, max) {
   return { n };
 }
 
-// q: the conditions { track, tier, status, course, inactiveDays, activeDays, joinedDays, expiringDays, expiredDays, minCredits, maxCredits, q }
+// q: the conditions { track, tier, status, course, inactiveDays, activeDays, joinedDays, expiringDays, expiredDays, q }
 // matricIn: array of matrics when a tag was chosen (resolved by the caller from admin notes), else null
 // Returns { filter } or { error }
 function buildFilter(q, now = Date.now(), matricIn = null) {
@@ -58,8 +58,6 @@ function buildFilter(q, now = Date.now(), matricIn = null) {
     const r = num(q.expiredDays, 'Expired days', 1, 3650); if (r.error) return r;
     and.push({ tier: 'premium', premiumPlan: { $ne: 'lifetime' }, tierExpiresAt: { $gte: new Date(now - r.n * DAY), $lte: new Date(now) } });
   }
-  if (has(q.minCredits)) { const r = num(q.minCredits, 'Minimum credits', -1e9, 1e9); if (r.error) return r; and.push({ credits: { $gte: r.n } }); }
-  if (has(q.maxCredits)) { const r = num(q.maxCredits, 'Maximum credits', -1e9, 1e9); if (r.error) return r; and.push({ credits: { $lte: r.n } }); }
   if (has(q.q)) {
     const rx = new RegExp(esc(String(q.q).trim().slice(0, 60)), 'i');
     and.push({ $or: [{ name: rx }, { matric: rx }, { username: rx }] });

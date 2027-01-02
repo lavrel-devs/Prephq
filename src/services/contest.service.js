@@ -11,7 +11,7 @@ const { award } = require('./achievements.service');
 const { shuffle } = require('../utils/validate');
 
 // WAT (UTC+1, no DST) "now" broken into the pieces recurrence checks
-// need. Matches the same offset approach as credit.service.js's
+// need. Matches the same offset approach as account.service.js's
 // watDateString, kept local here since this is the only other place
 // that needs day-of-week / time-of-day, not just the date.
 function watNow() {
@@ -85,7 +85,6 @@ async function spawnFromTemplate(tpl) {
     description: tpl.description,
     type: tpl.type,
     startTime, endTime,
-    entryFee: 0,
     maxParticipants: tpl.maxParticipants,
     prizePool: tpl.prizePool,
     prizeDistribution: tpl.prizeDistribution,
@@ -156,7 +155,6 @@ async function joinContest(contestArg, student) {
       matric: student.matric,
       username: student.username || '',
       joinedAt: new Date(),
-      entryFeePaid: 0,
     });
     await contest.save();
     return contest;
@@ -190,7 +188,7 @@ async function createTeam(contestArg, student, teamName) {
 
     contest.teams.push({
       teamCode, teamName: name,
-      members: [{ studentId: student._id, matric: student.matric, username: student.username || '', entryFeePaid: 0 }],
+      members: [{ studentId: student._id, matric: student.matric, username: student.username || '' }],
     });
     await contest.save();
     return contest.teams[contest.teams.length - 1];
@@ -210,7 +208,7 @@ async function joinTeam(contestArg, student, teamCode) {
     if (!team) { const err = new Error('No team found with that code'); err.code = 'TEAM_NOT_FOUND'; throw err; }
     if (contest.teamSize && team.members.length >= contest.teamSize) { const err = new Error('This team is full'); err.code = 'TEAM_FULL'; throw err; }
 
-    team.members.push({ studentId: student._id, matric: student.matric, username: student.username || '', entryFeePaid: 0 });
+    team.members.push({ studentId: student._id, matric: student.matric, username: student.username || '' });
     await contest.save();
     return team;
   });
@@ -300,7 +298,6 @@ async function settleContest(contestArg) {
     { new: true },
   );
   if (!contest) return Contest.findById(contestArg._id);
-  contest.prizeUnit = 'points'; // contests settled before this have no unit and paid credits
   logActivity({ actor: 'scheduler', action: 'contest.settled', detail: { contestId: String(contest._id), title: contest.title, participants: contest.participants.length, teams: (contest.teams || []).length } });
   if (contest.teamBased) return settleTeamContest(contest);
 

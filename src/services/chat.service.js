@@ -1,6 +1,6 @@
 const Settings = require('../models/Settings');
 const ChatMessage = require('../models/ChatMessage');
-const { watDateString } = require('./credit.service');
+const { watDateString } = require('./account.service');
 const { chatReply } = require('./groq.service');
 const { getTierLimits, ensureTierCurrent, bumpCounter } = require('./tier.service');
 const { withLock } = require('../utils/lock');

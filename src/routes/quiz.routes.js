@@ -8,7 +8,6 @@ const Student = require('../models/Student');
 const GeneratedQuestion = require('../models/GeneratedQuestion');
 
 const { requireStudent } = require('../middleware/auth');
-const { applyCreditDelta } = require('../utils/credits');
 const { generateQuiz, explainAnswer } = require('../services/groq.service');
 const { queueQuestions } = require('../services/questionReview.service');
 const { checkDailyLimit, incrementDailyUsage } = require('../services/tier.service');
@@ -19,7 +18,6 @@ const { isObjectId } = require('../utils/validate');
 const router = express.Router();
 router.use(requireStudent);
 
-const QUIZ_COST = parseInt(process.env.CREDIT_COST_QUIZ_GEN || '5', 10);
 
 const genLimiter = rateLimit({
   windowMs: 60 * 1000,
@@ -30,7 +28,7 @@ const genLimiter = rateLimit({
 });
 
 // v1.3: separate, more generous limiter for wrong-answer explanations —
-// this is a free learning aid (no credit cost), not content generation,
+// this is a free learning aid not content generation,
 // so it gets its own bucket rather than sharing genLimiter's tighter cap.
 const explainLimiter = rateLimit({
   windowMs: 60 * 1000,
@@ -42,7 +40,7 @@ const explainLimiter = rateLimit({
 
 // POST /api/quiz/generate  { course, difficulty, count?, studyMaterial? }
 router.post('/generate', genLimiter, requireFeature('aiQuestionGeneration'), (req, res) => {
-  // One generation at a time per student: the credit/daily-limit checks
+  // One generation at a time per student: the daily-limit checks
   // below run before a multi-second AI call, so parallel requests could
   // each pass them and overspend.
   return withLock(`quizgen:${req.student.sub}`, () => generateHandler(req, res));
@@ -91,17 +89,6 @@ async function generateHandler(req, res) {
       throw e;
     }
 
-    if ((student.credits || 0) < QUIZ_COST) {
-      return res.status(402).json({
-        error: `Not enough credits. This costs ${QUIZ_COST} credits, you have ${student.credits || 0}.`,
-        code: 'INSUFFICIENT_CREDITS',
-        required: QUIZ_COST,
-        balance: student.credits || 0,
-      });
-    }
-
-    // Generate first, only charge credits on success — don't charge for a
-    // failed AI call.
     let generated;
     try {
       generated = await generateQuiz({ course, difficulty: diff, count: qCount, studyMaterial: material });
@@ -114,41 +101,13 @@ async function generateHandler(req, res) {
       return res.status(502).json({ error: 'AI did not return any usable questions. Try again.', code: 'GROQ_EMPTY' });
     }
 
-    let balance;
-    try {
-      ({ balance } = await applyCreditDelta({
-        matric,
-        delta: -QUIZ_COST,
-        reason: 'quiz_generation',
-        note: `AI quiz — ${course} (${diff})`,
-        actor: 'system',
-      }));
-    } catch (e) {
-      if (e.code === 'INSUFFICIENT_CREDITS') {
-        return res.status(402).json({
-          error: `Not enough credits. This costs ${QUIZ_COST} credits.`,
-          code: 'INSUFFICIENT_CREDITS',
-          required: QUIZ_COST,
-        });
-      }
-      throw e;
-    }
-
-    let record;
-    try {
-      record = await GeneratedQuestion.create({
-        matric,
-        course,
-        difficulty: diff,
-        model: generated.model,
-        creditCost: QUIZ_COST,
-        questions: generated.questions,
-      });
-    } catch (e) {
-      // Charged but nothing saved — give the credits back.
-      await applyCreditDelta({ matric, delta: QUIZ_COST, reason: 'refund', note: 'AI quiz could not be saved — refunded', actor: 'system' }).catch(() => {});
-      throw e;
-    }
+    const record = await GeneratedQuestion.create({
+      matric,
+      course,
+      difficulty: diff,
+      model: generated.model,
+      questions: generated.questions,
+    });
 
     await incrementDailyUsage(student, 'aiQuiz');
 
@@ -164,8 +123,6 @@ async function generateHandler(req, res) {
       course: record.course,
       difficulty: record.difficulty,
       questions: record.questions,
-      creditsCharged: QUIZ_COST,
-      newBalance: balance,
     });
   } catch (e) { res.status(500).json({ error: e.message }); }
 }
@@ -193,7 +150,7 @@ router.get('/history/:id', async (req, res) => {
 
 // POST /api/quiz/save-for-later — v1.4. Student chooses to bank a
 // quiz (regular practice, weak-topics, or an AI set they didn't play
-// through) instead of finishing it now. No credit cost and no daily-
+// through) instead of finishing it now. No daily-
 // limit check here — the limit is enforced the normal way (via
 // /api/usage/limits + /api/scores) whenever they actually come back
 // and play it, exactly like a fresh quiz would be.
@@ -225,7 +182,7 @@ router.post('/save-for-later', async (req, res) => {
 
     const record = await GeneratedQuestion.create({
       matric, course, difficulty: ['easy', 'medium', 'hard'].includes(difficulty) ? difficulty : 'medium',
-      questions: clean, creditCost: 0, source: 'manual',
+      questions: clean, source: 'manual',
     });
     res.json({ id: record._id });
   } catch (e) { res.status(500).json({ error: e.message }); }
@@ -259,9 +216,9 @@ router.patch('/history/:id/submit', async (req, res) => {
 });
 
 // POST /api/quiz/explain — v1.3. On-demand AI explanation for a wrong
-// (or skipped) answer during results review. Free (no credit cost) —
+// (or skipped) answer during results review. Free —
 // this is a learning aid, gated only by explainLimiter to control
-// Groq API spend, not by the quiz-generation credit economy.
+// Groq API spend, not by the AI-quiz limit.
 router.post('/explain', explainLimiter, async (req, res) => {
   try {
     const { course, question, opts, correctIndex, chosenIndex } = req.body;
@@ -287,7 +244,7 @@ router.post('/explain', explainLimiter, async (req, res) => {
 //  The owner turns one of their saved/AI quizzes into a link (/q/<token>) and sends it to friends.
 //  A friend must be signed in; opening the link is gated on THEIR daily question limit, and every
 //  answer they submit still goes through POST /api/scores, which enforces the same cap. Taking a
-//  shared quiz costs the friend no credits and no AI-quiz allowance (the quiz already exists) and
+//  shared quiz uses none of the friend's AI-quiz allowance (the quiz already exists) and
 //  never touches the owner's record or score — only `shareOpens` ticks up.
 // ══════════════════════════════════════════════════════════════
 const SHARE_TOKEN_RE = /^[A-Za-z0-9_-]{8,32}$/;

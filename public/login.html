@@ -309,7 +309,7 @@ async function studentLogin(){
       btn.disabled=false; return;
     }
     PhqAuth.setSession({
-      role:'student', matric:data.matric, name:data.name, credits:data.credits, track:data.track,
+      role:'student', matric:data.matric, name:data.name, track:data.track,
       accessToken:data.accessToken, refreshToken:data.refreshToken,
       expiresInMin:data.expiresInMin, issuedAt: Date.now(),
     });

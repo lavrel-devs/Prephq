@@ -32,7 +32,6 @@ router.post('/contest-templates', async (req, res) => {
 
     const template = await ContestTemplate.create({
       title, description: description || '', type,
-      entryFee: 0, maxParticipants: maxParticipants || null,
       prizePool: prizePool || 0, prizeDistribution: prizeDistribution || [],
       questions: questions || [], autoPickCourse: autoPickCourse || null, autoPickCount: autoPickCount || 10,
       frequency, dayOfWeek: frequency === 'weekly' ? dayOfWeek : null, timeOfDay, durationMinutes,

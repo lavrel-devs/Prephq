@@ -7,12 +7,11 @@ const Score = require('../models/Score');
 const QuestionAttempt = require('../models/QuestionAttempt');
 const { reviewState } = require('../utils/spaced');
 const { getCourseCounts } = require('../services/questionBank.service');
-const CreditTransaction = require('../models/CreditTransaction');
 const Notification = require('../models/Notification');
 const StudentBackup = require('../models/StudentBackup');
 const Settings = require('../models/Settings');
 const { requireStudent } = require('../middleware/auth');
-const { maybeApplyDailyRefresh, updateStreak } = require('../services/credit.service');
+const { updateStreak } = require('../services/account.service');
 const { checkAvailability, setUsername } = require('../utils/username');
 const { generateUniqueReferralCode } = require('../utils/referral');
 const { usernameCheckLimiter, usernameChangeLimiter } = require('../middleware/rateLimit');
@@ -236,9 +235,9 @@ router.post('/gpa/calculate', requireStudent, async (req, res) => {
   }
 });
 
-// GET /api/me — current logged-in student's profile + live credit balance.
-// The dashboard calls this on load/refresh so the credits shown are
-// never stale after an admin top-up or a quiz spend.
+// GET /api/me — current logged-in student's profile.
+// The dashboard calls this on load/refresh so what is shown is
+// never stale.
 // ── Email preferences (Profile > Email) ──
 // Reported as "on" only if that email really can be sent, so an unsubscribe link shows up here straight away.
 async function emailPreferences(matric) {
@@ -283,12 +282,9 @@ router.get('/me', requireStudent, async (req, res) => {
     const student = await Student.findOne({ matric: req.student.sub });
     if (!student) return res.status(404).json({ error: 'Student not found' });
 
-    // Lazy daily refresh: tops up credits the moment this student is
-    // seen today, without waiting on the midnight cron.
-    await maybeApplyDailyRefresh(student);
 
     // v1.3: server-side streak tracking + milestone bonus (see note in
-    // credit.service.js on why this can't be client-only).
+    // account.service.js on why this can't be client-only).
     const streak = await updateStreak(student);
 
     // v1.2 backfill: accounts created before v1.2 (or created without
@@ -304,7 +300,6 @@ router.get('/me', requireStudent, async (req, res) => {
       matric: student.matric,
       name: student.name,
       role: student.role,
-      credits: student.credits || 0,
       phone: student.phone,
       whatsapp: student.whatsapp,
       username: student.username,
@@ -471,7 +466,7 @@ router.put('/profile/show-all-courses', requireStudent, async (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-// GET /api/profile — the full profile page payload: identity, credits,
+// GET /api/profile — the full profile page payload: identity,
 // quiz stats and referral link/code in one call.
 router.get('/profile', requireStudent, async (req, res) => {
   try {
@@ -503,7 +498,6 @@ router.get('/profile', requireStudent, async (req, res) => {
       name: student.name,
       username: student.username,
       displayName: student.displayName || '',
-      credits: student.credits || 0,
       quizStats,
       referral: {
         code: student.referralCode,

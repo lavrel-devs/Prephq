@@ -2,7 +2,6 @@ const express = require('express');
 const Contest = require('../../models/Contest');
 const Student = require('../../models/Student');
 const { requireAdmin } = require('../../middleware/auth');
-const { applyCreditDelta } = require('../../utils/credits');
 const { awardPoints } = require('../../services/rank.service');
 const { settleContest } = require('../../services/contest.service');
 const { notify } = require('../../services/notification.service');
@@ -76,7 +75,6 @@ router.post('/contests', async (req, res) => {
     const contest = await Contest.create({
       title, description: description || '', bannerImage: bannerImage || '',
       startTime: start, endTime: end,
-      entryFee: 0, // contests are free to enter
       maxParticipants: maxParticipants || null,
       prizePool: prizePool || 0,
       prizeDistribution: prizeDistribution || [],
@@ -141,7 +139,6 @@ router.post('/contests/:id/duplicate', async (req, res) => {
     const copy = await Contest.create({
       ...rest,
       title: `${original.title} (copy)`,
-      entryFee: 0,
       prizeUnit: undefined,
       status: 'draft',
       participants: [],
@@ -228,7 +225,7 @@ router.post('/contests/:id/end', async (req, res) => {
 });
 
 // POST /api/admin/contests/:id/cancel — cancel WITHOUT settling prizes;
-// refunds entry fees already paid.
+// tells everyone who joined.
 router.post('/contests/:id/cancel', async (req, res) => {
   try {
     // Claim the cancellation first (conditional), THEN refund. Refunding
@@ -246,32 +243,13 @@ router.post('/contests/:id/cancel', async (req, res) => {
         : res.status(404).json({ error: 'Contest not found' });
     }
 
-    // Individual entries plus team members (team contests were never refunded before).
-    const entrants = [
-      ...contest.participants.map(p => ({ matric: p.matric, fee: p.entryFeePaid || 0 })),
-      ...(contest.teams || []).flatMap(t => t.members.map(m => ({ matric: m.matric, fee: m.entryFeePaid ?? contest.entryFee ?? 0 }))),
-    ];
-    const failed = [];
-    for (const e of entrants) {
-      if (!(e.fee > 0)) continue;
-      try {
-        await applyCreditDelta({
-          matric: e.matric, delta: e.fee, reason: 'refund',
-          note: `Refund — "${contest.title}" was cancelled`, actor: req.admin.sub, contestId: contest._id,
-        });
-        await notify({
-          matric: e.matric, type: 'contest_result',
-          title: `"${contest.title}" was cancelled`,
-          message: `Your ${e.fee}-credit entry fee has been refunded`,
-          relatedId: contest._id, relatedType: 'Contest',
-        }).catch(() => {});
-      } catch (err) {
-        failed.push(e.matric);
-        console.error(`[contest] REFUND FAILED contest=${contest._id} matric=${e.matric}:`, err.message);
-      }
-    }
+    const entrants = [...contest.participants, ...(contest.teams || []).flatMap(t => t.members)];
+    await Promise.all(entrants.map(e => notify({
+      matric: e.matric, type: 'contest_result', title: `"${contest.title}" was cancelled`,
+      message: 'This contest will not run', relatedId: contest._id, relatedType: 'Contest',
+    }).catch(() => {})));
 
-    res.json({ ...contest.toObject(), refundFailures: failed });
+    res.json(contest.toObject());
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
@@ -300,7 +278,7 @@ router.post('/contests/:id/participants', async (req, res) => {
       matric: student.matric,
       username: student.username || '',
       joinedAt: new Date(),
-      entryFeePaid: 0, // admin-added, no fee charged
+      // admin-added, no fee charged
     });
     await contest.save();
     res.json({ success: true, participantCount: contest.participants.length });
@@ -341,15 +319,7 @@ router.put('/contests/:id/participants/:matric', async (req, res) => {
     // Manual prize adjustment moves the difference, rather than silently overwriting the stored number.
     if (Number.isFinite(prizeAwarded) && prizeAwarded !== participant.prizeAwarded) {
       const diff = prizeAwarded - (participant.prizeAwarded || 0);
-      // Contests settled before points were introduced paid credits, so correct those in credits.
-      if (contest.status === 'ended' && contest.prizeUnit !== 'points') {
-        await applyCreditDelta({
-          matric, delta: diff, reason: diff > 0 ? 'admin_credit' : 'admin_debit',
-          note: `Manual prize adjustment for "${contest.title}"`,
-          actor: req.admin.sub, contestId: contest._id,
-          allowNegative: diff < 0, // trust admin override here
-        });
-      } else if (!(await awardPoints(matric, diff))) {
+      if (!(await awardPoints(matric, diff))) {
         return res.status(500).json({ error: 'Could not change the points. Try again.' });
       }
       participant.prizeAwarded = prizeAwarded;
@@ -377,10 +347,10 @@ router.get('/contests/:id/export', async (req, res) => {
         t.teamName, t.teamCode, t.members.map(m => m.matric).join(' '), t.score || 0, t.rank ?? '', t.prizeAwarded || 0,
       ])));
     } else {
-      rows.push('matric,username,score,rank,entryFeePaid,prizeAwarded,joinedAt');
+      rows.push('matric,username,score,rank,prizeAwarded,joinedAt');
       contest.participants.forEach(p => rows.push(csvRow([
         p.matric, p.username || '', p.score || 0, p.rank ?? '',
-        p.entryFeePaid || 0, p.prizeAwarded || 0, new Date(p.joinedAt),
+        p.prizeAwarded || 0, new Date(p.joinedAt),
       ])));
     }
 

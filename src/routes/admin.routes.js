@@ -8,11 +8,9 @@ const Score = require('../models/Score');
 const Payment = require('../models/Payment');
 const Question = require('../models/Question');
 const Admin = require('../models/Admin');
-const CreditTransaction = require('../models/CreditTransaction');
 const Course = require('../models/Course');
 
 const { requireAdmin } = require('../middleware/auth');
-const { applyCreditDelta } = require('../utils/credits');
 const { checkAvailability, adminSetUsername } = require('../utils/username');
 const { cleanMatric, cleanName, cleanPhone, isObjectId, escapeRegex } = require('../utils/validate');
 const Session = require('../models/Session');
@@ -91,10 +89,6 @@ router.get('/stats', async (req, res) => {
     // Never ship credentials (hash or legacy plaintext) to the browser.
     const recent = await Student.find().sort({ createdAt: -1 }).limit(5)
       .select('-password -passwordHash -devices').lean();
-    const totalCreditsIssuedAgg = await CreditTransaction.aggregate([
-      { $match: { delta: { $gt: 0 } } },
-      { $group: { _id: null, total: { $sum: '$delta' } } },
-    ]);
 
     res.json({
       totalStudents,
@@ -103,7 +97,6 @@ router.get('/stats', async (req, res) => {
       avgScore,
       topStudents,
       recentStudents: recent,
-      totalCreditsIssued: totalCreditsIssuedAgg[0]?.total || 0,
     });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
@@ -128,7 +121,7 @@ router.get('/students', async (req, res) => {
 
 router.post('/students', async (req, res) => {
   try {
-    const { password, amount, method, reference, note, credits, username } = req.body;
+    const { password, amount, method, reference, note, username } = req.body;
     const matric = cleanMatric(req.body.matric);
     const name = cleanName(req.body.name);
     const phone = cleanPhone(req.body.phone);
@@ -171,7 +164,6 @@ router.post('/students', async (req, res) => {
         name,
         phone,
         whatsapp,
-        credits:           0,
         username:          usernameCheck.username,
         usernameChangedAt: new Date(),
       });
@@ -181,8 +173,7 @@ router.post('/students', async (req, res) => {
       throw e;
     }
 
-    // A students-only admin may create accounts but not hand out money: starting
-    // credits need the Credits permission, a logged payment needs Payments.
+    // A students-only admin may create accounts but not log money: that needs Payments.
     const payAmount = parseFloat(amount);
     if (payAmount > 0 && canChange(req.admin.access, 'payments')) {
       await Payment.create({
@@ -193,16 +184,6 @@ router.post('/students', async (req, res) => {
         reference: String(reference || ''),
         note:   String(note || ''),
         status: 'confirmed',
-      });
-    }
-
-    if (parseInt(credits) > 0 && canChange(req.admin.access, 'credits')) {
-      await applyCreditDelta({
-        matric: student.matric,
-        delta: parseInt(credits),
-        reason: 'admin_credit',
-        note: 'Initial credits on account creation',
-        actor: req.admin.sub,
       });
     }
 
@@ -292,7 +273,7 @@ router.delete('/students/:matric', async (req, res) => {
     await Student.deleteOne({ matric });
     // Cascade: this used to leave sessions (still able to act until the
     // token expired) and all of the student's other data orphaned.
-    // The credit ledger, transfers and contest history are kept on purpose (audit trail).
+    // Contest history are kept on purpose (audit trail).
     await Promise.all([
       Score.deleteMany({ matric }),
       Session.deleteMany({ subjectId: matric, role: 'student' }),
@@ -308,67 +289,6 @@ router.delete('/students/:matric', async (req, res) => {
     ]);
     forgetSubject('student', matric);
     res.json({ success: true });
-  } catch (e) { res.status(500).json({ error: e.message }); }
-});
-
-// ── CREDITS ──────────────────────────────────────────────────
-// POST /api/admin/students/:matric/credits  { amount, note }
-// amount can be positive (credit) or negative (debit). This is the
-// endpoint the admin dashboard's "Credit a student" panel calls.
-router.post('/students/:matric/credits', async (req, res) => {
-  try {
-    const amount = parseInt(req.body.amount, 10);
-    if (!amount || isNaN(amount) || Math.abs(amount) > 1000000) return res.status(400).json({ error: 'A non-zero integer amount is required' });
-
-    const result = await applyCreditDelta({
-      matric: req.params.matric,
-      delta: amount,
-      reason: amount > 0 ? 'admin_credit' : 'admin_debit',
-      note: String(req.body.note || '').slice(0, 300),
-      actor: req.admin.sub,
-      allowNegative: false,
-    });
-
-    res.json({ success: true, matric: req.params.matric.toUpperCase(), balance: result.balance });
-  } catch (e) {
-    if (e.message === 'Student not found') return res.status(404).json({ error: e.message });
-    if (e.code === 'INSUFFICIENT_CREDITS') return res.status(400).json({ error: 'That would take the student below 0 credits' });
-    res.status(500).json({ error: e.message });
-  }
-});
-
-// POST /api/admin/students/:matric/debit  { amount, note }
-// Records a debit (money taken out) against a student's credit balance.
-// amount is a positive whole number; the balance must cover it.
-router.post('/students/:matric/debit', async (req, res) => {
-  try {
-    if (!canChange(req.admin.access, 'credits')) return res.status(403).json({ error: 'This needs change access to "credits"', code: 'FORBIDDEN_AREA' });
-    const amount = parseInt(req.body.amount, 10);
-    if (!Number.isInteger(amount) || amount <= 0 || amount > 1000000) return res.status(400).json({ error: 'Amount must be a positive whole number (up to 1,000,000)' });
-
-    const result = await applyCreditDelta({
-      matric: req.params.matric,
-      delta: -amount,
-      reason: 'admin_debit',
-      note: String(req.body.note || '').slice(0, 300),
-      actor: req.admin.sub,
-      allowNegative: false,
-    });
-
-    res.json({ success: true, matric: req.params.matric.toUpperCase(), balance: result.balance, debited: amount });
-  } catch (e) {
-    if (e.message === 'Student not found') return res.status(404).json({ error: e.message });
-    if (e.code === 'INSUFFICIENT_CREDITS') return res.status(400).json({ error: 'That would take the student below 0 credits' });
-    res.status(500).json({ error: e.message });
-  }
-});
-
-// GET /api/admin/students/:matric/credits/history
-router.get('/students/:matric/credits/history', async (req, res) => {
-  try {
-    const history = await CreditTransaction.find({ matric: req.params.matric.toUpperCase() })
-      .sort({ createdAt: -1 }).limit(100).lean();
-    res.json(history);
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 

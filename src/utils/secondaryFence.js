@@ -21,7 +21,6 @@ const RULES = [
   [/^\/upgrade-request$/,                ['POST']],
   [/^\/redeem-code$/,                    ['POST']],
   [/^\/student-data$/,                   ['GET', 'PUT']],
-  [/^\/transfer(\/history)?$/,           ['GET', 'POST']],
   [/^\/scores\/[^/]+$/,                  ['GET', 'POST']],            // own papers; POST must carry a `sec` block (scores.routes.js)
   [/^\/chat\/(history|quota|message)$/,  ['GET', 'POST', 'DELETE']],
   [/^\/brainiac(\/.*)?$/,                ['GET', 'POST', 'PUT', 'DELETE']],

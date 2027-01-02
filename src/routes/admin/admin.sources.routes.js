@@ -16,7 +16,7 @@ router.use(requireAdmin);
 
 // POST /source-pages/ocr  { image: data:image/...;base64,... }
 // Legacy explicit AI fallback. The normal admin source UI uses bundled local Tesseract.js instead, so scanned pages
-// do not consume provider credits or leave the browser. The page image is transient and is never persisted here either.
+// do not use up provider quota or leave the browser. The page image is transient and is never persisted here either.
 router.post('/source-pages/ocr', async (req, res) => {
   try {
     const image = req.body && req.body.image;

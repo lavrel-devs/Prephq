@@ -283,8 +283,6 @@ function statusBadge(status){
   return `<span class="cc-badge ${status}">${status}</span>`;
 }
 
-// contests that ended before prizes became points paid credits
-function unit(c){ return c.status === 'ended' && c.prizeUnit !== 'points' ? 'credits' : 'points'; }
 
 function render(){
   const list = document.getElementById('contest-list');
@@ -299,7 +297,7 @@ function render(){
       <div class="cc-desc">${escapeHtml(c.description || '')}</div>
       <div class="cc-meta">
         <span><i class="fa-solid fa-users"></i> ${c.teamBased ? `${c.teamCount||0} teams` : `${c.participantCount || 0}${c.maxParticipants ? '/'+c.maxParticipants : ''}`}</span>
-        <span><i class="fa-solid fa-trophy"></i> Prizes: ${c.prizePool || 0} ${unit(c)}</span>
+        <span><i class="fa-solid fa-trophy"></i> Prizes: ${c.prizePool || 0} points</span>
       </div>
     </div>`).join('');
 }
@@ -342,7 +340,7 @@ async function openDetail(id){
       <div style="font-size:12.5px;color:var(--t3);margin-bottom:16px;line-height:1.55;">${escapeHtml(c.description || '')}</div>
       <div style="display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--t3);font-weight:600;margin-bottom:18px;">
         <span>Entry: <b style="color:var(--t1);">Free</b></span>
-        <span>Prizes: <b style="color:var(--t1);">${c.prizePool || 0} ${unit(c)}</b></span>
+        <span>Prizes: <b style="color:var(--t1);">${c.prizePool || 0} points</b></span>
         <span>${c.teamBased ? `${c.teamCount||0} teams` : `${c.participantCount || 0} joined`}</span>
       </div>
       ${joinedBlock}

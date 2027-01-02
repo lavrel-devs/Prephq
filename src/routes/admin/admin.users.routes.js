@@ -3,13 +3,10 @@ const express = require('express');
 const Student = require('../../models/Student');
 const Score = require('../../models/Score');
 const Contest = require('../../models/Contest');
-const Transfer = require('../../models/Transfer');
-const CreditTransaction = require('../../models/CreditTransaction');
 const Payment = require('../../models/Payment');
 const Session = require('../../models/Session');
 const QuestionAttempt = require('../../models/QuestionAttempt');
 const { requireAdmin } = require('../../middleware/auth');
-const { applyCreditDelta } = require('../../utils/credits');
 const { generatePerformanceReportPDF } = require('../../services/report.service');
 const Course = require('../../models/Course');
 const { csvRow } = require('../../utils/csv');
@@ -24,19 +21,17 @@ router.use(requireAdmin);
 // ══════════════════════════════════════════════════════════════
 
 // GET /api/admin/dashboard/stats — v1.2 overview: user count, revenue,
-// contests, transfer stats, all in one call for the admin landing page.
+// contests, all in one call for the admin landing page.
 router.get('/dashboard/stats', async (req, res) => {
   try {
     const [
       userCount, activeUserCount, revenueAgg, contestCounts,
-      transferCount, transferVolumeAgg, liveContests,
+      liveContests,
     ] = await Promise.all([
       Student.countDocuments(),
       Student.countDocuments({ active: { $ne: false } }),
       Payment.aggregate([{ $match: { status: 'confirmed' } }, { $group: { _id: null, total: { $sum: '$amount' } } }]),
       Contest.aggregate([{ $group: { _id: '$status', count: { $sum: 1 } } }]),
-      Transfer.countDocuments({ status: 'completed' }),
-      Transfer.aggregate([{ $match: { status: 'completed' } }, { $group: { _id: null, total: { $sum: '$amount' } } }]),
       Contest.countDocuments({ status: 'live' }),
     ]);
 
@@ -47,7 +42,6 @@ router.get('/dashboard/stats', async (req, res) => {
         byStatus: Object.fromEntries(contestCounts.map(c => [c._id, c.count])),
         live: liveContests,
       },
-      transfers: { count: transferCount, totalVolume: transferVolumeAgg[0]?.total || 0 },
     });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
@@ -69,8 +63,7 @@ router.get('/users/search', async (req, res) => {
     }).limit(30).lean();
 
     res.json(students.map(s => ({
-      matric: s.matric, name: s.name, username: s.username,
-      credits: s.credits || 0, active: s.active !== false,
+      matric: s.matric, name: s.name, username: s.username, active: s.active !== false,
     })));
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
@@ -104,29 +97,23 @@ router.get('/users/tier-distribution', async (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-// GET /api/admin/users/:matric — full detail view: credits, transactions,
-// quizzes, contests joined, activity log (session-derived).
+// GET /api/admin/users/:matric — full detail view: quizzes, contests joined, activity log (session-derived).
 router.get('/users/:matric', async (req, res) => {
   try {
     const matric = req.params.matric.toUpperCase();
     const student = await Student.findOne({ matric }).lean();
     if (!student) return res.status(404).json({ error: 'Student not found' });
 
-    const [scores, transactions, contestsJoined, sessions, transfersOut, transfersIn] = await Promise.all([
+    const [scores, contestsJoined, sessions] = await Promise.all([
       Score.find({ matric }).sort({ ts: -1 }).limit(50).lean(),
-      CreditTransaction.find({ matric }).sort({ createdAt: -1 }).limit(50).lean(),
       Contest.find({ 'participants.matric': matric }).select('title type status startTime endTime participants.$').lean(),
       Session.find({ subjectId: matric, role: 'student' }).sort({ lastActiveAt: -1 }).limit(10).lean(),
-      Transfer.find({ fromMatric: matric }).sort({ createdAt: -1 }).limit(20).lean(),
-      Transfer.find({ toMatric: matric }).sort({ createdAt: -1 }).limit(20).lean(),
     ]);
 
     res.json({
       profile: { ...student, passwordHash: undefined, password: undefined, devices: undefined },
       quizzes: { count: scores.length, recent: scores },
-      credits: { balance: student.credits || 0, recentTransactions: transactions },
       contestsJoined,
-      transfers: { sent: transfersOut, received: transfersIn },
       activityLog: sessions.map(s => ({
         sessionId: s._id, createdAt: s.createdAt, lastActiveAt: s.lastActiveAt,
         expiresAt: s.expiresAt, userAgent: s.userAgent, revoked: s.revoked,
@@ -270,46 +257,6 @@ router.put('/users/:matric/tier', async (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-// POST /api/admin/users/bulk-grant — grant/deduct credits across many
-// matrics at once, one CreditTransaction each for a clean audit trail.
-router.post('/users/bulk-grant', async (req, res) => {
-  try {
-    const { matrics, amount, note } = req.body;
-    if (!Array.isArray(matrics) || matrics.length === 0) return res.status(400).json({ error: 'matrics must be a non-empty array' });
-    if (!Number.isInteger(amount) || amount === 0 || Math.abs(amount) > 1000000) return res.status(400).json({ error: 'amount must be a non-zero whole number' });
-    if (matrics.length > 500) return res.status(400).json({ error: 'At most 500 students per bulk action' });
-
-    const results = [];
-    for (const matric of matrics) {
-      try {
-        const { balance } = await applyCreditDelta({
-          matric: String(matric).toUpperCase(),
-          delta: amount,
-          reason: amount > 0 ? 'admin_grant' : 'admin_deduct',
-          note: note || 'Bulk admin adjustment',
-          actor: req.admin.sub,
-        });
-        results.push({ matric, success: true, balance });
-      } catch (e) {
-        results.push({ matric, success: false, error: e.message });
-      }
-    }
-
-    res.json({ results, succeeded: results.filter(r => r.success).length, failed: results.filter(r => !r.success).length });
-  } catch (e) { res.status(500).json({ error: e.message }); }
-});
-
-// GET /api/admin/credits/leaderboard — all users sorted by credit balance, filterable.
-router.get('/credits/leaderboard', async (req, res) => {
-  try {
-    const filter = {};
-    const minCredits = parseInt(req.query.minCredits, 10);
-    if (Number.isFinite(minCredits)) filter.credits = { $gte: minCredits };
-    const students = await Student.find(filter).sort({ credits: -1 }).limit(200).lean();
-    res.json(students.map(s => ({ matric: s.matric, username: s.username, name: s.name, credits: s.credits || 0 })));
-  } catch (e) { res.status(500).json({ error: e.message }); }
-});
-
 // ══════════════════════════════════════════════════════════════
 //  EXPORT
 // ══════════════════════════════════════════════════════════════
@@ -318,8 +265,8 @@ router.get('/credits/leaderboard', async (req, res) => {
 router.get('/export/users', async (req, res) => {
   try {
     const students = await Student.find().sort({ createdAt: -1 }).lean();
-    const rows = ['matric,name,username,credits,active,createdAt'];
-    students.forEach(s => rows.push(csvRow([s.matric, s.name, s.username || '', s.credits || 0, s.active !== false, s.createdAt])));
+    const rows = ['matric,name,username,rankPoints,active,createdAt'];
+    students.forEach(s => rows.push(csvRow([s.matric, s.name, s.username || '', s.rankPoints || 0, s.active !== false, s.createdAt])));
     res.setHeader('Content-Type', 'text/csv');
     res.setHeader('Content-Disposition', 'attachment; filename="wreddi-users.csv"');
     res.send(rows.join('\n'));
@@ -335,62 +282,17 @@ router.get('/export/students', async (req, res) => {
     ]);
     const stats = Object.fromEntries(statsAgg.map(r => [r._id, r]));
     const now = Date.now();
-    const rows = ['matric,name,username,phone,plan,planEnds,credits,quizzes,bestPct,avgPct,active,joined'];
+    const rows = ['matric,name,username,phone,plan,planEnds,rankPoints,quizzes,bestPct,avgPct,active,joined'];
     students.forEach(s => {
       const st = stats[s.matric];
       const paid = s.premiumPlan || (s.tier && s.tier !== 'free' ? s.tier : '');
       const expired = paid && s.premiumPlan !== 'lifetime' && s.tierExpiresAt && new Date(s.tierExpiresAt).getTime() < now;
       rows.push(csvRow([s.matric, s.name, s.username || '', s.phone || '', paid && !expired ? paid : (expired ? 'free (expired)' : 'free'),
-        paid && s.premiumPlan !== 'lifetime' ? (s.tierExpiresAt || '') : '', s.credits || 0, st ? st.n : 0, st ? st.best : 0, st ? Math.round(st.avg) : 0, s.active !== false, s.createdAt]));
+        paid && s.premiumPlan !== 'lifetime' ? (s.tierExpiresAt || '') : '', s.rankPoints || 0, st ? st.n : 0, st ? st.best : 0, st ? Math.round(st.avg) : 0, s.active !== false, s.createdAt]));
     });
     res.setHeader('Content-Type', 'text/csv');
     res.setHeader('Content-Disposition', 'attachment; filename="wreddi-students.csv"');
     res.send(rows.join('\n'));
-  } catch (e) { res.status(500).json({ error: e.message }); }
-});
-
-// GET /api/admin/export/transactions — full CreditTransaction log as CSV
-router.get('/export/transactions', async (req, res) => {
-  try {
-    const txs = await CreditTransaction.find().sort({ createdAt: -1 }).limit(5000).lean();
-    const rows = ['matric,delta,balanceAfter,reason,note,actor,createdAt'];
-    txs.forEach(t => rows.push(csvRow([t.matric, t.delta, t.balanceAfter, t.reason, t.note || '', t.actor, t.createdAt])));
-    res.setHeader('Content-Type', 'text/csv');
-    res.setHeader('Content-Disposition', 'attachment; filename="wreddi-transactions.csv"');
-    res.send(rows.join('\n'));
-  } catch (e) { res.status(500).json({ error: e.message }); }
-});
-
-// GET /api/admin/export/transfers — full Transfer log as CSV
-router.get('/export/transfers', async (req, res) => {
-  try {
-    const transfers = await Transfer.find().sort({ createdAt: -1 }).limit(5000).lean();
-    const rows = ['fromMatric,toMatric,amount,fee,totalDebited,status,createdAt'];
-    transfers.forEach(t => rows.push(csvRow([t.fromMatric, t.toMatric, t.amount, t.fee, t.totalDebited, t.status, t.createdAt])));
-    res.setHeader('Content-Type', 'text/csv');
-    res.setHeader('Content-Disposition', 'attachment; filename="wreddi-transfers.csv"');
-    res.send(rows.join('\n'));
-  } catch (e) { res.status(500).json({ error: e.message }); }
-});
-
-// GET /api/admin/transfers — transfer log with filters (matric, date range)
-router.get('/transfers', async (req, res) => {
-  try {
-    const filter = {};
-    if (typeof req.query.matric === 'string' && req.query.matric) {
-      const m = req.query.matric.toUpperCase();
-      filter.$or = [{ fromMatric: m }, { toMatric: m }];
-    }
-    if (req.query.from || req.query.to) {
-      filter.createdAt = {};
-      const from = req.query.from ? new Date(req.query.from) : null;
-      const to = req.query.to ? new Date(req.query.to) : null;
-      if ((from && Number.isNaN(from.getTime())) || (to && Number.isNaN(to.getTime()))) return res.status(400).json({ error: 'from/to must be valid dates' });
-      if (from) filter.createdAt.$gte = from;
-      if (to) filter.createdAt.$lte = to;
-    }
-    const transfers = await Transfer.find(filter).sort({ createdAt: -1 }).limit(200).lean();
-    res.json(transfers);
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 

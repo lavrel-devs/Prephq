@@ -8,7 +8,6 @@ const GeneratedQuestionSchema = new mongoose.Schema({
   course:     { type: String, required: true },
   difficulty: { type: String, enum: ['easy', 'medium', 'hard'], default: 'medium' },
   model:      { type: String, default: '' },
-  creditCost: { type: Number, default: 0 },
   // v1.4: 'ai' = generated via Groq (existing behavior). 'manual' = a
   // regular/weak-topics quiz the student chose to save for later
   // instead of playing immediately. Both show up in /api/quiz/history

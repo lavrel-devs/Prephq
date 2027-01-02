@@ -4,7 +4,7 @@ const Settings = require('../models/Settings');
 const { isPremiumActive } = require('./entitlements.service');
 
 // ── Real engagement (v1.7.8) ──────────────────────────────────
-// "Active" used to mean "lastActiveAt moved", but that also moves on background polling and the daily credit
+// "Active" used to mean "lastActiveAt moved", but that also moves on background polling and the daily jobs
 // refresh, so almost every account looked active. Here a student counts only when they ANSWERED QUESTIONS, and
 // accounts you list (your own testing logins) are left out. Days are Nigerian (WAT) calendar days.
 const DAY = 24 * 60 * 60 * 1000;

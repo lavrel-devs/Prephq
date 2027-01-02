@@ -9,8 +9,7 @@ const Session = require('../models/Session');
 
 const { signAccessToken, signRefreshToken, verifyRefreshToken, hashToken } = require('../utils/jwt');
 const { getClientIp, isNewDevice } = require('../utils/fingerprint');
-const { applyCreditDelta } = require('../utils/credits');
-const { activateNewStudent } = require('../services/credit.service');
+const { activateNewStudent } = require('../services/account.service');
 const { checkAvailability, normalizeUsername, isValidFormat } = require('../utils/username');
 const { LEGAL_VERSION } = require('../utils/legal');
 const { usernameCheckLimiter } = require('../middleware/rateLimit');
@@ -169,7 +168,6 @@ router.post('/register', async (req, res) => {
         department,
         phone,
         whatsapp,
-        credits:           0,
         tier:              'free',
         track,
         // A Secondary account never fills the university profile (university / department / courses); its own exam setup is inside /secondary.
@@ -193,7 +191,7 @@ router.post('/register', async (req, res) => {
     }
 
     // v1.2: welcome bonus + referral payout. Assigns the student their
-    // own referralCode, credits the welcome bonus (stacked with the
+    // own referralCode, pays any referral points (stacked with the
     // referee bonus if they signed up via a valid referral link), and
     // pays the referrer's reward — all amounts driven by Settings.
     await activateNewStudent(student, referralCode);
@@ -412,7 +410,6 @@ router.post('/login', loginLimiter, async (req, res) => {
       name: student.name,
       role: student.role,
       track: accountTrack,
-      credits: student.credits,
       accessToken,
       refreshToken,
       expiresInMin: parseInt(process.env.JWT_ACCESS_TTL_MIN || '15', 10),

@@ -5,7 +5,7 @@ const abs = p => require.resolve(path.join(__dirname, '..', 'src', p));
 const Student = require(abs('models/Student.js')), Session = require(abs('models/Session.js'));
 
 const pw = bcrypt.hashSync('Secret#123', 4);
-const mk = o => ({ active: true, devices: [], credits: 5, role: 'student', passwordHash: pw, profileCompleted: true, mustChangePassword: false, save: async () => {}, ...o });
+const mk = o => ({ active: true, devices: [], role: 'student', passwordHash: pw, profileCompleted: true, mustChangePassword: false, save: async () => {}, ...o });
 const docs = [
   mk({ matric: 'PSC25CHM102', name: 'Ada Obi', username: 'ada_o' }),
   mk({ matric: 'PSC25BIO101', name: 'Bayo', username: 'psc25chm102' }),            // a username that LOOKS like Ada's matric

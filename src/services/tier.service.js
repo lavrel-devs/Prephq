@@ -1,6 +1,6 @@
 const Settings = require('../models/Settings');
 const Student = require('../models/Student');
-const { watDateString } = require('./credit.service');
+const { watDateString } = require('./account.service');
 const { resolvePlan } = require('./entitlements.service');
 
 // ── Tier service ──────────────────────────────────────────────

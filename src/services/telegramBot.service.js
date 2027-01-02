@@ -6,9 +6,8 @@ const Question = require('../models/Question');
 const Score = require('../models/Score');
 const QuestionAttempt = require('../models/QuestionAttempt');
 const { checkAvailability, normalizeUsername } = require('../utils/username');
-const { activateNewStudent } = require('./credit.service');
+const { activateNewStudent } = require('./account.service');
 const { generateQuiz } = require('./groq.service');
-const { applyCreditDelta } = require('../utils/credits');
 const { checkDailyLimit, incrementDailyUsage } = require('./tier.service');
 const { awardQuiz } = require('./rank.service');
 const GeneratedQuestion = require('../models/GeneratedQuestion');
@@ -163,7 +162,7 @@ async function help(chatId) {
 `Use the menu buttons or these commands:\n\n` +
 `/brainiac QUESTION — your AI study buddy\n/ask QUESTION — alias for Brainiac\n/flashcards COURSE — spaced-repetition cards\n/plan — today's study plan\n/progress — 14-day tracker\n/focus MINUTES — focus timer\n/remind MINUTES MESSAGE — study reminder\n` +
 `/search TERM — past-question and note search\n/coach — weak-topic coaching\n/achievements — badges and milestones\n/rooms — open live study rooms\n` +
-`/create — create a new account\n/link MATRIC PASSWORD — link an existing account\n/quiz COURSE — take a real scored quiz\n/mock COURSE — take a mock CBT\n/aiquiz COURSE — generate an AI quiz (uses the same credits/limits as the website)\n/edit FIELD VALUE — edit profile details\n/me — account and credits\n/courses — course list\n/website — open every website feature\n/unlink — disconnect Telegram\n/cancel — cancel the current flow`, { reply_markup: menuKeyboard() });
+`/create — create a new account\n/link MATRIC PASSWORD — link an existing account\n/quiz COURSE — take a real scored quiz\n/mock COURSE — take a mock CBT\n/aiquiz COURSE — generate an AI quiz (uses the same daily limit as the website)\n/edit FIELD VALUE — edit profile details\n/me — account and rank points\n/courses — course list\n/website — open every website feature\n/unlink — disconnect Telegram\n/cancel — cancel the current flow`, { reply_markup: menuKeyboard() });
 }
 async function linkedStudent(chatId) {
   return Student.findOne({ telegramChatId: String(chatId), active: { $ne: false } });
@@ -259,7 +258,7 @@ async function editProfile(chatId, args) {
 }
 async function showMe(chatId) {
   const s = await requireStudent(chatId); if (!s) return;
-  return send(chatId, `<b>${esc(s.name)}</b>\nMatric: <code>${esc(s.matric)}</code>\nUsername: @${esc(s.username || 'not set')}\nUniversity: ${esc(s.university || 'not set')}\nDepartment: ${esc(s.department || 'not set')}\nPlan: ${esc(s.tier || 'free')}\nCredits: <b>${Number(s.credits || 0)}</b>\nGPA: ${s.currentGPA ?? 'not set'} / ${s.gpaScale || 5}`);
+  return send(chatId, `<b>${esc(s.name)}</b>\nMatric: <code>${esc(s.matric)}</code>\nUsername: @${esc(s.username || 'not set')}\nUniversity: ${esc(s.university || 'not set')}\nDepartment: ${esc(s.department || 'not set')}\nPlan: ${esc(s.tier || 'free')}\nRank points: <b>${Number(s.rankPoints || 0)}</b>\nGPA: ${s.currentGPA ?? 'not set'} / ${s.gpaScale || 5}`);
 }
 async function showCourses(chatId) {
   const courses = await Course.find({ track: { $ne: 'secondary' } }).sort({ courseCode: 1 }).lean();   // university courses only
@@ -301,16 +300,13 @@ async function answerQuiz(chatId, callback) {
 }
 async function aiQuiz(chatId, args) {
   const student = await requireStudent(chatId); if (!student) return;
-  if (!args.length) return send(chatId, 'Usage: <code>/aiquiz COURSE</code>\nThis uses the same daily limit and credit charge as the website.');
+  if (!args.length) return send(chatId, 'Usage: <code>/aiquiz COURSE</code>\nThis uses the same daily limit as the website.');
   const course = args.join(' ').slice(0, 60);
   try {
     await checkDailyLimit(student, 'aiQuiz');
-    const cost = Number(process.env.CREDIT_COST_QUIZ_GEN || 5);
-    if ((student.credits || 0) < cost) return send(chatId, `Not enough credits. This costs ${cost} credits.`);
     const generated = await generateQuiz({ course, difficulty: 'medium', count: 5, studyMaterial: '' });
     if (!generated.questions?.length) return send(chatId, 'The AI did not return usable questions. Try again later.');
-    await applyCreditDelta({ matric: student.matric, delta: -cost, reason: 'quiz_generation', note: `Telegram AI quiz — ${course}`, actor: 'system' });
-    await GeneratedQuestion.create({ matric: student.matric, course, difficulty: 'medium', model: generated.model, creditCost: cost, questions: generated.questions });
+    await GeneratedQuestion.create({ matric: student.matric, course, difficulty: 'medium', model: generated.model, questions: generated.questions });
     await incrementDailyUsage(student, 'aiQuiz');
     quizzes.set(chatKey(chatId), { type: 'ai', matric: student.matric, course, questions: generated.questions, index: 0, answers: [], correct: 0, startedAt: Date.now() });
     return sendQuizQuestion(chatId);

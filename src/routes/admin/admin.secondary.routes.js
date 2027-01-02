@@ -269,10 +269,10 @@ router.get('/secondary/students', async (req, res) => {
     if (q.status === 'suspended') f.active = false; else if (q.status === 'active') f.active = { $ne: false };
     if (q.search) { const rx = new RegExp(escapeRegex(String(q.search).slice(0, 60)), 'i'); f.$or = [{ name: rx }, { matric: rx }, { username: rx }, { 'secondary.school': rx }]; }
     const sort = { recent: { lastActiveAt: -1 }, newest: { createdAt: -1 }, name: { name: 1 } }[q.sort] || { createdAt: -1 };
-    const [rows, total] = await Promise.all([Student.find(f).sort(sort).skip(pg.skip).limit(pg.limit).select('matric name username active tier credits createdAt lastActiveAt secondary').lean(), Student.countDocuments(f)]);
+    const [rows, total] = await Promise.all([Student.find(f).sort(sort).skip(pg.skip).limit(pg.limit).select('matric name username active tier rankPoints createdAt lastActiveAt secondary').lean(), Student.countDocuments(f)]);
     const stats = await Score.aggregate([{ $match: { matric: { $in: rows.map(r => r.matric) }, sec: { $exists: true } } }, { $group: { _id: '$matric', papers: { $sum: 1 }, best: { $max: '$sec.utme' }, avg: { $avg: '$pct' }, last: { $max: '$ts' } } }]);
     const sm = new Map(stats.map(s => [s._id, s]));
-    res.json({ total, page: pg.page, pages: Math.max(1, Math.ceil(total / pg.limit)), rows: rows.map(r => { const s = sm.get(r.matric); const p = r.secondary || {}; return { matric: r.matric, name: r.name, username: r.username || '', active: r.active !== false, tier: r.tier || 'free', credits: r.credits || 0, createdAt: r.createdAt, lastActiveAt: r.lastActiveAt || null, exam: p.exam || '', classLevel: p.classLevel || '', school: p.school || '', subjects: (p.subjects || []).length, papers: s ? s.papers : 0, bestUtme: s && s.best ? s.best : null, avg: s ? Math.round(s.avg || 0) : null, lastPaper: s ? s.last : null }; }) });
+    res.json({ total, page: pg.page, pages: Math.max(1, Math.ceil(total / pg.limit)), rows: rows.map(r => { const s = sm.get(r.matric); const p = r.secondary || {}; return { matric: r.matric, name: r.name, username: r.username || '', active: r.active !== false, tier: r.tier || 'free', rankPoints: r.rankPoints || 0, createdAt: r.createdAt, lastActiveAt: r.lastActiveAt || null, exam: p.exam || '', classLevel: p.classLevel || '', school: p.school || '', subjects: (p.subjects || []).length, papers: s ? s.papers : 0, bestUtme: s && s.best ? s.best : null, avg: s ? Math.round(s.avg || 0) : null, lastPaper: s ? s.last : null }; }) });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
@@ -306,7 +306,7 @@ router.delete('/secondary/students/:matric/papers', async (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-// Bulk account actions for Secondary students only (max 200 at a time). Credits and plans stay in their own admin areas.
+// Bulk account actions for Secondary students only (max 200 at a time). Plans stay in their own admin areas.
 router.post('/secondary/students/bulk', async (req, res) => {
   try {
     const { action, matrics } = req.body || {};
@@ -377,9 +377,9 @@ router.put('/secondary/config', async (req, res) => {
 // ══ EXPORTS ══════════════════════════════════════════════════
 router.get('/secondary/export/students', async (req, res) => {
   try {
-    const rows = await Student.find(secStudentFilter).sort({ createdAt: -1 }).limit(20000).select('matric name username active tier credits createdAt lastActiveAt secondary').lean();
-    sendCsv(res, 'secondary-students.csv', ['matric', 'name', 'username', 'status', 'plan', 'credits', 'exam', 'class', 'school', 'subjects', 'joined', 'last_active'],
-      rows.map(r => { const p = r.secondary || {}; return [r.matric, r.name, r.username, r.active === false ? 'suspended' : 'active', r.tier || 'free', r.credits || 0, p.exam || '', p.classLevel || '', p.school || '', (p.subjects || []).join(' '), r.createdAt && r.createdAt.toISOString(), r.lastActiveAt ? r.lastActiveAt.toISOString() : '']; }));
+    const rows = await Student.find(secStudentFilter).sort({ createdAt: -1 }).limit(20000).select('matric name username active tier rankPoints createdAt lastActiveAt secondary').lean();
+    sendCsv(res, 'secondary-students.csv', ['matric', 'name', 'username', 'status', 'plan', 'rank_points', 'exam', 'class', 'school', 'subjects', 'joined', 'last_active'],
+      rows.map(r => { const p = r.secondary || {}; return [r.matric, r.name, r.username, r.active === false ? 'suspended' : 'active', r.tier || 'free', r.rankPoints || 0, p.exam || '', p.classLevel || '', p.school || '', (p.subjects || []).join(' '), r.createdAt && r.createdAt.toISOString(), r.lastActiveAt ? r.lastActiveAt.toISOString() : '']; }));
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 router.get('/secondary/export/papers', async (req, res) => {

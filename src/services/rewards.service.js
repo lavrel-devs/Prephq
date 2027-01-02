@@ -1,5 +1,5 @@
 // Which cosmetics a student may use. Unlocked by the rank they hold now, so a demotion locks them
-// again until they climb back. Items bought with credits before this stay theirs for good.
+// again until they climb back. Items bought before this stay theirs for good.
 const CosmeticItem = require('../models/CosmeticItem');
 
 const DEFAULT_MIN_RANK = 2; // .lean() reads skip schema defaults

@@ -2,25 +2,19 @@ const mongoose = require('mongoose');
 
 // ── Settings ──────────────────────────────────────────────────
 // New in v1.2. Singleton document (single row, key: 'global') holding
-// admin-runtime-configurable values for the credit economy, so these
+// admin-runtime-configurable values for plans and rewards, so these
 // don't require a redeploy to change.
 const SettingsSchema = new mongoose.Schema({
   key: { type: String, unique: true, default: 'global' },
 
-  dailyRefresh: {
-    enabled: { type: Boolean, default: true },
-    amount:  { type: Number, default: 5 },
-  },
-
   referral: {
     enabled:        { type: Boolean, default: true },
-    referrerReward: { type: Number, default: 15 }, // credits to the person who referred
-    refereeBonus:   { type: Number, default: 10 }, // extra credits on top of welcome bonus for the new signup
+    referrerReward: { type: Number, default: 15 }, // rank points to the person who referred
+    refereeBonus:   { type: Number, default: 10 }, // rank points for the new signup
   },
 
-  welcomeBonus: { type: Number, default: 20 },
 
-  // v1.3: bonus credits every N consecutive days of activity.
+  // v1.3: bonus points every N consecutive days of activity.
   streakBonus: {
     enabled:      { type: Boolean, default: true },
     milestoneDays:{ type: Number, default: 7 },  // award every N-day multiple (7, 14, 21, ...)
@@ -43,7 +37,7 @@ const SettingsSchema = new mongoose.Schema({
   // `null` on any daily* field means unlimited for that tier. Prices are
   // in naira; admin-editable so pricing/limits never need a redeploy.
   tiers: {
-    // FREE: daily caps + an ON/OFF switch per feature (Admin ▸ Credit Settings).
+    // FREE: daily caps + an ON/OFF switch per feature (Admin ▸ Plan Settings).
     // Premium always gets every feature. Keep `features` in sync with
     // services/entitlements.service.js FEATURES.
     free: {
@@ -73,7 +67,7 @@ const SettingsSchema = new mongoose.Schema({
       dailyAIQuizzes:      { type: Number, default: null },
       dailyAIChatMessages: { type: Number, default: null },
       dailyWrittenExams:   { type: Number, default: null },
-      // Capped by default: these no longer cost credits, so the cap is what bounds AI spend.
+      // Capped by default: these are free to use, so the cap is what bounds AI spend.
       dailyNotes:          { type: Number, default: 10 },
       dailyFlashcards:     { type: Number, default: 10 },
       priceDaily:          { type: Number, default: null },

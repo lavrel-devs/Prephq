@@ -10,19 +10,18 @@
 const AREAS = [
   { key: 'analytics',     label: 'Dashboard & analytics',  desc: 'Overview stats, analytics charts' },
   { key: 'students',      label: 'Students',                desc: 'View/edit accounts, suspend, reset usernames & passwords, reports' },
-  { key: 'credits',       label: 'Credits & transfers',     desc: 'Grant/deduct credits, bulk grants, transaction & transfer logs' },
   { key: 'payments',      label: 'Payments & plans',        desc: 'Payment records, upgrade students to Premium (daily/weekly/monthly/yearly/lifetime/custom days), activation codes' },
   { key: 'courses',       label: 'Courses',                 desc: 'Add/edit/remove courses' },
   { key: 'questions',     label: 'Question bank',           desc: 'Add/edit/delete questions, bulk upload' },
   { key: 'contests',      label: 'Contests',                desc: 'Create/run contests and recurring templates (can adjust contest prizes)' },
   { key: 'support',       label: 'Support requests',        desc: 'Password recovery, upgrade and question-report requests from students' },
   { key: 'announcements', label: 'Announcements',           desc: 'Broadcast notifications to students' },
-  { key: 'settings',      label: 'Credit & plan settings',  desc: 'Daily refresh, referral, tier limits & pricing' },
+  { key: 'settings',      label: 'Plan & reward settings',  desc: 'Referral points, streak bonus, tier limits & pricing' },
   { key: 'cosmetics',     label: 'Shop items',              desc: 'Badges and frames in the cosmetics shop' },
   { key: 'secondary',     label: 'Secondary control centre', desc: 'Secondary / JAMB subjects, question bank, students, papers and settings' },
   { key: 'system',        label: 'System & controls',       desc: 'Live monitoring, maintenance mode, feature switches, banner, database tools and error log' },
   // v1.15 Command centre
-  { key: 'bulk',          label: 'Segments & bulk actions', desc: 'Find groups of students and message them; suspend, grant Premium or credits to a whole group (those actions also need Students / Payments / Credits change access)' },
+  { key: 'bulk',          label: 'Segments & bulk actions', desc: 'Find groups of students and message them; suspend or grant Premium to a whole group (those actions also need Students / Payments change access)' },
   { key: 'crm',           label: 'Student notes & tags',    desc: 'Private admin notes and tags on students' },
   { key: 'data',          label: 'Data & privacy',          desc: 'Export collections and one student\'s data (erasing a student needs full access)' },
   // v1.18 Short links
@@ -45,11 +44,6 @@ const RULES = [
   [/^\/admins(\/|$)/, 'FULL'],
   [/^\/activity(\/|$)/, 'OWNER'],
 
-  [/^\/credits(\/|$)/, ['credits']],
-  [/^\/transfers(\/|$)/, ['credits']],
-  [/^\/export\/(transactions|transfers)\/?$/, ['credits']],
-  [/^\/students\/[^/]+\/credits(\/|$)/, ['credits']],
-  [/^\/users\/bulk-grant\/?$/, ['credits']],
 
   [/^\/payments(\/|$)/, ['payments']],
   [/^\/plan-codes(\/|$)/, ['payments']],
@@ -69,7 +63,7 @@ const RULES = [
   [/^\/contest-templates(\/|$)/, ['contests']],
   [/^\/contests(\/|$)/, ['contests']],
   [/^\/announcements(\/|$)/, ['announcements']],
-  [/^\/credit-settings(\/|$)/, ['settings']],
+  [/^\/plan-settings(\/|$)/, ['settings']],
   [/^\/cosmetics(\/|$)/, ['cosmetics']],
 
   // v1.12
@@ -83,7 +77,7 @@ const RULES = [
   [/^\/insights(\/|$)/, ['analytics']],
   [/^\/bulk\/segment\.csv\/?$/, ['students']],            // contact list with phone numbers
   [/^\/bulk(\/|$)/, ['bulk']],
-  [/^\/crm\/[^/]+\/profile\/?$/, ['students']],          // full profile shows scores, credits, payments
+  [/^\/crm\/[^/]+\/profile\/?$/, ['students']],          // full profile shows scores, payments
   [/^\/crm(\/|$)/, ['crm']],
   [/^\/data\/student\/[^/]+\/erase\/?$/, 'FULL'],          // erasing a student's personal data
   [/^\/data(\/|$)/, ['data']],
@@ -132,7 +126,7 @@ function checkAccess(access, method, path) {
 }
 
 // For handlers that do part of their work only when the admin holds an
-// extra permission (e.g. creating a student WITH starting credits).
+// extra permission (e.g. creating a student WITH a payment).
 function canChange(access, area) {
   return !!access && (access.full || (access.permissions || []).includes(area));
 }

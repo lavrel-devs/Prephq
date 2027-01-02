@@ -9,10 +9,10 @@ const router = express.Router();
 router.use(requireAdmin);
 // "students" area — enforced by adminGate.
 
-const FIELDS = 'matric name phone whatsapp tier premiumPlan tierExpiresAt lastActiveAt credits createdAt';
+const FIELDS = 'matric name phone whatsapp tier premiumPlan tierExpiresAt lastActiveAt rankPoints createdAt';
 const shape = (s) => ({
   matric: s.matric, name: s.name, tier: s.tier, premiumPlan: s.premiumPlan || null, tierExpiresAt: s.tierExpiresAt || null,
-  lastActiveAt: s.lastActiveAt || null, credits: s.credits || 0, wa: normalizePhone(s.whatsapp || s.phone),
+  lastActiveAt: s.lastActiveAt || null, rankPoints: s.rankPoints || 0, wa: normalizePhone(s.whatsapp || s.phone),
 });
 
 // A mark only counts for the exact situation it was made in (see FollowUpMark).

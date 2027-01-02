@@ -33,7 +33,7 @@ router.get('/course-notes/:course', requireStudent, requireFeature('courseNotes'
 });
 
 // ── Student-written notes (limited per day) ───────────────────
-// The AI writes notes on a topic the student types. Each plan has a daily limit (admin-editable in Credit Settings);
+// The AI writes notes on a topic the student types. Each plan has a daily limit (admin-editable in Plan Settings);
 // only notes that are actually written and saved count towards it.
 const rateLimit = require('express-rate-limit');
 const PersonalNote = require('../models/PersonalNote');

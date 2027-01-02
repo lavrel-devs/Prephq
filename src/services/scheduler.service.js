@@ -1,5 +1,4 @@
 const cron = require('node-cron');
-const { runBulkDailyRefresh } = require('./credit.service');
 const { transitionContestStates, spawnRecurringContests } = require('./contest.service');
 const { logActivity, purgeOldActivity } = require('./activity.service');
 const { runNightly: runAutopilotNightly } = require('./autopilot.service');
@@ -10,11 +9,6 @@ const { processCampaigns } = require('./campaign.service');
 
 // ── Scheduler ─────────────────────────────────────────────────
 // New in v1.2. Two jobs:
-//   1. Daily credit refresh — midnight WAT (UTC+1), i.e. 23:00 UTC.
-//      node-cron expressions are evaluated in server time, so we run
-//      it in the 'Africa/Lagos' timezone (WAT, no DST) rather than
-//      doing manual UTC math — clearer and correct even if the host
-//      machine's local TZ differs.
 //   2. Contest state transitions — every minute, moves contests
 //      between upcoming -> live -> ended based on startTime/endTime
 //      and settles prizes when a contest ends. v1.3: the same tick
@@ -25,16 +19,11 @@ let dailyRunning = false;
 
 // Daily jobs, in order, with their Nigerian start time. Each is recorded per day (models/JobRun.js).
 const DAILY_JOBS = [
-  ['daily-refresh', '00:00', async () => {
-    const { applied } = await runBulkDailyRefresh();
-    console.log(`[scheduler] Daily credit refresh applied to ${applied} students`);
-    logActivity({ actor: 'scheduler', action: 'system.daily_refresh', detail: { applied } });
-  }],
   ['rank-decay', '00:15', async () => {
     const n = await runRankDecay();
     if (n) console.log(`[scheduler] ${n} students lost rank points for missed days`);
   }],
-  // v1.9.0 Weakness Autopilot: builds every active student's plan for the new day, after the credit refresh.
+  // v1.9.0 Weakness Autopilot: builds every active student's plan for the new day, after midnight.
   ['autopilot', '00:30', async () => {
     const r = await runAutopilotNightly();
     console.log(`[scheduler] Autopilot plans for ${r.day}: ${r.built} built, ${r.skipped} skipped, ${r.failed} failed`);
@@ -101,7 +90,7 @@ function startScheduler() {
     if (hour >= 10 && hour < 20) campaigns();
   }
 
-  console.log('[scheduler] Started: daily credit refresh (00:00 WAT), contest transitions + recurring spawns (every minute), Autopilot plans (00:30 WAT)');
+  console.log('[scheduler] Started: rank decay (00:15 WAT), contest transitions + recurring spawns (every minute), Autopilot plans (00:30 WAT)');
 }
 
 module.exports = { startScheduler, addDailyJob };

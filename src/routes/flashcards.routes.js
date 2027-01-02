@@ -89,7 +89,7 @@ router.get('/due', ...requirePaidTier, async (req, res) => {
 // POST /api/flashcards/generate  { course, count? }
 // Student-initiated, on demand, for any course they choose — never
 // triggered automatically by the app (not tied to weak topics, wrong
-// answers, or a dry deck). No credit cost: each plan has its own daily
+// answers, or a dry deck). Each plan has its own daily
 // limit on generations (tiers.*.dailyFlashcards). Saved straight into the real Question bank, so it
 // also benefits future quizzes for every student on that course.
 router.post('/generate', ...requirePaidTier, (req, res) =>

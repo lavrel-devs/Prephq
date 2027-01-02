@@ -3,8 +3,8 @@ const mongoose = require('mongoose');
 // ── StudyRoom ─────────────────────────────────────────────────
 // New in v1.3. Live, WebSocket-driven group quiz sessions — friends
 // study together in real time. Deliberately separate from Contests:
-// study rooms are free, casual, credit-free practice (no entry fee,
-// no prizes), while Contests remain the credit-economy competitive
+// study rooms are free, casual, free practice (no entry fee,
+// no prizes), while Contests remain the competitive
 // feature. This document is the persistent record (so a page refresh
 // or reconnect doesn't lose state); the live moment-to-moment gameplay
 // (current question timer, broadcasting) is handled by Socket.io in

@@ -9,7 +9,6 @@ const FlashcardSetSchema = new mongoose.Schema({
   courseTitle: { type: String, default: '' },
   topic:       { type: String, default: '' },
   questionIds: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Question' }],
-  creditCost:  { type: Number, default: 0 },
   model:       { type: String, default: '' },
   createdAt:   { type: Date, default: Date.now },
 });

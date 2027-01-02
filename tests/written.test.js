@@ -17,7 +17,7 @@ const TheoryQuestion = require(abs('models/TheoryQuestion.js')), AIQuestionRevie
 let bank = [], queued = [];
 TheoryQuestion.aggregate = async (p) => bank.slice(0, p[1].$sample.size);
 AIQuestionReview.insertMany = async (docs) => { queued.push(...docs); return docs; };
-const { watDateString } = require(abs('services/credit.service.js'));
+const { watDateString } = require(abs('services/account.service.js'));
 const today = watDateString();
 
 const students = {

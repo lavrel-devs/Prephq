@@ -79,7 +79,7 @@ router.post('/contests/:id/join', requireStudent, requireFeature('contests'), co
     if (contest.teamBased) return res.status(400).json({ error: 'This is a team-based contest — use /team/create or /team/join' });
 
     await joinContest(contest, student);
-    res.json({ success: true, contestId: contest._id, entryFeePaid: 0 });
+    res.json({ success: true, contestId: contest._id });
   } catch (e) {
     const status = { NOT_JOINABLE: 400, ALREADY_JOINED: 409, FULL: 409 }[e.code] || 500;
     res.status(status).json({ error: e.message, code: e.code || 'SERVER_ERROR' });

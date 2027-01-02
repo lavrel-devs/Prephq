@@ -51,7 +51,7 @@ function push(row) {
   if (queue.length >= FLUSH_AT) flushActivity();
 }
 
-// Manual entry for things that aren't HTTP requests (sockets, cron, credits).
+// Manual entry for things that aren't HTTP requests (sockets, cron, jobs).
 function logActivity({ source = 'system', actorType = 'system', actor = '', action, detail = '', ip = '', status = 0 }) {
   push({
     source, actorType, actor: String(actor || ''), action: String(action || ''),

@@ -16,7 +16,6 @@ const ContestTemplateSchema = new mongoose.Schema({
   description:    { type: String, default: '' },
   type:           { type: String, enum: ['quiz', 'raffle', 'leaderboard', 'timed'], required: true },
 
-  entryFee:        { type: Number, default: 0, min: 0 },
   maxParticipants: { type: Number, default: null },
   prizePool:           { type: Number, default: 0, min: 0 },
   prizeDistribution:   { type: [PrizeTierSchema], default: [] },

@@ -491,7 +491,6 @@
       </div>
     </div>
     <div class="stat-grid">
-      <div class="stat-box"><div class="stat-val" id="p-credits">0</div><div class="stat-lbl">Credits</div></div>
       <div class="stat-box"><div class="stat-val" id="p-quizzes">0</div><div class="stat-lbl">Quizzes</div></div>
       <div class="stat-box"><div class="stat-val" id="p-best">0%</div><div class="stat-lbl">Best Score</div></div>
     </div>
@@ -707,7 +706,6 @@ function render(){
   document.getElementById('p-name').textContent = d.displayName || d.name;
   document.getElementById('p-username').textContent = d.username || 'not set';
   document.getElementById('display-name-input').value = d.displayName || '';
-  document.getElementById('p-credits').textContent = d.credits ?? 0;
   document.getElementById('p-quizzes').textContent = d.quizStats?.totalQuizzes ?? 0;
   document.getElementById('p-best').textContent = (d.quizStats?.bestScore ?? 0) + '%';
   document.getElementById('referral-code').textContent = d.referral?.code ? `${window.location.origin}/register?ref=${d.referral.code}` : '—';

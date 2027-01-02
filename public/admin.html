@@ -264,7 +264,7 @@ tbody td{padding:11px 16px;font-size:13px;font-weight:500;}
 
 /* section divider */
 .sdiv{height:1px;background:var(--bd);margin:8px 0 14px;}
-/* ── v1.2: toggle switch + input (credit settings) ──────────── */
+/* ── v1.2: toggle switch + input (plan settings) ──────────── */
 .toggle{width:44px;height:24px;border-radius:999px;background:var(--surf3,#EBECF2);border:none;cursor:pointer;position:relative;transition:background .2s;flex-shrink:0;}
 .toggle.on{background:var(--brand);}
 .toggle::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:white;box-shadow:0 2px 6px rgba(0,0,0,.2);transition:transform .2s cubic-bezier(.34,1.56,.64,1);}
@@ -567,9 +567,6 @@ tbody td{padding:14px 16px;}
       <div class="nav-item" data-v="recurring" onclick="go('recurring',this)">
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46A7.93 7.93 0 0 0 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74A7.93 7.93 0 0 0 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/></svg>Recurring
       </div>
-      <div class="nav-item" data-v="transfers" onclick="go('transfers',this)">
-        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5-5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg>Transfers
-      </div>
       <div class="nav-item" data-v="announcements" onclick="go('announcements',this)">
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M18 11V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h9l4 4v-6h1a2 2 0 0 0 2-2z"/></svg>Announcements
       </div>
@@ -585,8 +582,8 @@ tbody td{padding:14px 16px;}
       <div class="nav-item" data-v="course-notes" onclick="go('course-notes',this)">
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 4h5v8l-2.5-1.5L6 12V4z"/></svg>Course Notes
       </div>
-      <div class="nav-item" data-v="credit-settings" onclick="go('credit-settings',this)">
-        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M11.8 10.9c-2.27-.59-3-1.2-3-2.15 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.61 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4z"/></svg>Credit Settings
+      <div class="nav-item" data-v="plan-settings" onclick="go('plan-settings',this)">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M11.8 10.9c-2.27-.59-3-1.2-3-2.15 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.61 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4z"/></svg>Plan Settings
       </div>
       <div class="nav-item" data-v="analytics" onclick="go('analytics',this)">
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z"/></svg>Analytics
@@ -632,10 +629,8 @@ tbody td{padding:14px 16px;}
         <div class="sg" id="dash-sg">
           <div class="sc"><div class="sc-ico" style="background:var(--brand-lt);color:var(--brand)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg></div><div class="sc-val" id="ds-students">—</div><div class="sc-lbl">Students</div></div>
           <div class="sc"><div class="sc-ico" style="background:var(--ok-lt);color:var(--ok)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4c-1.11 0-1.99.89-1.99 2L2 18c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2zm0 14H4v-6h16v6zm0-10H4V6h16v2z"/></svg></div><div class="sc-val" id="ds-revenue">—</div><div class="sc-lbl">Revenue (₦)</div></div>
-          <div class="sc"><div class="sc-ico" style="background:var(--purple-lt);color:var(--purple)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.65 10C11.83 7.67 9.61 6 7 6c-3.31 0-6 2.69-6 6s2.69 6 6 6c2.61 0 4.83-1.67 5.65-4H17v4h4v-4h2v-4H12.65zM7 14c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z"/></svg></div><div class="sc-val" id="ds-credits">—</div><div class="sc-lbl">Credits Issued</div></div>
           <div class="sc"><div class="sc-ico" style="background:var(--warn-lt);color:var(--warn)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div><div class="sc-val" id="ds-avg">—</div><div class="sc-lbl">Avg Score</div></div>
           <div class="sc"><div class="sc-ico" style="background:var(--no-lt);color:var(--no)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 4v3h5.5v12h3V7H19V4z"/></svg></div><div class="sc-val" id="ds-live-contests">—</div><div class="sc-lbl">Live Contests</div></div>
-          <div class="sc"><div class="sc-ico" style="background:var(--teal-lt);color:var(--teal)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5-5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg></div><div class="sc-val" id="ds-transfers">—</div><div class="sc-lbl">Transfers</div></div>
         </div>
 
         <div class="tw">
@@ -665,7 +660,6 @@ tbody td{padding:14px 16px;}
         <div class="ph">
           <div><div class="ph-title">Students</div><div class="ph-sub" id="st-count">—</div></div>
           <div style="display:flex;gap:8px;">
-            <button class="btn-main" style="width:auto;padding:9px 18px;font-size:13px;background:var(--surf3);color:var(--t1);" id="bulk-grant-btn" onclick="openBulkGrant()" disabled>Bulk Grant (<span id="bulk-sel-count">0</span>)</button>
             <button class="btn-main" style="width:auto;padding:9px 18px;font-size:13px;background:var(--surf3);color:var(--t1);" onclick="downloadCsv('/api/admin/export/students','wreddi-students.csv')">Export CSV</button>
             <button class="btn-main" style="width:auto;padding:9px 18px;font-size:13px;" onclick="openAddStudent()">+ Add Student</button>
           </div>
@@ -679,7 +673,7 @@ tbody td{padding:14px 16px;}
             </div>
           </div>
           <div class="tbl-wrap"><table>
-            <thead><tr><th style="width:30px;"><input type="checkbox" onchange="toggleAllSt(this.checked)"></th><th>Name</th><th>Matric</th><th>App</th><th>Plan</th><th>Username</th><th>Phone</th><th>WhatsApp</th><th>Credits</th><th>Quizzes</th><th>Best</th><th>Status</th><th>Actions</th></tr></thead>
+            <thead><tr><th>Name</th><th>Matric</th><th>App</th><th>Plan</th><th>Username</th><th>Phone</th><th>WhatsApp</th><th>Points</th><th>Quizzes</th><th>Best</th><th>Status</th><th>Actions</th></tr></thead>
             <tbody id="st-body"></tbody>
           </table></div>
         </div>
@@ -691,35 +685,6 @@ tbody td{padding:14px 16px;}
           <div class="modal-title" id="sd-title">Student Detail</div>
           <div id="sd-body" style="max-height:70vh;overflow-y:auto;"></div>
           <div class="mfooter"><button class="btn-cancel" onclick="closeM('m-student-detail')">Close</button></div>
-        </div>
-      </div>
-
-      <!-- v1.3: BULK GRANT -->
-      <div class="modal-bg" id="m-bulk-grant" onclick="closeMBg(event,'m-bulk-grant')">
-        <div class="modal">
-          <div class="modal-title">Bulk Grant / Deduct Credits</div>
-          <div class="modal-sub"><span id="bg-count-txt">0</span> students selected. Use a negative amount to deduct.</div>
-          <div class="f-group"><div class="f-label">Amount</div><input type="number" class="f-input" id="bg-amount" style="width:100%;"></div>
-          <div class="f-group"><div class="f-label">Note (optional)</div><input class="f-input" id="bg-note" style="width:100%;"></div>
-          <div class="mfooter">
-            <button class="btn-cancel" onclick="closeM('m-bulk-grant')">Cancel</button>
-            <button class="btn-confirm" id="bg-submit-btn" onclick="submitBulkGrant()">Apply</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- DEBIT TRANSACTION -->
-      <div class="modal-bg" id="m-student-debit" onclick="closeMBg(event,'m-student-debit')">
-        <div class="modal" style="max-width:440px;">
-          <div class="modal-title">Debit Credits</div>
-          <div class="modal-sub">Takes credits from the student's balance and logs the transaction.</div>
-          <div class="f-group"><div class="f-label">Matric</div><div id="db-matric" style="font-family:var(--ff-h);font-size:13px;">—</div></div>
-          <div class="f-group"><div class="f-label">Amount (credits)</div><input type="number" class="f-input" id="db-amount" min="1" style="width:100%;"></div>
-          <div class="f-group"><div class="f-label">Note (optional)</div><input class="f-input" id="db-note" style="width:100%;"></div>
-          <div class="mfooter">
-            <button class="btn-cancel" onclick="closeM('m-student-debit')">Cancel</button>
-            <button class="btn-confirm" id="db-submit-btn" onclick="submitDebit()">Debit</button>
-          </div>
         </div>
       </div>
 
@@ -1153,23 +1118,6 @@ tbody td{padding:14px 16px;}
           </div>
         </div>
       </div>
-      <div id="v-transfers" class="view">
-        <div class="ph">
-          <div><div class="ph-title">Transfer Log</div><div class="ph-sub">In-app credit transfers between students</div></div>
-          <button class="btn-main" style="width:auto;padding:9px 18px;font-size:13px;" onclick="downloadCsv('/api/admin/export/transfers','wreddi-transfers.csv')">Export CSV</button>
-        </div>
-        <div class="tw">
-          <div class="th">
-            <div class="th-title">All Transfers</div>
-            <div class="th-right"><div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg><input placeholder="Filter by matric..." oninput="loadTransfers(this.value)"></div></div>
-          </div>
-          <div class="tbl-wrap"><table>
-            <thead><tr><th>From</th><th>To</th><th>Amount</th><th>Fee</th><th>Status</th><th>Date</th></tr></thead>
-            <tbody id="tr-body"></tbody>
-          </table></div>
-        </div>
-      </div>
-
       <!-- ═══ v1.2: ANNOUNCEMENTS ══════════════════════════ -->
       <div id="v-announcements" class="view">
         <div class="ph">
@@ -1355,7 +1303,7 @@ tbody td{padding:14px 16px;}
       <!-- ═══ ACTIVITY LOG (owner only) ════════════════════ -->
       <div id="v-activity" class="view">
         <div class="ph">
-          <div><div class="ph-title">Activity Log</div><div class="ph-sub">Every request, page view, realtime event and credit movement — owner only</div></div>
+          <div><div class="ph-title">Activity Log</div><div class="ph-sub">Every request, page view and realtime event — owner only</div></div>
         </div>
         <div class="tw" style="padding:18px;">
           <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
@@ -1364,7 +1312,7 @@ tbody td{padding:14px 16px;}
             <input id="act-action" class="f-input" placeholder="Action contains…" style="min-width:170px;" oninput="actDebounce()">
             <select id="act-source" class="f-input" onchange="actLoad(1)">
               <option value="">All sources</option><option value="http">API requests</option><option value="page">Page views</option>
-              <option value="socket">Realtime</option><option value="credit">Credits</option><option value="system">System jobs</option>
+              <option value="socket">Realtime</option><option value="system">System jobs</option>
             </select>
             <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;"><input type="checkbox" id="act-errors" onchange="actLoad(1)"> Errors only</label>
             <div style="flex:1"></div>
@@ -1398,54 +1346,42 @@ tbody td{padding:14px 16px;}
         </div>
       </div>
 
-      <!-- ═══ v1.2: CREDIT SETTINGS ════════════════════════ -->
-      <div id="v-credit-settings" class="view">
-        <div class="ph"><div><div class="ph-title">Credit Settings</div><div class="ph-sub">Daily refresh and referral program controls</div></div></div>
+      <!-- ═══ v1.2: PLAN SETTINGS ════════════════════════ -->
+      <div id="v-plan-settings" class="view">
+        <div class="ph"><div><div class="ph-title">Plan Settings</div><div class="ph-sub">Referral points, streak bonus, limits and prices</div></div></div>
         <div class="tw" style="padding:20px;">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-            <div><b>Daily Credit Refresh</b><div style="font-size:12px;color:var(--t3);">Every user gets free credits daily</div></div>
-            <button class="toggle" id="cs-daily-toggle" role="switch" aria-label="Daily credit bonus" onclick="toggleCreditSetting('daily')"></button>
-          </div>
-          <div style="display:flex;gap:10px;align-items:center;margin-bottom:24px;">
-            <label style="font-size:13px;font-weight:600;">Amount:</label>
-            <input type="number" id="cs-daily-amount" class="f-input" style="width:100px;" onchange="saveCreditSettings()">
-          </div>
-          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
             <div><b>Referral System</b><div style="font-size:12px;color:var(--t3);">Reward users for referring friends</div></div>
-            <button class="toggle" id="cs-referral-toggle" role="switch" aria-label="Referral bonus" onclick="toggleCreditSetting('referral')"></button>
+            <button class="toggle" id="cs-referral-toggle" role="switch" aria-label="Referral bonus" onclick="togglePlanSetting('referral')"></button>
           </div>
           <div style="display:flex;gap:20px;align-items:center;margin-bottom:24px;">
-            <div><label style="font-size:13px;font-weight:600;">Referrer reward (points):</label><input type="number" id="cs-referrer-amount" class="f-input" style="width:100px;" onchange="saveCreditSettings()"></div>
-            <div><label style="font-size:13px;font-weight:600;">Referee bonus (points):</label><input type="number" id="cs-referee-amount" class="f-input" style="width:100px;" onchange="saveCreditSettings()"></div>
-          </div>
-          <div style="margin-bottom:24px;">
-            <label style="font-size:13px;font-weight:600;">Welcome bonus (new signups):</label>
-            <input type="number" id="cs-welcome-amount" class="f-input" style="width:100px;" onchange="saveCreditSettings()">
+            <div><label style="font-size:13px;font-weight:600;">Referrer reward (points):</label><input type="number" id="cs-referrer-amount" class="f-input" style="width:100px;" onchange="savePlanSettings()"></div>
+            <div><label style="font-size:13px;font-weight:600;">Referee bonus (points):</label><input type="number" id="cs-referee-amount" class="f-input" style="width:100px;" onchange="savePlanSettings()"></div>
           </div>
 
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-            <div><b>Streak Bonus</b><div style="font-size:12px;color:var(--t3);">Bonus credits every N consecutive days of activity</div></div>
-            <button class="toggle" id="cs-streak-toggle" role="switch" aria-label="Streak bonus" onclick="toggleCreditSetting('streak')"></button>
+            <div><b>Streak Bonus</b><div style="font-size:12px;color:var(--t3);">Rank points for every N practice days in a row</div></div>
+            <button class="toggle" id="cs-streak-toggle" role="switch" aria-label="Streak bonus" onclick="togglePlanSetting('streak')"></button>
           </div>
           <div style="display:flex;gap:20px;align-items:center;margin-bottom:24px;">
-            <div><label style="font-size:13px;font-weight:600;">Every N practice days in a row:</label><input type="number" id="cs-streak-days" class="f-input" style="width:100px;" onchange="saveCreditSettings()"></div>
-            <div><label style="font-size:13px;font-weight:600;">Bonus (points):</label><input type="number" id="cs-streak-amount" class="f-input" style="width:100px;" onchange="saveCreditSettings()"></div>
+            <div><label style="font-size:13px;font-weight:600;">Every N practice days in a row:</label><input type="number" id="cs-streak-days" class="f-input" style="width:100px;" onchange="savePlanSettings()"></div>
+            <div><label style="font-size:13px;font-weight:600;">Bonus (points):</label><input type="number" id="cs-streak-amount" class="f-input" style="width:100px;" onchange="savePlanSettings()"></div>
           </div>
 
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
             <div><b>AI Study Assistant</b><div style="font-size:12px;color:var(--t3);">Academic chatbot usage limits (controls Groq API spend)</div></div>
-            <button class="toggle" id="cs-chatbot-toggle" role="switch" aria-label="Chatbot credits" onclick="toggleCreditSetting('chatbot')"></button>
+            <button class="toggle" id="cs-chatbot-toggle" role="switch" aria-label="AI chat" onclick="togglePlanSetting('chatbot')"></button>
           </div>
           <div style="display:flex;gap:20px;align-items:center;">
-            <div><label style="font-size:13px;font-weight:600;">Daily limit (msgs):</label><input type="number" id="cs-chatbot-daily" class="f-input" style="width:100px;" onchange="saveCreditSettings()"></div>
-            <div><label style="font-size:13px;font-weight:600;">Monthly limit (msgs):</label><input type="number" id="cs-chatbot-monthly" class="f-input" style="width:100px;" onchange="saveCreditSettings()"></div>
+            <div><label style="font-size:13px;font-weight:600;">Daily limit (msgs):</label><input type="number" id="cs-chatbot-daily" class="f-input" style="width:100px;" onchange="savePlanSettings()"></div>
+            <div><label style="font-size:13px;font-weight:600;">Monthly limit (msgs):</label><input type="number" id="cs-chatbot-monthly" class="f-input" style="width:100px;" onchange="savePlanSettings()"></div>
           </div>
         </div>
 
         <div class="tw" style="padding:20px;margin-top:20px;">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
             <div><b>Student-written study notes</b><div style="font-size:12px;color:var(--t3);">Students can have the AI write notes on any topic. The daily limit for each plan is set under Subscription Plans; failed attempts don't count.</div></div>
-            <button class="toggle" id="cs-notes-toggle" role="switch" aria-label="Student-written notes" onclick="toggleCreditSetting('notes')"></button>
+            <button class="toggle" id="cs-notes-toggle" role="switch" aria-label="Student-written notes" onclick="togglePlanSetting('notes')"></button>
           </div>
         </div>
 
@@ -1527,7 +1463,7 @@ tbody td{padding:14px 16px;}
       <!-- ═══ v1.3: ANALYTICS ══════════════════════════════ -->
       <div id="v-analytics" class="view">
         <div class="ph">
-          <div><div class="ph-title">Analytics</div><div class="ph-sub">Retention, credit flow, and contest engagement over time</div></div>
+          <div><div class="ph-title">Analytics</div><div class="ph-sub">Retention and contest engagement over time</div></div>
           <select class="f-input" id="an-days" style="width:auto;" onchange="loadAnalytics()">
             <option value="7">Last 7 days</option>
             <option value="30" selected>Last 30 days</option>
@@ -1567,10 +1503,6 @@ tbody td{padding:14px 16px;}
           <canvas id="chart-signups" height="80"></canvas>
         </div>
 
-        <div class="tw" style="padding:20px;">
-          <div class="th-title" style="margin-bottom:12px;">Credit Velocity — Granted vs Spent</div>
-          <canvas id="chart-credits" height="80"></canvas>
-        </div>
 
         <div class="tw" style="padding:20px;">
           <div class="th-title" style="margin-bottom:4px;">Contest Participation</div>
@@ -2140,7 +2072,7 @@ let editingAdmin = null; // username being edited, or null when creating
 const VIEW_AREA = {
   dashboard:'analytics', analytics:'analytics', students:'students', payments:'payments',
   courses:'courses', questions:'questions', 'bulk-upload':'questions', 'ai-review':'questions', contests:'contests', recurring:'contests',
-  transfers:'credits', announcements:'announcements', 'credit-settings':'settings', admins:'FULL', activity:'OWNER', support:'support', followups:'students', 'course-notes':'courses',
+  announcements:'announcements', 'plan-settings':'settings', admins:'FULL', activity:'OWNER', support:'support', followups:'students', 'course-notes':'courses',
   secondary:'secondary', security:'students', system:'system', command:'COMMAND', links:'links', sites:'sites', sources:'courses', email:'email',
 };
 function canView(area){
@@ -2945,7 +2877,7 @@ async function aiGenerateAll(){ startNoteJob(false); }
 let jobTimer = null, jobLastStatus = null;
 async function startNoteJob(all){
   const code = document.getElementById('cn-course').selectedOptions[0]?.textContent || 'this course';
-  if(all && !confirm('Write notes for EVERY course that has past questions? This can take a while (it runs in the background) and uses AI credits from your Groq quota.')) return;
+  if(all && !confirm('Write notes for EVERY course that has past questions? This can take a while (it runs in the background) and uses your Groq quota.')) return;
   try{
     const r = await adminFetch('/api/admin/course-notes/ai/jobs', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(all ? { all:true } : { course: document.getElementById('cn-course').value }) });
     const d = await r.json(); if(!r.ok) throw new Error(d.error||'Could not start');
@@ -3103,9 +3035,8 @@ function go(v, el) {
   if(v==='ai-review') loadAIReview();
   if(v==='contests') loadContests();
   if(v==='recurring') loadTemplates();
-  if(v==='transfers') loadTransfers();
   if(v==='announcements') loadAnnouncements();
-  if(v==='credit-settings') loadCreditSettings();
+  if(v==='plan-settings') loadPlanSettings();
   if(v==='analytics') loadAnalytics();
   if(v==='admins') loadAdmins();
   if(v==='activity') loadActivity();
@@ -3188,7 +3119,6 @@ async function loadDashboard() {
     const d = await r.json();
     document.getElementById('ds-students').textContent = d.totalStudents;
     document.getElementById('ds-revenue').textContent = '₦' + (d.totalRevenue||0).toLocaleString();
-    document.getElementById('ds-credits').textContent = (d.totalCreditsIssued||0).toLocaleString();
     document.getElementById('ds-avg').textContent = (d.avgScore||0) + '%';
 
     document.getElementById('dash-top').innerHTML = d.topStudents?.length
@@ -3208,11 +3138,10 @@ async function loadDashboard() {
         </tr>`).join('')
       : '<tr class="empty-row"><td colspan="4">No students yet</td></tr>';
 
-    // v1.2: contests + transfer stats, separate endpoint
+    // live contests, separate endpoint
     const r2 = await adminFetch('/api/admin/dashboard/stats', { headers: {} });
     const d2 = await r2.json();
     document.getElementById('ds-live-contests').textContent = d2.contests?.live ?? 0;
-    document.getElementById('ds-transfers').textContent = d2.transfers?.count ?? 0;
   } catch(e) { toast('Dashboard load failed'); }
 }
 
@@ -3225,13 +3154,11 @@ async function loadStudents() {
   } catch(e) { toast('Failed to load students'); }
 }
 
-let selectedStudents = new Set();
 
 function renderStudents(list) {
   document.getElementById('st-count').textContent = list.length + ' student' + (list.length!==1?'s':'') + ' registered';
   document.getElementById('st-body').innerHTML = list.length ? list.map(s => `
     <tr>
-      <td><input type="checkbox" class="st-check" value="${escHtml(s.matric)}" ${selectedStudents.has(s.matric)?'checked':''} onchange="toggleSt('${jsq(s.matric)}',this.checked)"></td>
       <td style="font-weight:700">${escHtml(s.name)}</td>
       <td style="font-family:var(--ff-h);font-size:12px">${escHtml(s.matric)}</td>
       <td><span class="badge ${s.track==='secondary'?'b-warn':'b-brand'}">${s.track==='secondary'?'JAMB':'Uni'}</span></td>
@@ -3242,7 +3169,7 @@ function renderStudents(list) {
       <td style="font-size:12px;color:var(--t3);">${s.username ? '@'+escHtml(s.username) : '—'}</td>
       <td>${escHtml(s.phone)||'—'}</td>
       <td>${escHtml(s.whatsapp)||'—'}</td>
-      <td><span class="badge b-brand"><i class="fa-solid fa-coins" style="margin-right:4px;"></i>${s.credits||0}</span></td>
+      <td><span class="badge b-brand">${s.rankPoints||0}</span></td>
       <td>${s.quizCount}</td>
       <td><span class="badge ${s.best>=70?'b-ok':s.best>=50?'b-warn':'b-no'}">${s.best}%</span></td>
       <td><span class="badge ${s.active?'b-ok':'b-no'}">${s.active?'Active':'Suspended'}</span></td>
@@ -3250,64 +3177,16 @@ function renderStudents(list) {
         <button class="ab ab-edit" onclick="openPlanPicker('${jsq(s.matric)}','${s.tier||'free'}')"><i class="fa-solid fa-crown"></i> Plan</button>
         <button class="ab" onclick="openStudentDetail('${jsq(s.matric)}')">Detail</button>
         <button class="ab ab-copy" onclick="revealLogin('${jsq(s.matric)}','${jsq(s.password||s.matric)}')">Login</button>
-        <button class="ab ab-edit" onclick="creditStudent('${jsq(s.matric)}', ${s.credits||0})"><i class="fa-solid fa-coins"></i> Credit</button>
-        <button class="ab ab-edit" onclick="openDebit('${jsq(s.matric)}')"><i class="fa-solid fa-minus"></i> Debit</button>
         <button class="ab ab-edit" onclick="editStudent('${jsq(s.matric)}')">Edit</button>
         <button class="ab" title="Move this account to the other app" onclick="moveTrack('${jsq(s.matric)}','${s.track==='secondary'?'secondary':'university'}')">Move app</button>
         <button class="ab ${s.active?'ab-warn':'ab-ok'}" onclick="toggleActive('${jsq(s.matric)}',${!s.active})">${s.active?'Suspend':'Activate'}</button>
         <button class="ab ab-del" onclick="delStudent('${jsq(s.matric)}')">Del</button>
       </div></td>
     </tr>`).join('')
-  : '<tr class="empty-row"><td colspan="13">No students yet</td></tr>';
+  : '<tr class="empty-row"><td colspan="12">No students yet</td></tr>';
 }
 
-// ── v1.3: selection, detail, bulk grant ─────────────────────────
-function toggleSt(matric, checked){
-  if(checked) selectedStudents.add(matric); else selectedStudents.delete(matric);
-  updateBulkGrantBtn();
-}
-function toggleAllSt(checked){
-  document.querySelectorAll('.st-check').forEach(cb => {
-    cb.checked = checked;
-    if(checked) selectedStudents.add(cb.value); else selectedStudents.delete(cb.value);
-  });
-  updateBulkGrantBtn();
-}
-function updateBulkGrantBtn(){
-  const btn = document.getElementById('bulk-grant-btn');
-  document.getElementById('bulk-sel-count').textContent = selectedStudents.size;
-  btn.disabled = selectedStudents.size === 0;
-  btn.style.background = selectedStudents.size ? '' : 'var(--surf3)';
-  btn.style.color = selectedStudents.size ? '' : 'var(--t1)';
-}
-
-function openBulkGrant(){
-  document.getElementById('bg-count-txt').textContent = selectedStudents.size;
-  document.getElementById('bg-amount').value = '';
-  document.getElementById('bg-note').value = '';
-  document.getElementById('m-bulk-grant').classList.add('on');
-}
-async function submitBulkGrant(){
-  const amount = parseInt(document.getElementById('bg-amount').value, 10);
-  const note = document.getElementById('bg-note').value.trim();
-  if(!amount){ toast('Enter a non-zero amount'); return; }
-  const btn = document.getElementById('bg-submit-btn');
-  btn.disabled = true; btn.textContent = 'Applying...';
-  try{
-    const r = await adminFetch('/api/admin/users/bulk-grant', {
-      method: 'POST', headers: {'Content-Type':'application/json'},
-      body: JSON.stringify({ matrics: Array.from(selectedStudents), amount, note }),
-    });
-    const d = await r.json();
-    toast(`Applied to ${d.succeeded} students${d.failed ? `, ${d.failed} failed` : ''}`);
-    closeM('m-bulk-grant');
-    selectedStudents.clear();
-    updateBulkGrantBtn();
-    loadStudents();
-  }catch(e){ toast('Bulk grant failed'); }
-  btn.disabled = false; btn.textContent = 'Apply';
-}
-
+// ── Student detail ──
 async function openStudentDetail(matric){
   document.getElementById('sd-title').textContent = matric;
   document.getElementById('sd-body').innerHTML = '<div style="padding:20px;color:var(--t3);">Loading...</div>';
@@ -3321,7 +3200,7 @@ async function openStudentDetail(matric){
     document.getElementById('sd-title').textContent = `${p.name} — ${p.matric}`;
     document.getElementById('sd-body').innerHTML = `
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px;">
-        <div style="background:var(--surf2);border-radius:12px;padding:12px;text-align:center;"><div style="font-weight:800;font-size:18px;">${p.credits||0}</div><div style="font-size:11px;color:var(--t3);">Credits</div></div>
+        <div style="background:var(--surf2);border-radius:12px;padding:12px;text-align:center;"><div style="font-weight:800;font-size:18px;">${p.rankPoints||0}</div><div style="font-size:11px;color:var(--t3);">Rank points</div></div>
         <div style="background:var(--surf2);border-radius:12px;padding:12px;text-align:center;"><div style="font-weight:800;font-size:18px;">${d.quizzes.count}</div><div style="font-size:11px;color:var(--t3);">Quizzes</div></div>
         <div style="background:var(--surf2);border-radius:12px;padding:12px;text-align:center;"><div style="font-weight:800;font-size:18px;">${d.contestsJoined.length}</div><div style="font-size:11px;color:var(--t3);">Contests</div></div>
       </div>
@@ -3333,16 +3212,7 @@ async function openStudentDetail(matric){
         <div style="font-size:13px;">Plan: <b>${escHtml(planLabel(p))}</b>${(p.tierExpiresAt && p.premiumPlan !== 'lifetime') ? ` (until ${new Date(p.tierExpiresAt).toLocaleDateString()})` : ''}</div>
         <button class="ab ab-edit" onclick="openPlanPicker('${jsq(p.matric)}','${p.tier||'free'}',()=>openStudentDetail('${jsq(p.matric)}'))"><i class="fa-solid fa-crown"></i> Change Plan</button>
       </div>
-      <button class="ab ab-edit" style="margin-bottom:14px;" onclick="downloadCsv('/api/admin/users/${encodeURIComponent(jsq(p.matric))}/report.pdf', '${jsq(p.matric).replace(/[^A-Za-z0-9._-]/g,'_')}-performance-report.pdf')"><i class="fa-solid fa-file-pdf"></i> Download Performance Report (PDF)</button>
-      <div style="font-weight:700;font-size:13px;margin-bottom:6px;">Recent Credit Transactions</div>
-      <div style="max-height:140px;overflow-y:auto;margin-bottom:14px;">
-        ${d.credits.recentTransactions.slice(0,10).map(t => `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--bd);font-size:12.5px;"><span>${escHtml(t.reason)}${t.note?' — '+escHtml(t.note):''}</span><span style="font-weight:700;color:${t.delta>0?'var(--ok)':'var(--no)'};">${t.delta>0?'+':''}${t.delta}</span></div>`).join('') || '<div style="color:var(--t3);font-size:12px;">None yet</div>'}
-      </div>
-      <div style="font-weight:700;font-size:13px;margin-bottom:6px;">Transfers</div>
-      <div style="max-height:120px;overflow-y:auto;margin-bottom:14px;">
-        ${[...d.transfers.sent.map(t=>({...t,dir:'Sent to '+t.toMatric,amt:-t.totalDebited})), ...d.transfers.received.map(t=>({...t,dir:'From '+t.fromMatric,amt:t.amount}))]
-          .sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt)).slice(0,10)
-          .map(t => `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--bd);font-size:12.5px;"><span>${escHtml(t.dir)}</span><span style="font-weight:700;">${t.amt>0?'+':''}${t.amt}</span></div>`).join('') || '<div style="color:var(--t3);font-size:12px;">None yet</div>'}
+      <button class="ab ab-edit" style="margin-bottom:14px;" onclick="downloadCsv('/api/admin/users/${encodeURIComponent(jsq(p.matric))}/report.pdf', '${jsq(p.matric).replace(/[^A-Za-z0-9._-]/g,'_')}-performance-report.pdf')"><i class="fa-solid fa-file-pdf"></i> Download Performance Report (PDF)</button>'}
       </div>
       <div style="font-weight:700;font-size:13px;margin-bottom:6px;">Activity Log</div>
       <div style="max-height:120px;overflow-y:auto;">
@@ -3366,53 +3236,6 @@ async function forceResetUsername(matric){
     openStudentDetail(matric);
     loadStudents();
   }catch(e){ toast('Could not update username'); }
-}
-
-// ── CREDITS ──────────────────────────────────────────────────
-async function creditStudent(matric, currentBalance) {
-  const input = prompt(`Credit adjustment for ${matric}\nCurrent balance: ${currentBalance}\n\nEnter amount (use a negative number to debit):`, '10');
-  if (input === null) return;
-  const amount = parseInt(input, 10);
-  if (!amount || isNaN(amount)) { toast('Enter a non-zero whole number'); return; }
-  const note = prompt('Optional note for this transaction:', '') || '';
-  try {
-    const r = await adminFetch(`/api/admin/students/${encodeURIComponent(matric)}/credits`, {
-      method: 'POST', headers: {'Content-Type':'application/json'},
-      body: JSON.stringify({ amount, note })
-    });
-    const data = await r.json();
-    if (!r.ok) { toast(data.error || 'Could not update credits'); return; }
-    toast(`${matric} balance is now ${data.balance} credits`);
-    loadStudents();
-  } catch(e) { toast('Cannot connect to server.'); }
-}
-
-let debitMatric = null;
-function openDebit(matric){
-  debitMatric = matric;
-  document.getElementById('db-matric').textContent = matric;
-  document.getElementById('db-amount').value = '';
-  document.getElementById('db-note').value = '';
-  document.getElementById('m-student-debit').classList.add('on');
-}
-async function submitDebit(){
-  const amount = parseInt(document.getElementById('db-amount').value, 10);
-  const note = document.getElementById('db-note').value.trim();
-  if(!amount || amount <= 0){ toast('Enter a positive whole number'); return; }
-  const btn = document.getElementById('db-submit-btn');
-  btn.disabled = true; btn.textContent = 'Debiting...';
-  try{
-    const r = await adminFetch(`/api/admin/students/${encodeURIComponent(debitMatric)}/debit`, {
-      method: 'POST', headers: {'Content-Type':'application/json'},
-      body: JSON.stringify({ amount, note })
-    });
-    const d = await r.json();
-    if(!r.ok){ toast(d.error || 'Could not debit'); return; }
-    toast(`${debitMatric} debited ${amount} credits — balance ${d.balance}`);
-    closeM('m-student-debit');
-    loadStudents();
-  }catch(e){ toast('Cannot connect to server.'); }
-  btn.disabled = false; btn.textContent = 'Debit';
 }
 
 function filterSt(q) {
@@ -4608,7 +4431,7 @@ async function loadContests(){
 }
 
 async function contestAction(id, action){
-  if(action==='cancel' && !confirm('Cancel this contest? Any entry fees paid earlier will be refunded.')) return;
+  if(action==='cancel' && !confirm('Cancel this contest? Everyone who joined will be told.')) return;
   try{
     await adminFetch(`/api/admin/contests/${id}/${action}`, { method:'POST', headers:{'Content-Type':'application/json'}, body: '{}' });
     loadContests();
@@ -4722,26 +4545,6 @@ async function saveContest(){
 }
 
 // ══════════════════════════════════════════════════════════════
-//  v1.2: TRANSFERS
-// ══════════════════════════════════════════════════════════════
-async function loadTransfers(matricFilter){
-  try{
-    const q = matricFilter ? `?matric=${encodeURIComponent(matricFilter)}` : '';
-    const r = await adminFetch(`/api/admin/transfers${q}`, { headers: {} });
-    const transfers = await r.json();
-    document.getElementById('tr-body').innerHTML = transfers.map(t => `
-      <tr>
-        <td>${escHtml(t.fromMatric)}</td>
-        <td>${escHtml(t.toMatric)}</td>
-        <td>${t.amount}</td>
-        <td>${t.fee}</td>
-        <td>${t.status}</td>
-        <td>${new Date(t.createdAt).toLocaleString()}</td>
-      </tr>`).join('');
-  }catch(e){}
-}
-
-// ══════════════════════════════════════════════════════════════
 //  v1.2: ANNOUNCEMENTS
 // ══════════════════════════════════════════════════════════════
 async function loadAnnouncements(){
@@ -4774,7 +4577,7 @@ async function deleteAnnouncement(id){
 }
 
 // ══════════════════════════════════════════════════════════════
-//  v1.2: CREDIT SETTINGS
+//  v1.2: PLAN SETTINGS
 // ══════════════════════════════════════════════════════════════
 // v1.8.7 AI providers card (Groq + Gemini)
 function aiProvRow(name, p, extra){
@@ -4847,17 +4650,14 @@ async function aiProvTest(){
   }finally{ btn.disabled = false; btn.textContent = 'Test all'; }
 }
 
-async function loadCreditSettings(){
+async function loadPlanSettings(){
   aiProvLoad();
   try{
-    const r = await adminFetch('/api/admin/credit-settings', { headers: {} });
+    const r = await adminFetch('/api/admin/plan-settings', { headers: {} });
     const s = await r.json();
-    document.getElementById('cs-daily-toggle').classList.toggle('on', s.dailyRefresh.enabled);
-    document.getElementById('cs-daily-amount').value = s.dailyRefresh.amount;
     document.getElementById('cs-referral-toggle').classList.toggle('on', s.referral.enabled);
     document.getElementById('cs-referrer-amount').value = s.referral.referrerReward;
     document.getElementById('cs-referee-amount').value = s.referral.refereeBonus;
-    document.getElementById('cs-welcome-amount').value = s.welcomeBonus;
     document.getElementById('cs-streak-toggle').classList.toggle('on', s.streakBonus.enabled);
     document.getElementById('cs-streak-days').value = s.streakBonus.milestoneDays;
     document.getElementById('cs-streak-amount').value = s.streakBonus.amount;
@@ -4890,24 +4690,19 @@ async function loadCreditSettings(){
     document.getElementById('ts-whatsapp').value = s.support?.whatsapp || '';
   }catch(e){}
 }
-function toggleCreditSetting(which){
-  const ids = { daily: 'cs-daily-toggle', referral: 'cs-referral-toggle', streak: 'cs-streak-toggle', chatbot: 'cs-chatbot-toggle', notes: 'cs-notes-toggle' };
+function togglePlanSetting(which){
+  const ids = { referral: 'cs-referral-toggle', streak: 'cs-streak-toggle', chatbot: 'cs-chatbot-toggle', notes: 'cs-notes-toggle' };
   const el = document.getElementById(ids[which]);
   el.classList.toggle('on');
-  saveCreditSettings();
+  savePlanSettings();
 }
-async function saveCreditSettings(){
+async function savePlanSettings(){
   const body = {
-    dailyRefresh: {
-      enabled: document.getElementById('cs-daily-toggle').classList.contains('on'),
-      amount: parseInt(document.getElementById('cs-daily-amount').value, 10) || 0,
-    },
     referral: {
       enabled: document.getElementById('cs-referral-toggle').classList.contains('on'),
       referrerReward: parseInt(document.getElementById('cs-referrer-amount').value, 10) || 0,
       refereeBonus: parseInt(document.getElementById('cs-referee-amount').value, 10) || 0,
     },
-    welcomeBonus: parseInt(document.getElementById('cs-welcome-amount').value, 10) || 0,
     streakBonus: {
       enabled: document.getElementById('cs-streak-toggle').classList.contains('on'),
       milestoneDays: parseInt(document.getElementById('cs-streak-days').value, 10) || 7,
@@ -4923,15 +4718,15 @@ async function saveCreditSettings(){
     },
   };
   try{
-    await adminFetch('/api/admin/credit-settings', {
+    await adminFetch('/api/admin/plan-settings', {
       method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body),
     });
   }catch(e){}
 }
 
 // v1.4: subscription tiers + support contact — saved separately from
-// saveCreditSettings() above so a tier-field edit doesn't need to
-// re-send every credit-economy field too.
+// savePlanSettings() above so a tier-field edit doesn't need to
+// re-send every reward field too.
 function emptyToNull(v){ return v === '' ? null : (parseInt(v, 10) || 0); }
 async function saveTierSettings(){
   const body = {
@@ -4964,7 +4759,7 @@ async function saveTierSettings(){
     },
   };
   try{
-    await adminFetch('/api/admin/credit-settings', {
+    await adminFetch('/api/admin/plan-settings', {
       method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body),
     });
   }catch(e){}
@@ -5120,25 +4915,22 @@ function escHtml(s){ return String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;'
 // ══════════════════════════════════════════════════════════════
 //  v1.3: ANALYTICS
 // ══════════════════════════════════════════════════════════════
-let chartSignups = null, chartCredits = null, chartContests = null;
+let chartSignups = null, chartContests = null;
 
 async function loadAnalytics(){
   const days = document.getElementById('an-days').value;
   loadEngagement();
   try{
-    const [signupsR, retentionR, creditsR, contestsR] = await Promise.all([
+    const [signupsR, retentionR, contestsR] = await Promise.all([
       adminFetch(`/api/admin/analytics/signups?days=${days}`, { headers: {} }),
       adminFetch(`/api/admin/analytics/retention?days=${days}`, { headers: {} }),
-      adminFetch(`/api/admin/analytics/credit-velocity?days=${days}`, { headers: {} }),
       adminFetch(`/api/admin/analytics/contest-participation?days=${days}`, { headers: {} }),
     ]);
     const signups = await signupsR.json();
     const retention = await retentionR.json();
-    const credits = await creditsR.json();
     const contests = await contestsR.json();
 
     renderSignupsChart(signups);
-    renderCreditsChart(credits);
     renderContestsChart(contests.series);
     document.getElementById('an-participation-rate').textContent =
       `${contests.participationRate}% of active users (${contests.activeUserCount}) have joined a contest in this window`;
@@ -5190,22 +4982,6 @@ function renderSignupsChart(rows){
     type: 'line',
     data: { labels: rows.map(r=>r.date), datasets: [{ label: 'New signups', data: rows.map(r=>r.count), borderColor: '#E2507A', backgroundColor: 'rgba(226,80,122,.12)', fill: true, tension: 0.3 }] },
     options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } },
-  });
-}
-
-function renderCreditsChart(rows){
-  const ctx = document.getElementById('chart-credits').getContext('2d');
-  if(chartCredits) chartCredits.destroy();
-  chartCredits = new Chart(ctx, {
-    type: 'bar',
-    data: {
-      labels: rows.map(r=>r.date),
-      datasets: [
-        { label: 'Granted', data: rows.map(r=>r.granted), backgroundColor: '#00C96B' },
-        { label: 'Spent', data: rows.map(r=>r.spent), backgroundColor: '#F5340A' },
-      ],
-    },
-    options: { responsive: true, scales: { y: { beginAtZero: true } } },
   });
 }
 

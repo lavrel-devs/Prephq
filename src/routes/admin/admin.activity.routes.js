@@ -17,7 +17,7 @@ function buildFilter(q) {
   filter.day = q.date;
   if (typeof q.actor === 'string' && q.actor.trim()) filter.actor = new RegExp(escapeRegex(q.actor.trim().slice(0, 60)), 'i');
   if (typeof q.action === 'string' && q.action.trim()) filter.action = new RegExp(escapeRegex(q.action.trim().slice(0, 80)), 'i');
-  if (typeof q.source === 'string' && ['http', 'page', 'socket', 'system', 'credit'].includes(q.source)) filter.source = q.source;
+  if (typeof q.source === 'string' && ['http', 'page', 'socket', 'system'].includes(q.source)) filter.source = q.source;
   if (q.status === 'errors') filter.status = { $gte: 400 };
   return filter;
 }

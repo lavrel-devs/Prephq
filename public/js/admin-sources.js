@@ -122,7 +122,7 @@
       p.ocr = true; p.edited = false;
       ok = true;
       var msg = $('src-prog'); if (msg) msg.textContent = '';
-      if (!quiet) toast('Page ' + p.n + ' read locally — no API or credits used');
+      if (!quiet) toast('Page ' + p.n + ' read locally — no API quota used');
     } catch (e) { if (!quiet) toast(e.message || 'Could not read this scanned page', 'warn'); }
     p.ocring = false; render();
     return ok;
@@ -138,7 +138,7 @@
       if (!await ocr(idx, true)) failed++;
     }
     work.batchOcring = false; render();
-    toast(failed ? 'Local OCR finished with ' + failed + ' failed page' + (failed === 1 ? '' : 's') + ' — review the page list' : 'Entire PDF OCR complete — no API or credits used');
+    toast(failed ? 'Local OCR finished with ' + failed + ' failed page' + (failed === 1 ? '' : 's') + ' — review the page list' : 'Entire PDF OCR complete — no API quota used');
   }
   function approve(i, on) { var p = work.pages[i]; if (on && !p.text.trim()) { toast('Type some text before approving this page', 'warn'); render(); return; } p.approved = !!on; refreshHead(); }
   function edit(i, v) { var p = work.pages[i]; p.text = v; p.edited = true; if (p.approved && !v.trim()) p.approved = false; var combined = $('src-combined'); if (combined) combined.value = combinedText(); }
