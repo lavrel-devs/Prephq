@@ -79,6 +79,12 @@ router.get('/blog', async (req, res) => {
   } catch (e) { fail(res, e); }
 });
 
+// the three newest posts, for the homepage
+router.get('/blog/latest.json', async (req, res) => {
+  try { res.json({ posts: await BlogPost.find({ published: true }).select('slug title summary').sort({ publishedAt: -1 }).limit(3).lean() }); }
+  catch (e) { fail(res, e); }
+});
+
 router.get('/blog/:slug/cover', async (req, res) => {
   try {
     const p = await BlogPost.findOne({ slug: String(req.params.slug), published: true }).select('cover coverType').lean();

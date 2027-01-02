@@ -76,344 +76,98 @@
 <link rel="stylesheet" href="/css/glass.css">
 <link rel="stylesheet" href="/css/tokens.css">
 <style>
-*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
-html{scroll-behavior:smooth;}
-body{font-family:var(--ff-b);background:var(--bg);color:var(--t1);min-height:100dvh;overflow-x:hidden;-webkit-font-smoothing:antialiased;line-height:1.5;transition:background .3s,color .3s;}
-a{color:inherit;text-decoration:none;} ul{list-style:none;} button{font-family:inherit;}
-.blob{position:fixed;border-radius:50%;filter:blur(90px);opacity:.10;pointer-events:none;z-index:0;}
-.b1{width:380px;height:380px;background:var(--brand);top:-100px;right:-100px;}
-.b2{width:320px;height:320px;background:var(--purple);bottom:-80px;left:-80px;}
-.wrap{max-width:1100px;margin:0 auto;padding:0 22px;position:relative;z-index:1;}
-
-/* nav */
-.nav{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:50;width:min(900px,calc(100vw - 24px));display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 8px 8px 16px;background:var(--surf);border-radius:var(--rpill);box-shadow:var(--sh);}
-.brand{display:flex;align-items:center;gap:9px;font-family:var(--ff-h);font-weight:700;font-size:17px;border:none;background:none;color:var(--t1);cursor:pointer;}
-.brand .ico{width:32px;height:32px;border-radius:11px;display:flex;align-items:center;justify-content:center;box-shadow:var(--sh-sm);color:var(--brand);font-size:14px;}
-.links{display:flex;gap:2px;}
-.links button{font-size:13px;font-weight:600;color:var(--t3);padding:9px 14px;border:none;background:none;border-radius:var(--rpill);cursor:pointer;transition:color .15s;}
-.links button:hover{color:var(--brand);}
-.cta{display:flex;align-items:center;gap:8px;}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-family:var(--ff-h);font-weight:700;font-size:13.5px;padding:11px 20px;border-radius:var(--rpill);border:none;cursor:pointer;white-space:nowrap;transition:box-shadow .18s,transform .18s;}
-.btn.pri{background:var(--grad);color:#fff;box-shadow:none;}
-.btn.pri:hover{transform:translateY(-1px);} .btn.pri:active{transform:none;box-shadow:var(--sh-in-sm);}
-.btn.sec{background:var(--surf);color:var(--t2);box-shadow:var(--sh-sm);}
-.btn.sec:active{box-shadow:var(--sh-in-sm);}
-.btn.lg{font-size:15px;padding:15px 28px;}
-.tbtn{width:38px;height:38px;border-radius:50%;border:none;background:var(--surf);color:var(--t2);box-shadow:var(--sh-sm);display:flex;align-items:center;justify-content:center;cursor:pointer;}
-.tbtn:active{box-shadow:var(--sh-in-sm);}
-
-/* hero */
-.hero{padding:150px 0 70px;text-align:center;}
-.badge{display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:var(--rpill);background:none;box-shadow:0 0 0 .5px var(--bd2);font-size:12.5px;font-weight:600;color:var(--t2);margin-bottom:26px;}
-.badge i{color:var(--brand);}
-h1{font-family:var(--ff-h);font-size:clamp(34px,6vw,60px);font-weight:700;letter-spacing:-1.5px;line-height:1.07;max-width:880px;margin:0 auto 20px;}
-.grad{color:var(--brand);}
-.sub{font-size:clamp(15px,2vw,18px);color:var(--t3);max-width:580px;margin:0 auto 34px;line-height:1.6;}
-.hero-cta{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-bottom:44px;}
-.chips{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;}
-.chip{display:flex;align-items:center;gap:10px;padding:12px 18px;border-radius:var(--r16);box-shadow:var(--sh-sm);font-size:12.5px;font-weight:600;color:var(--t2);text-align:left;}
-.chip i{font-size:15px;color:var(--brand);}
-/* app preview under the hero (decorative; built from the same tokens so it follows light / dark) */
-.showcase{position:relative;max-width:360px;margin:44px auto 0;}
-.phone{position:relative;background:var(--bg);border:8px solid #1c1c1e;border-bottom:none;border-radius:38px 38px 0 0;padding:16px 14px 0;height:430px;overflow:hidden;text-align:left;box-shadow:var(--sh-lg);}
-[data-theme=dark] .phone{border-color:#3a3a3c;}
-.phone::after{content:"";position:absolute;left:0;right:0;bottom:0;height:90px;background:linear-gradient(transparent,var(--bg));pointer-events:none;}
-.ph-top{display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:12px;}
-.ph-top b{font-family:var(--ff-h);font-weight:700;flex:1;} .ph-code{font-size:11px;font-weight:600;color:var(--t3);}
-.ph-pill{font-size:11px;font-weight:700;color:var(--brand);background:var(--brand-lt);border-radius:var(--rpill);padding:4px 10px;}
-.ph-bar{height:6px;border-radius:99px;background:var(--fill);margin-bottom:16px;overflow:hidden;} .ph-bar i{display:block;height:100%;width:35%;border-radius:99px;background:var(--brand);}
-.ph-q{font-family:var(--ff-h);font-size:15.5px;font-weight:700;line-height:1.35;margin-bottom:14px;letter-spacing:-.2px;}
-.ph-opt{display:flex;align-items:center;gap:12px;background:var(--surf);border-radius:var(--r16);box-shadow:var(--sh-sm);padding:12px 14px;font-size:13.5px;font-weight:600;margin-bottom:9px;}
-.ph-opt span{width:24px;height:24px;border-radius:50%;background:var(--fill);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--t3);flex-shrink:0;}
-.ph-opt.ok{background-image:linear-gradient(var(--ok-lt),var(--ok-lt));box-shadow:inset 0 0 0 2px var(--ok);} .ph-opt.ok span{background:var(--ok);color:#fff;}
-.ph-exp{background:var(--brand-lt);border-radius:var(--r16);padding:11px 14px;font-size:12.5px;line-height:1.5;color:var(--t2);margin-top:12px;} .ph-exp b{color:var(--brand);margin-right:4px;}
-.float{position:absolute;z-index:2;display:flex;align-items:center;gap:10px;background:var(--surf);border-radius:var(--r16);box-shadow:var(--sh-md);padding:11px 14px;text-align:left;}
-.float i{width:34px;height:34px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;}
-.float b{display:block;font-size:12.5px;font-weight:700;line-height:1.2;} .float small{font-size:11px;color:var(--t3);}
-.f1{top:96px;left:-178px;} .f1 i{background:var(--ok-lt);color:var(--ok);}
-.f2{top:250px;right:-186px;} .f2 i{background:var(--warn-lt);color:var(--warn);}
-@media(max-width:5000px){.float{display:none;}}
-
-
-/* sections */
-section{padding:70px 0;}
-.eyebrow{font-size:12px;font-weight:700;color:var(--brand);text-align:center;margin-bottom:12px;}
-h2{font-family:var(--ff-h);font-size:clamp(26px,4vw,38px);font-weight:700;letter-spacing:-1px;text-align:center;max-width:640px;margin:0 auto 14px;}
-.lead{font-size:15.5px;color:var(--t3);text-align:center;max-width:540px;margin:0 auto 46px;}
-.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;}
-.card{background:var(--surf);border-radius:var(--r24);box-shadow:var(--sh);padding:28px 24px;}
-.f-ico{width:40px;height:40px;border-radius:12px;background:none;display:flex;align-items:center;justify-content:center;margin-bottom:18px;font-size:18px;}
-.card h3{font-family:var(--ff-h);font-size:17.5px;font-weight:600;margin-bottom:8px;}
-.card p{font-size:13.8px;color:var(--t3);line-height:1.65;}
-.step-n{width:44px;height:44px;border-radius:50%;background:none;box-shadow:0 0 0 .5px var(--bd2);display:flex;align-items:center;justify-content:center;margin:0 auto 18px;font-family:var(--ff-h);font-weight:700;font-size:19px;color:var(--brand);}
-.step{text-align:center;padding:0 14px;} .step h3{font-family:var(--ff-h);font-size:17px;margin-bottom:8px;} .step p{font-size:13.8px;color:var(--t3);max-width:270px;margin:0 auto;}
-
-/* pricing (filled from /api/plans) */
-.price-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:24px;max-width:760px;margin:0 auto;}
-.price-card{position:relative;} .price-card.pop{box-shadow:var(--sh-lg);}
-.tag{position:absolute;top:-12px;left:50%;transform:translateX(-50%);background:var(--t1);color:var(--bg);font-size:11px;font-weight:700;padding:5px 14px;border-radius:var(--rpill);}
-.p-name{font-family:var(--ff-h);font-weight:600;color:var(--t2);margin-bottom:6px;}
-.p-amt{font-family:var(--ff-h);font-size:34px;font-weight:700;letter-spacing:-1px;} .p-amt small{font-size:14px;font-weight:600;color:var(--t3);}
-.p-alt{font-size:12.5px;color:var(--t3);margin:4px 0 0;}
-.p-list{margin:20px 0 24px;} .p-list li{display:flex;gap:10px;font-size:13.5px;color:var(--t2);padding:6px 0;} .p-list i{color:var(--ok);font-size:12px;margin-top:4px;}
-.price-card .btn{width:100%;}
-
-/* faq */
-.faq{max-width:700px;margin:0 auto;display:flex;flex-direction:column;gap:14px;}
-details{background:var(--surf);border-radius:var(--r20);box-shadow:var(--sh-sm);}
-summary{list-style:none;cursor:pointer;padding:18px 22px;font-size:14.5px;font-weight:600;display:flex;justify-content:space-between;gap:14px;align-items:center;}
-summary::-webkit-details-marker{display:none;} summary::after{content:"\f078";font-family:"Font Awesome 6 Free";font-weight:800;font-size:12px;color:var(--t3);transition:transform .25s;}
-details[open] summary::after{transform:rotate(180deg);color:var(--brand);}
-details[open]{box-shadow:var(--sh);} details p{padding:0 22px 20px;font-size:13.8px;color:var(--t3);line-height:1.65;}
-
-.final{border-radius:32px;box-shadow:var(--sh-lg);padding:56px 28px;text-align:center;}
-.final h2{margin-bottom:12px;} .final p{color:var(--t3);margin-bottom:26px;} .fine{font-size:12.5px;color:var(--t4);margin-top:14px;}
-footer{padding:50px 0 60px;}
-.foot{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--t3);}
-.foot a{margin-left:18px;font-weight:600;} .foot a:hover{color:var(--brand);}
-
-.fx{opacity:0;transform:translateY(22px);transition:opacity .6s var(--ease-o),transform .6s var(--ease-o);} .fx.in{opacity:1;transform:none;}
-@media(prefers-reduced-motion:reduce){.fx{opacity:1;transform:none;transition:none;} html{scroll-behavior:auto;}}
-.btn:focus-visible,.tbtn:focus-visible,.links button:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--brand);outline-offset:3px;}
-.btn.login{background:none;color:var(--t1);box-shadow:inset 0 0 0 1px var(--bd2);border:none;}
-.btn.login:active{box-shadow:var(--sh-in-sm);}
-
-/* "New or returning?" — the first thing under the hero */
-.start-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:22px;max-width:780px;margin:0 auto;}
-.start-card{text-align:center;padding:30px 24px;}
-.start-card .who{width:48px;height:48px;border-radius:50%;background:none;box-shadow:0 0 0 .5px var(--bd2);display:flex;align-items:center;justify-content:center;margin:0 auto 14px;font-size:22px;}
-.start-card h3{font-family:var(--ff-h);font-size:20px;font-weight:700;margin-bottom:6px;}
-.start-card p{font-size:14.5px;color:var(--t3);margin-bottom:20px;line-height:1.55;}
-.start-card .btn{width:100%;font-size:16px;padding:16px 20px;}
-.start-card .small{display:block;margin-top:14px;font-size:13.5px;font-weight:600;color:var(--brand);}
-.hint{font-size:13.5px;color:var(--t3);margin-top:16px;}
-.hint a{color:var(--brand);font-weight:700;text-decoration:underline;text-underline-offset:3px;}
-.theme-link{background:none;border:none;color:var(--t3);font:600 13px var(--ff-b);cursor:pointer;margin-left:18px;text-decoration:underline;text-underline-offset:3px;}
-@media(max-width:860px){.links{display:none;} .grid3{grid-template-columns:1fr;} .price-grid{grid-template-columns:1fr;max-width:380px;} .start-grid{grid-template-columns:1fr;max-width:420px;}}
-@media(max-width:520px){
-  .hero{padding:112px 0 40px;} .hero-cta{flex-direction:column;} .hero-cta .btn{width:100%;} section{padding:46px 0;} .foot a:first-of-type{margin-left:0;}
-  .nav{padding:6px 6px 6px 12px;} .brand{font-size:16px;gap:7px;} .brand .ico{width:30px;height:30px;}
-  .cta{gap:6px;} .cta .tbtn{display:none;} .cta .btn{padding:11px 14px;font-size:14px;min-height:44px;}
-}
-@media(max-width:360px){.brand span.nm{display:none;}}
-.brand .ico-img{width:32px;height:32px;border-radius:50%;display:block;}
-.brand .nm{display:flex;align-items:center;}
-.brand .wm{height:20px;width:auto;display:block;}
-
-/* Wreddi visual refresh — retains the established brand colors and existing page flow. */
-.nav{background:var(--bar-solid);border:1px solid var(--bd);box-shadow:0 8px 24px rgba(15,23,42,.08);}
-[data-theme=dark] .nav{box-shadow:0 8px 24px rgba(0,0,0,.28);}
-.btn{min-height:44px;border-radius:var(--r12);}
-.btn.pri{background:var(--brand);box-shadow:none;}
-.btn.sec,.btn.login{background:var(--surf);color:var(--t1);border:1px solid var(--bd2);box-shadow:none;}
-.card,.chip,.price-card,details,.final{border:1px solid var(--bd);box-shadow:none;border-radius:var(--r16);}
-.card{padding:28px 24px;}
-.price-card.pop{border-color:var(--brand);box-shadow:0 0 0 1px var(--brand-lt);}
-details[open]{box-shadow:none;}
-summary{min-height:54px;}
-.final{padding:48px 28px;}
-@media(max-width:860px){.grid3{grid-template-columns:repeat(2,minmax(0,1fr));}}
-@media(max-width:600px){.grid3{grid-template-columns:1fr;}}
-@media(max-width:520px){.card{padding:24px 20px;}}
+*{box-sizing:border-box;margin:0;padding:0}html{scroll-behavior:smooth;scroll-padding-top:120px}
+body{font:16px/1.6 var(--ff-b);background:var(--bg);color:var(--t1)}a{color:inherit;text-decoration:none}ul{list-style:none}
+.w{max-width:1080px;margin:0 auto;padding:0 20px}
+nav{position:sticky;top:0;z-index:20;background:var(--bar-solid);border-bottom:1px solid var(--bd)}
+nav .w{display:flex;flex-wrap:wrap;align-items:center;column-gap:24px;padding-top:10px;padding-bottom:10px}
+.logo img{height:22px;display:block}.links{display:flex;gap:20px;font-size:14px;font-weight:600;overflow-x:auto;white-space:nowrap}
+.acts{margin-left:auto;display:flex;gap:8px;align-items:center;font-size:14px;font-weight:600}
+@media(max-width:860px){.links{order:3;width:100%;padding-top:8px}}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:10px 20px;border-radius:10px;border:1px solid var(--bd2);background:var(--surf);color:var(--t1);font:700 15px var(--ff-h)}
+.btn.pri{background:var(--brand);border-color:var(--brand);color:#fff}.btn[disabled]{opacity:.6}
+.tbtn{width:40px;height:40px;border:0;background:none;color:var(--t2);cursor:pointer}
+h1,h2,h3{font-family:var(--ff-h);line-height:1.15;letter-spacing:-.02em}
+h1{font-size:clamp(36px,6vw,62px);margin:12px 0 18px}h2{font-size:clamp(28px,4vw,42px);margin:8px 0 14px;max-width:18em}h3{font-size:20px;margin-bottom:8px}
+.kick{color:var(--brand);font-weight:700;font-size:13px}.lead{color:var(--t2);max-width:34em}
+section{padding:64px 0}.alt{background:var(--surf);border-block:1px solid var(--bd)}
+.two{display:grid;grid-template-columns:1.1fr 1fr;gap:48px;align-items:center}.btns{display:flex;flex-wrap:wrap;gap:10px;margin:24px 0 14px}
+small{color:var(--t3);font-size:13.5px}
+.mock{display:grid;grid-template-columns:1.25fr 1fr;gap:10px;font-size:13px}
+.pane{background:var(--surf);border:1px solid var(--bd);border-radius:14px;padding:14px}.tall{grid-row:span 3}
+.opt{border:1px solid var(--bd);border-radius:9px;padding:8px 10px;margin-top:7px}.opt.ok{border-color:var(--ok);background:var(--ok-lt);font-weight:700}
+.bar{height:6px;background:var(--fill);border-radius:9px;margin:8px 0}.bar i{display:block;width:60%;height:100%;background:var(--brand);border-radius:9px}
+.soon{display:inline-block;font-size:12px;font-weight:700;border:1px dashed var(--bd2);border-radius:99px;padding:3px 10px;color:var(--t3);margin-top:8px}
+.row{display:grid;grid-template-columns:1fr 1.3fr;gap:32px;border-top:1px solid var(--bd2);padding:32px 0}.row p{color:var(--t2)}.row .kick{color:var(--brand)}
+.row ul{columns:2;margin:14px 0;font-size:14.5px}.row li{padding:3px 0;break-inside:avoid}
+.more{display:inline-block;margin-top:14px;color:var(--brand);font-weight:700;text-decoration:underline;text-underline-offset:4px}
+.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin-top:32px}.cols>*{border-top:2px solid var(--t1);padding-top:14px}.cols p,.list p{color:var(--t2);font-size:14.5px}
+.list{display:grid;grid-template-columns:1fr 1fr;gap:0 28px}.list>div{border-top:1px solid var(--bd);padding:16px 0}.list h3{font-size:16px;margin-bottom:4px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}.chips li{border:1px solid var(--bd);border-radius:8px;padding:7px 11px;font-size:13.5px;background:var(--bg)}
+.price-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;max-width:760px;margin-top:30px}
+.price-card{position:relative;background:var(--surf);border:1px solid var(--bd);border-radius:14px;padding:26px 22px}.price-card.pop{border:2px solid var(--brand)}.price-card .btn{width:100%}.tag{font-size:12px;font-weight:700;color:var(--brand)}
+.p-amt{font:700 34px var(--ff-h)}.p-amt small{font-size:14px}.p-alt{font-size:13px;color:var(--t3)}.p-list{margin:18px 0;font-size:14px}.p-list i{color:var(--ok);margin-right:8px}
+details{border-top:1px solid var(--bd);max-width:760px}summary{cursor:pointer;padding:16px 0;font-weight:700}details p{padding-bottom:16px;color:var(--t2)}
+footer{border-top:1px solid var(--bd);padding:40px 0;font-size:14px}footer a{display:inline-block;margin:4px 18px 4px 0;font-weight:600}
+:focus-visible{outline:3px solid var(--brand);outline-offset:3px}
+@media(max-width:760px){.two,.row,.cols,.list,.price-grid{grid-template-columns:1fr}.two{gap:32px}section{padding:46px 0}.tbtn{display:none}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
-<link rel="stylesheet" href="/css/hybrid.css">
 </head>
 <body>
-<div class="blob b1"></div><div class="blob b2"></div>
+<nav aria-label="Main"><div class="w"><a class="logo" href="#top"><img class="wm-light" src="/icons/wreddi-wordmark.png" alt="Wreddi"><img class="wm-dark" src="/icons/wreddi-wordmark-white.png" alt=""></a>
+<div class="links"><a href="#explore">Explore</a><a href="#academics">Academics</a><a href="#skills">Skills &amp; Careers</a><a href="#opportunities">Opportunities</a><a href="/blog">Blog</a></div>
+<div class="acts"><button class="tbtn" onclick="PhqTheme.toggle()" aria-label="Switch between light and dark"><svg id="theme-ico" viewBox="0 0 24 24" fill="currentColor" width="17" height="17"></svg></button><a href="/login" id="nav-login">Log in</a><a class="btn pri" href="/dashboard" id="nav-main">Open Wreddi</a></div></div></nav>
+<main id="top">
+<section><div class="w two"><div><p class="kick">For every student building towards something</p><h1>Your student years can mean so much more.</h1>
+<p class="lead">Learn better. Prepare for your exams. Develop practical skills. Discover opportunities.</p><p class="lead">Wreddi brings together the tools, resources and knowledge to help you make more of your time as a student.</p>
+<div class="btns"><a class="btn pri" href="#explore">Explore Wreddi</a><a class="btn" href="/dashboard" id="hero-main">Open the study app</a></div><small>For secondary-school students, JAMB candidates and university undergraduates.</small></div>
+<div class="mock" role="img" aria-label="Wreddi practice question, course and progress tracking, with skills and opportunities coming soon">
+<div class="pane tall"><small>BIO 102, question 7 of 20</small><div class="bar"><i></i></div><b>Which organelle produces most of a cell’s ATP?</b><div class="opt">Nucleus</div><div class="opt ok">Mitochondrion</div><div class="opt">Ribosome</div><div class="opt">Golgi apparatus</div></div>
+<div class="pane"><b>Course notes</b><br><small>CHM 142, Organic Chemistry I</small></div><div class="pane"><b>Daily goal</b><div class="bar"><i></i></div><small>12 of 20 questions</small></div><div class="pane"><b>Skills and opportunities</b><br><span class="soon">Coming soon</span></div></div></div></section>
 
-<nav class="nav">
-  <button class="brand" onclick="scrollToId('top')"><img class="ico-img" src="/icons/logo-mark.png" alt="" width="32" height="32"><span class="nm"><img class="wm wm-light" src="/icons/wreddi-wordmark.png" alt="Wreddi" height="20"><img class="wm wm-dark" src="/icons/wreddi-wordmark-white.png" alt="" height="20"></span></button>
-  <div class="links">
-    <button onclick="scrollToId('features')">Features</button>
-    <button onclick="scrollToId('how')">How it works</button>
-    <button onclick="scrollToId('pricing')">Pricing</button>
-    <button onclick="scrollToId('faq')">FAQ</button>
-  </div>
-  <div class="cta">
-    <button class="tbtn" onclick="PhqTheme.toggle()" aria-label="Switch between light and dark"><svg id="theme-ico" viewBox="0 0 24 24" fill="currentColor" width="17" height="17"></svg></button>
-    <a href="/login" class="btn login" id="nav-login">Log in</a>
-    <a href="/register" class="btn pri" id="nav-main">Sign up free</a>
-  </div>
-</nav>
+<section class="alt" id="explore"><div class="w"><p class="kick">More than exam preparation</p><h2>One platform. More ways to grow.</h2><p class="lead" style="margin-bottom:30px">Your education doesn’t happen in just one place. There’s what you learn in class, what you discover outside it and everything you build along the way. Wreddi is designed to support more of that journey.</p><article class="row" id="learning"><div><p class="kick">Academic learning</p><h3>Learn better. Perform with confidence.</h3></div><div><p>From JAMB and secondary-school examinations to university courses and semester tests, Wreddi gives you practical tools to understand what you’re learning and prepare more effectively.</p><ul><li>Course-based practice questions</li><li>Timed mock examinations</li><li>AI-marked theory questions</li><li>Topic-based quizzes</li><li>Study notes and flashcards</li><li>Progress and weak-topic tracking</li></ul><a class="more" href="#academics">Explore academic tools</a></div></article><article class="row" id="skills"><div><p class="kick">Skills &amp; careers</p><h3>Build abilities that go beyond the classroom.</h3></div><div><p>Your degree matters, and so do the skills and experiences you build along the way. This is where we plan to cover:</p><ul><li>Digital skills</li><li>Technology and AI</li><li>Communication and professional development</li><li>Entrepreneurship</li><li>Career exploration</li></ul><span class="soon">Coming soon</span></div></article><article class="row" id="opportunities"><div><p class="kick">Opportunities</p><h3>Don’t miss what’s possible.</h3></div><div><p>We want to make it easier to find scholarships, internships, competitions, fellowships and student programmes, and to know your next step. Only verified listings will appear here.</p><ul></ul><span class="soon">Coming soon</span></div></article><article class="row" id="insights"><div><p class="kick">Student intelligence</p><h3>Stay curious. Stay informed.</h3></div><div><p>Useful AI tools, technology explained, learning resources and ideas that can change how you study, work and think.</p><ul></ul><a class="more" href="/blog">Explore the latest insights</a></div></article></div></section>
 
-<header class="hero" id="top">
-  <div class="wrap">
-    <div class="badge fx"><i class="fa-solid fa-circle-check"></i>Free to start · For secondary-school and university students</div>
-    <h1 class="fx">Prepare for your next exam. <span class="grad">Walk in ready.</span></h1>
-    <p class="sub fx">Practise for JAMB, WAEC, NECO, school exams or university courses in one simple study app. Answer questions, take timed tests, learn from explanations and see what to revise next.</p>
-    <div class="hero-cta fx">
-      <a href="/register" class="btn pri lg" id="hero-main"><i class="fa-solid fa-user-plus"></i> Create free account</a>
-      <a href="/try" class="btn lg">Test your exam readiness</a>
-      <a href="/login" class="btn login lg" id="hero-login"><i class="fa-solid fa-right-to-bracket"></i> Log in</a>
-    </div>
-    <p class="hint fx" id="hero-hint">Already signed up? Tap <b>Log in</b>. New here? Tap <b>Create free account</b>. No card needed.</p>
-    <div class="chips fx" style="margin-top:34px;">
-      <div class="chip"><i class="fa-solid fa-list-check"></i>Practice questions<br>&amp; timed tests</div>
-      <div class="chip"><i class="fa-solid fa-lightbulb"></i>Learn from clear<br>explanations</div>
-      <div class="chip"><i class="fa-solid fa-mobile-screen"></i>Track your<br>progress</div>
-    </div>
+<section id="academics"><div class="w"><p class="kick">Your academic companion</p><h2>From “I read it” to “I can answer it.”</h2><p class="lead">Wreddi helps you practise, find weak areas, understand mistakes and prepare for the questions that matter.</p>
+<div class="two" style="margin-top:30px;align-items:start"><div class="list"><div><h3>Practice &amp; mock exams</h3><p>Practise questions from your courses and subjects, learn from explanations and switch to timed exam mode when you’re ready.</p></div><div><h3>AI-marked written exams</h3><p>Write answers under timed conditions and get AI-generated marking, feedback and model answers.</p></div><div><h3>Voice quiz</h3><p>Wreddi reads questions aloud so you can answer verbally, without watching the screen.</p></div><div><h3>Mistake notebook</h3><p>Record why you got a question wrong, from careless slips to gaps in understanding, and learn from it.</p></div><div><h3>AI-generated quizzes</h3><p>Choose a topic and generate fresh questions, so you aren’t memorising one set.</p></div><div><h3>Ask a question</h3><p>Stuck on a concept? Get a step-by-step explanation.</p></div><div><h3>Notes &amp; flashcards</h3><p>Organise revision with concise notes, flashcards and study references.</p></div><div><h3>Study with friends</h3><p>Join contests, compete on leaderboards and practise in shared study rooms.</p></div><div><h3>Study tracking</h3><p>Set daily goals, keep streaks and see how your study habits develop.</p></div></div>
+<div class="pane" aria-label="Mistake notebook preview"><b>Why did you miss it?</b> <small>(optional)</small><ul class="chips"><li>Didn’t know it</li><li>Careless slip</li><li>Ran out of time</li><li>Misread it</li></ul><div class="opt">One line to remember next time</div></div></div></div></section>
 
-    <div class="showcase fx" aria-hidden="true">
-      <div class="float f1"><i class="fa-solid fa-circle-check"></i><div><b>Correct</b><small>+1 · streak 6 days</small></div></div>
-      <div class="phone">
-        <div class="ph-top"><span class="ph-code">BIO 102</span><b>General Biology II</b><span class="ph-pill">7 / 20</span></div>
-        <div class="ph-bar"><i></i></div>
-        <p class="ph-q">Which organelle produces most of a cell's ATP?</p>
-        <div class="ph-opt"><span>A</span>Nucleus</div>
-        <div class="ph-opt ok"><span><i class="fa-solid fa-check"></i></span>Mitochondrion</div>
-        <div class="ph-opt"><span>C</span>Ribosome</div>
-        <div class="ph-opt"><span>D</span>Golgi apparatus</div>
-        <div class="ph-exp"><b>Why</b> Mitochondria make ATP through oxidative phosphorylation.</div>
-      </div>
-      <div class="float f2"><i class="fa-solid fa-book-bookmark"></i><div><b>Mistake notebook</b><small>3 topics to revise</small></div></div>
-    </div>
-  </div>
-</header>
+<section class="alt" id="exams"><div class="w"><p class="kick">For every stage of your academic journey</p><h2>Whatever you’re studying, there’s room to prepare better.</h2><h3 style="margin-top:28px">National examinations</h3>
+<div class="cols" style="margin-top:12px"><a href="/jamb"><h3>JAMB UTME</h3><p>Subject-based CBT practice and timed mocks for the Unified Tertiary Matriculation Examination.</p></a><a href="/waec"><h3>WAEC WASSCE</h3><p>Objective questions across available subjects, with results on the grading scale.</p></a><a href="/neco"><h3>NECO SSCE</h3><p>Timed practice and objective questions across supported subjects.</p></a></div>
+<div id="university" style="margin-top:48px"><p class="kick">University courses</p><h2>Your semester deserves preparation too.</h2><p class="lead">Course-based practice, revision and study tools for university students.</p><p id="courses-lead" style="margin-top:14px"><small>Loading the course list…</small></p><ul class="chips" id="courses-chips"></ul><a class="btn pri" href="/dashboard">Explore university courses</a></div></div></section>
 
-<section id="start" style="padding-top:20px;">
-  <div class="wrap">
-    <div class="eyebrow">Start here</div>
-    <h2 class="fx">Start preparing in a few simple steps.</h2>
-    <div class="start-grid" style="margin-top:34px;">
-      <div class="card start-card fx">
-        <div class="who" style="color:var(--brand);"><i class="fa-solid fa-user-plus"></i></div>
-        <h3>I'm new</h3>
-        <p>Create one free account with your name, school or university details, and a student ID you can use to sign in.</p>
-        <a href="/register" class="btn pri">Create free account</a>
-      </div>
-      <div class="card start-card fx">
-        <div class="who" style="color:var(--ok);"><i class="fa-solid fa-right-to-bracket"></i></div>
-        <h3>I already have an account</h3>
-        <p>Sign in with your student ID or username and the password you chose when you signed up.</p>
-        <a href="/login" class="btn login">Log in</a>
-        <a href="/forgot-password" class="small">Forgot your password?</a>
-      </div>
-    </div>
-  </div>
-</section>
+<section id="advantage"><div class="w two"><div><p class="kick">A little something for your student journey</p><h2>365 days of student advantage.</h2><p class="lead">One year of useful ideas, practical knowledge, resources and discoveries: academic advantage, skills and careers, opportunities and student intelligence.</p><div class="btns"><button class="btn" disabled>Coming soon</button></div><small>Free to join when it opens. Made for students.</small></div>
+<div class="list" style="grid-template-columns:1fr"><div><h3>How it will work</h3></div><div>Sign up for free.</div><div>Join the Wreddi student community.</div><div>Receive a useful discovery or resource every day.</div><div>Apply what you learn to your own journey.</div></div></div></section>
 
-<section id="features">
-  <div class="wrap">
-    <div class="eyebrow">Features</div>
-    <h2 class="fx">What you can do with Wreddi.</h2>
-    <p class="lead fx">Everything is built to help you go from “I read it” to “I can answer it in the exam.”</p>
-    <div class="grid3">
-      <div class="card fx"><div class="f-ico" style="color:var(--brand);"><i class="fa-solid fa-list-check"></i></div><h3>Practise &amp; mock exams</h3><p>Pick your courses and answer questions with the explanation straight away, or switch to exam mode with a countdown timer and see your score at the end.</p></div>
-      <div class="card fx"><div class="f-ico" style="color:var(--purple);"><i class="fa-solid fa-pen-to-square"></i></div><h3>Written exams, marked by AI</h3><p>Type your answers to theory questions against the clock. The AI marks each one, shows the points you missed and gives a model answer.</p></div>
-      <div class="card fx"><div class="f-ico" style="color:var(--teal);"><i class="fa-solid fa-headphones"></i></div><h3>Voice quiz</h3><p>Hands-free revision. Wreddi reads each question aloud and you answer out loud, handy when you are walking or your eyes are tired.</p></div>
-      <div class="card fx"><div class="f-ico" style="color:var(--warn);"><i class="fa-solid fa-book-bookmark"></i></div><h3>Mistake notebook</h3><p>Tell Wreddi why you got one wrong: did not know it, careless slip, ran out of time or misread it. Add a line to remember and it all collects in one place.</p></div>
-      <div class="card fx"><div class="f-ico" style="color:var(--purple);"><i class="fa-solid fa-wand-magic-sparkles"></i></div><h3>Quizzes made for you</h3><p>Choose any topic and the app writes a fresh quiz on it, so you learn the idea instead of memorising one set of questions.</p></div>
-      <div class="card fx"><div class="f-ico" style="color:var(--teal);"><i class="fa-solid fa-comments"></i></div><h3>Ask a question</h3><p>Stuck on something? Type or speak your question and get a clear, step-by-step explanation in simple words.</p></div>
-      <div class="card fx"><div class="f-ico" style="color:var(--ok);"><i class="fa-solid fa-book-open"></i></div><h3>Notes, flashcards &amp; cheat sheets</h3><p>Short notes and flashcards that bring your weak cards back sooner, plus a chemistry cheat sheet with the periodic table, constants and formulas.</p></div>
-      <div class="card fx"><div class="f-ico" style="color:var(--warn);"><i class="fa-solid fa-trophy"></i></div><h3>Study with friends</h3><p>Join contests, climb the leaderboard and study together in shared rooms.</p></div>
-      <div class="card fx"><div class="f-ico" style="color:var(--brand);"><i class="fa-solid fa-hourglass-half"></i></div><h3>Stay on track</h3><p>A focus timer that keeps your screen awake, a daily goal and streak, and a Wreddi Wrapped recap of your semester that you can share.</p></div>
-    </div>
-  </div>
-</section>
+<section class="alt"><div class="w"><h2>We believe student development shouldn’t stop at the classroom door.</h2><p class="lead">Every student’s journey looks different. Some are preparing for a first major examination. Others are navigating university courses, discovering new interests or working out what comes after graduation.</p><p class="lead" style="margin-top:12px">All of them deserve useful resources, knowledge and opportunities. So we’re building Wreddi, not simply as a place to answer questions, but to help students learn, explore, make informed decisions and turn ideas into action.</p><p style="margin-top:20px;font:700 22px var(--ff-h)">Wreddi. Ideas into reality.</p></div></section>
 
-<section id="exams">
-  <div class="wrap">
-    <div class="eyebrow">Exams</div>
-    <h2 class="fx">Pick your exam and start practising.</h2>
-    <p class="lead fx">Subject-by-subject practice, timed papers and instant scoring for the exams Nigerian students sit.</p>
-    <div class="grid3">
-      <a class="card fx" href="/jamb"><h3>JAMB UTME</h3><p>CBT practice and timed mocks across four subjects, scored out of 400.</p></a>
-      <a class="card fx" href="/waec"><h3>WAEC WASSCE</h3><p>Objective practice one subject at a time, with A1 to F9 grading.</p></a>
-      <a class="card fx" href="/neco"><h3>NECO SSCE</h3><p>Timed practice papers and grades in the same A1 to F9 scale.</p></a>
-    </div>
-    <p class="lead fx" style="margin:28px auto 0;">New here? See <a href="/pricing" style="color:var(--brand);"><b>pricing</b></a> or read the <a href="/faq" style="color:var(--brand);"><b>FAQ</b></a>.</p>
-  </div>
-</section>
+<section id="how"><div class="w"><h2>Getting started is simple.</h2><div class="cols"><div><h3>1. Create your account</h3><p>Sign up for free and create your student account.</p></div><div><h3>2. Explore what you need</h3><p>Choose your examination, university courses or study resources.</p></div><div><h3>3. Learn, practise and progress</h3><p>Answer questions, read explanations, track progress and keep improving.</p></div></div><div class="btns"><a class="btn pri join" href="/register">Start using Wreddi</a><a class="btn" href="/try">Try 10 questions first</a></div></div></section>
 
-<section id="courses" style="display:none;">
-  <div class="wrap" style="text-align:center;">
-    <div class="eyebrow">Courses</div>
-    <h2 class="fx">Courses you can practise right now.</h2>
-    <p class="lead fx" id="courses-lead"></p>
-    <div class="chips" id="courses-chips"></div>
-  </div>
-</section>
+<section class="alt" id="pricing"><div class="w"><h2>Start free. Upgrade when you’re ready.</h2><p class="lead">Get started at no cost. When you need more room to practise and explore, Premium gives you more.</p><div class="price-grid" id="price-grid"></div><p style="margin-top:16px"><a class="more" href="/pricing">Pricing details</a></p></div></section>
 
-<section id="how">
-  <div class="wrap">
-    <div class="eyebrow">How it works</div>
-    <h2 class="fx">How to get started: 3 easy steps.</h2>
-    <p class="lead fx">Choose the exam or subjects you are preparing for, then practise at your own pace.</p>
-    <div class="grid3">
-      <div class="step fx"><div class="step-n">1</div><h3>Create your free account</h3><p>Tap <b>Sign up free</b> and enter your details. You can use your school, university or exam ID.</p></div>
-      <div class="step fx"><div class="step-n">2</div><h3>Choose your courses</h3><p>Choose your exam or subjects, then start practising. Wreddi works in your phone browser.</p></div>
-      <div class="step fx"><div class="step-n">3</div><h3>Check your progress</h3><p>Review your results and keep track of what to revise. Next time, sign in and carry on.</p></div>
-    </div>
-  </div>
-</section>
+<section><div class="w"><h2>Ideas worth taking beyond the classroom.</h2><p class="lead">Practical guides, student stories and discoveries to help you make more of your time in school.</p><div class="cols" id="posts" hidden></div><div class="btns"><a class="btn" href="/blog">Explore the blog</a></div></div></section>
 
-<section id="pricing">
-  <div class="wrap">
-    <div class="eyebrow">Pricing</div>
-    <h2 class="fx">Simple pricing. Start free, upgrade when ready.</h2>
-    <p class="lead fx">No hidden fees and no online card payments. Upgrading is a quick message to us.</p>
-    <div class="price-grid" id="price-grid"></div>
-  </div>
-</section>
+<section class="alt" id="faq"><div class="w"><h2>Questions, answered.</h2><details><summary>How do I log in?</summary><p>Tap <b>Log in</b> at the top of this page. Choose whether you are signing in as a university student, secondary-school/JAMB student or platform admin, then enter your ID and password. If you haven't signed up yet, tap <b>Sign up free</b> first.</p></details><details><summary>What do I need to sign up?</summary><p>Your name, school or university details, a student ID or exam number, a phone number and a password. You do not need a card to create an account.</p></details><details><summary>What is Wreddi?</summary><p>Wreddi is one study app for Nigerian students preparing for JAMB, WAEC, NECO, school exams and university courses. Practise questions, take tests and see what to work on next.</p></details><details><summary>Do I need a code or an invitation?</summary><p>No. Sign-up is free and open to everyone. Create an account and start practising straight away.</p></details><details><summary>Can I practise theory questions, not just multiple choice?</summary><p>Yes. In <b>Written Exam</b> you type your answers against the clock, and the AI marks them against a marking scheme, shows the points you missed and gives a model answer.</p></details><details><summary>Can I revise without reading the screen?</summary><p>Yes. <b>Voice quiz</b> reads each question aloud and listens for your answer. It needs microphone permission, and how well it listens depends on your phone and browser.</p></details><details><summary>Is it really free?</summary><p>Yes. The free plan gives you a daily allowance of questions, AI quizzes and AI chat messages. Upgrade only if you want more.</p></details><details><summary>How do I upgrade?</summary><p>Choose a plan from your profile and message us on WhatsApp. We activate your plan from our side, so there's no card or online payment step.</p></details><details><summary>I forgot my password. What now?</summary><p>On the Log in page, tap “Forgot password”. Your request goes to an admin on WhatsApp, who helps you get back in.</p></details><details><summary>Do I need to download anything?</summary><p>No. Wreddi works in your phone's browser, the same way you open any website. You can also add it to your home screen if you like.</p></details><details><summary>Who can use Wreddi?</summary><p>Secondary-school students, JAMB, WAEC and NECO candidates, and university undergraduates.</p></details><details><summary>Does Wreddi support university courses?</summary><p>Yes. Wreddi has course-based practice and study tools for university students, alongside secondary-school exam preparation.</p></details><details><summary>Can I prepare for JAMB, WAEC and NECO?</summary><p>Yes, with subject-based practice and timed papers for all three.</p></details><details><summary>What does Premium include?</summary><p>Higher or unlimited daily allowances for practice questions and AI tools. The <a href="#pricing">pricing section</a> shows the current limits.</p></details><p><a class="more" href="/faq">Full FAQ</a></p></div></section>
 
-<section id="faq">
-  <div class="wrap">
-    <div class="eyebrow">FAQ</div>
-    <h2 class="fx">Questions, answered.</h2>
-    <p class="lead fx">Everything you'd want to know before you start.</p>
-    <div class="faq">
-      <details open><summary>How do I log in?</summary><p>Tap <b>Log in</b> at the top of this page. Choose whether you are signing in as a university student, secondary-school/JAMB student or platform admin, then enter your ID and password. If you haven't signed up yet, tap <b>Sign up free</b> first.</p></details>
-      <details><summary>What do I need to sign up?</summary><p>Your name, school or university details, a student ID or exam number, a phone number and a password. You do not need a card to create an account.</p></details>
-      <details><summary>What is Wreddi?</summary><p>Wreddi is one study app for Nigerian students preparing for JAMB, WAEC, NECO, school exams and university courses. Practise questions, take tests and see what to work on next.</p></details>
-      <details><summary>Do I need a code or an invitation?</summary><p>No. Sign-up is free and open to everyone. Create an account and start practising straight away.</p></details>
-      <details><summary>Can I practise theory questions, not just multiple choice?</summary><p>Yes. In <b>Written Exam</b> you type your answers against the clock, and the AI marks them against a marking scheme, shows the points you missed and gives a model answer.</p></details>
-      <details><summary>Can I revise without reading the screen?</summary><p>Yes. <b>Voice quiz</b> reads each question aloud and listens for your answer. It needs microphone permission, and how well it listens depends on your phone and browser.</p></details>
-      <details><summary>Is it really free?</summary><p>Yes. The free plan gives you a daily allowance of questions, AI quizzes and AI chat messages. Upgrade only if you want more.</p></details>
-      <details><summary>How do I upgrade?</summary><p>Choose a plan from your profile and message us on WhatsApp. We activate your plan from our side, so there's no card or online payment step.</p></details>
-      <details><summary>I forgot my password. What now?</summary><p>On the Log in page, tap “Forgot password”. Your request goes to an admin on WhatsApp, who helps you get back in.</p></details>
-      <details><summary>Do I need to download anything?</summary><p>No. Wreddi works in your phone's browser, the same way you open any website. You can also add it to your home screen if you like.</p></details>
-    </div>
-  </div>
-</section>
-
-<section>
-  <div class="wrap">
-    <div class="final card fx">
-      <h2>Ready to start practising?</h2>
-      <p>One simple place to practise, prepare and make progress—wherever you are in your studies.</p>
-      <div class="hero-cta" style="margin-bottom:0;">
-        <a href="/register" class="btn pri lg" id="final-main"><i class="fa-solid fa-user-plus"></i> Create free account</a>
-        <a href="/login" class="btn login lg" id="final-login"><i class="fa-solid fa-right-to-bracket"></i> Log in</a>
-      </div>
-      <div class="fine">No card required.</div>
-    </div>
-  </div>
-</section>
-
-<footer>
-  <div class="wrap foot">
-    <div>&copy; <span id="year"></span> Wreddi · Made with <i class="fa-solid fa-heart" style="color:var(--no);"></i> in Nigeria</div>
-    <div><a href="/jamb">JAMB</a><a href="/waec">WAEC</a><a href="/neco">NECO</a><a href="/pricing">Pricing</a><a href="/faq">FAQ</a><a href="/blog">Blog</a><a href="/about">About</a><a href="/contact">Contact</a><a href="/login">Log in</a><a href="/register">Sign up free</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/legal">All policies</a><a href="mailto:goodnewsd55@gmail.com">Email</a><a href="tel:+2349010902971">Call</a><button class="theme-link" onclick="PhqTheme.toggle()">Light / dark</button></div>
-  </div>
-</footer>
-
+<section><div class="w"><h2>Your next step starts somewhere.</h2><p class="lead">Whether you’re preparing for an examination, working through university courses or exploring beyond the classroom, there’s something worth building. Start with Wreddi.</p><div class="btns"><a class="btn pri" href="/dashboard" id="final-main">Open Wreddi</a><a class="btn" href="#explore">Explore the student experience</a></div><small>Free to start. No card required.</small></div></section>
+</main>
+<footer><div class="w"><b>Wreddi</b><p class="kick">Ideas into reality.</p>
+<p style="margin:14px 0"><a href="#explore">Explore</a><a href="#academics">Academics</a><a href="#skills">Skills &amp; Careers</a><a href="#opportunities">Opportunities</a><a href="/blog">Blog</a><a href="/about">About</a><a href="/contact">Contact</a><a href="/jamb">JAMB</a><a href="/waec">WAEC</a><a href="/neco">NECO</a><a href="/pricing">Pricing</a><a href="/faq">FAQ</a></p>
+<p><a href="/login">Log in</a><a class="join" href="/register">Sign up free</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/legal">All policies</a><a href="mailto:goodnewsd55@gmail.com">goodnewsd55@gmail.com</a><a href="tel:+2349010902971">+234 901 090 2971</a></p>
+<small>© 2027 Wreddi. Made with care in Nigeria.</small></div></footer>
 <script>
-document.getElementById('year').textContent = new Date().getFullYear();
-function scrollToId(id){ const el = document.getElementById(id); if (el) el.scrollIntoView({ behavior:'smooth', block:'start' }); }
-
-// Already signed in? Point the buttons at the app instead of sign-up.
+// Opened as the installed app, or already signed in: same behaviour as before.
 (function(){
   let s = null; try { s = JSON.parse(localStorage.getItem('phq_session')); } catch(e) {}
-  // Opened as the installed app: skip the marketing page and go straight in.
+  const dest = s && s.role === 'admin' ? '/admin' : '/dashboard';
   const installed = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
-  if (installed) { location.replace(s && s.accessToken ? (s.role === 'admin' ? '/admin' : '/dashboard') : '/login'); return; }
+  if (installed) { location.replace(s && s.accessToken ? dest : '/login'); return; }
   if (!s || !s.accessToken) return;
-  const dest = s.role === 'admin' ? '/admin' : '/dashboard';
-  // Already logged in: one obvious button that takes them straight in; hide every sign-up / log-in prompt.
-  ['nav-login','hero-login','final-login','hero-hint','start'].forEach(id => { const e = document.getElementById(id); if (e) e.style.display = 'none'; });
-  const main = document.getElementById('nav-main'); main.href = dest; main.textContent = 'Open app';
-  ['hero-main','final-main'].forEach(id => { const a = document.getElementById(id); a.href = dest; a.innerHTML = '<i class="fa-solid fa-arrow-right"></i> Open Wreddi'; });
+  document.getElementById('nav-login').hidden = true;
+  document.querySelectorAll('.join').forEach(a => a.style.display = 'none');
+  ['nav-main','hero-main','final-main'].forEach(id => document.getElementById(id).href = dest);
 })();
+const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 // Pricing comes from /api/plans, so it always matches what the admin has configured. Numbers are only ever
 // formatted, never injected as HTML. Falls back to the default plan if the request fails.
@@ -435,41 +189,33 @@ function renderPricing(p){
   if (monthly && yearly && yearly.price === monthly.price * 10) alt = `${naira(yearly.price)}/year — 2 months free` + (alts.length > 1 ? ' · ' + alts.filter(a => !a.includes('/year')).join(' · ') : '');
   const wa = p.support && p.support.whatsapp ? `https://wa.me/${String(p.support.whatsapp).replace(/\D/g, '')}?text=${encodeURIComponent('Hi, I want to upgrade my Wreddi plan.')}` : '/register';
   const freeCard = priceCard('Free', '₦0', '/forever', 'Great for trying Wreddi out', [
-    `${lim(f.dailyQuestions)} practice questions a day`, `${lim(f.dailyAIQuizzes)} AI quizzes a day`, `${lim(f.dailyAIChatMessages)} AI chat messages a day`, `${lim(f.dailyNotes)} AI study notes a day`, 'Progress and weak-topic tracking',
+    `${lim(f.dailyQuestions)} practice questions a day`, `${lim(f.dailyAIQuizzes)} AI quiz${lim(f.dailyAIQuizzes) === 1 ? '' : 'zes'} a day`, `${lim(f.dailyAIChatMessages)} AI chat messages a day`, `${lim(f.dailyNotes)} AI study notes a day`, 'Progress and weak-topic tracking',
   ], '<a href="/register" class="btn sec">Start free</a>', false);
   const premCard = priceCard('Premium', lead ? naira(lead.price) : 'Ask us', lead ? '/' + PER[lead.key] : '', alt, [
     `${lim(pr.dailyQuestions)} practice questions`, `${lim(pr.dailyAIQuizzes)} AI quizzes`, `${lim(pr.dailyAIChatMessages)} AI chat messages`, `${lim(pr.dailyNotes)} AI study notes a day`, `${lim(pr.dailyFlashcards)} AI flashcard sets a day`, 'Full access to every feature',
   ], `<a href="${wa}" class="btn pri" ${wa.startsWith('http') ? 'target="_blank" rel="noopener"' : ''}>Upgrade via WhatsApp</a>`, true);
   document.getElementById('price-grid').innerHTML = freeCard + premCard;
-  observe();
 }
 fetch('/api/plans').then(r => r.ok ? r.json() : Promise.reject()).then(renderPricing).catch(() => renderPricing({
   tiers: { free: { dailyQuestions: 20, dailyAIQuizzes: 2, dailyAIChatMessages: 5, dailyNotes: 2 }, premium: { dailyQuestions: null, dailyAIQuizzes: null, dailyAIChatMessages: null, dailyNotes: 10, dailyFlashcards: 10 } },
   periods: [{ key:'monthly', price:2000 }, { key:'yearly', price:20000 }], support: {},
 }));
 
-// fade-up on scroll
-let io;
-function observe(){
-  document.querySelectorAll('.fx:not(.in)').forEach(el => {
-    if (!('IntersectionObserver' in window)) return el.classList.add('in');
-    io = io || new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .12 });
-    io.observe(el);
-  });
-}
-observe();
 
-// v1.9.1 Live course list: whatever courses are in the app right now, straight from /api/courses.
-(async function(){
-  try {
-    const r = await fetch('/api/courses'); if (!r.ok) return;
-    const list = await r.json(); if (!Array.isArray(list) || !list.length) return;
-    const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-    document.getElementById('courses-lead').textContent = list.length + ' course' + (list.length === 1 ? '' : 's') + ' and growing. Pick the ones you are taking this semester.';
-    document.getElementById('courses-chips').innerHTML = list.map(c => '<div class="chip fx"><i class="fa-solid fa-book"></i><span><b>' + esc(c.courseCode || c.key) + '</b>' + (c.courseTitle ? ' · ' + esc(c.courseTitle) : '') + '</span></div>').join('');
-    document.getElementById('courses').style.display = '';
-  } catch (e) { /* the section simply stays hidden */ }
-})();
+// University courses, live from the app's catalogue.
+fetch('/api/courses').then(r => r.ok ? r.json() : Promise.reject()).then(all => {
+  const list = all.filter(c => c.track !== 'secondary' && !c.disabled);
+  if (!list.length) throw 0;
+  document.getElementById('courses-lead').textContent = list.length + ' university course' + (list.length === 1 ? '' : 's') + ' available now.';
+  document.getElementById('courses-chips').innerHTML = list.map(c => '<li><b>' + esc(c.courseCode || c.key) + '</b> ' + esc(c.courseTitle || '') + '</li>').join('');
+}).catch(() => { document.getElementById('courses-lead').textContent = 'Sign in to see the course list.'; });
+
+// Latest published posts. The section keeps its blog button if there are none.
+fetch('/blog/latest.json').then(r => r.ok ? r.json() : Promise.reject()).then(d => {
+  const box = document.getElementById('posts'); if (!d.posts.length) return;
+  box.innerHTML = d.posts.map(p => '<a href="/blog/' + esc(p.slug) + '"><h3>' + esc(p.title) + '</h3><p>' + esc(p.summary) + '</p></a>').join('');
+  box.hidden = false;
+}).catch(() => {});
 </script>
 <script src="/js/a11y.js" defer></script>
 </body>
