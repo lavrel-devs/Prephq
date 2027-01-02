@@ -39,7 +39,7 @@
     const tabs = secTabs ? TABS.filter(t => ['/dashboard', '/chat', '/profile'].indexOf(t.href) >= 0).map(t => t.href === '/dashboard' ? Object.assign({}, t, { href: '/secondary' }) : t) : TABS;
     const esc = x => String(x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     // Desktop-only chrome (css/nest.css shows these at 1024px+; on phones they stay hidden)
-    const brand = '<a class="nest-brand" href="' + (((typeof PhqAuth !== 'undefined' && PhqAuth.getSession && (PhqAuth.getSession() || {}).track) === 'secondary') ? '/secondary' : '/dashboard') + '"><img src="/icons/logo-mark.png" alt=""><b>Wreddi</b></a>';
+    const brand = '<a class="nest-brand" href="' + (((typeof PhqAuth !== 'undefined' && PhqAuth.getSession && (PhqAuth.getSession() || {}).track) === 'secondary') ? '/secondary' : '/dashboard') + '"><img src="/icons/logo-mark.png?v=2" alt=""><b>Wreddi</b></a>';
     const user = `<a class="nest-user" href="/profile"><div class="av">${esc(nm.trim().charAt(0).toUpperCase())}</div><div style="min-width:0"><div class="nm">${esc(nm)}</div><div class="sb">${who.track === 'secondary' ? 'Secondary / JAMB' : 'University'}</div></div><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></a>`;
     // v1.13 desktop extras: Premium card (free plans only, see html[data-tier]), account links, Wrapped
     const extras = `

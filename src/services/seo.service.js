@@ -147,13 +147,14 @@ const ORGANIZATION = {
   '@id': ORG_ID,
   name: 'Wreddi',
   url: SITE_URL,
-  logo: SITE_URL + '/icons/logo-mark.png',
+  logo: SITE_URL + '/icons/logo-mark.png?v=2',
   description: 'A Nigerian study platform for secondary-school and university students.',
   email: 'goodnewsd55@gmail.com',
   telephone: '+2349010902971',
   foundingDate: '2026',
   sameAs: [
     'https://whatsapp.com/channel/0029VbD83jE60eBWYdgDeA36',
+    'https://www.tiktok.com/@wreddi.ng',
   ],
 };
 
@@ -238,7 +239,7 @@ function jsonLdFAQPage(path, entries) {
 
 // ── Open Graph + Twitter metadata ─────────────────────────────
 
-const OG_IMAGE = SITE_URL + '/icons/icon-512.png';
+const OG_IMAGE = SITE_URL + '/icons/icon-512.png?v=2';
 
 function openGraphTags(path) {
   const page = metaFor(path) || { title: 'Wreddi', desc: 'A Nigerian study platform for secondary-school and university students.' };

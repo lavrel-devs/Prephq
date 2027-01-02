@@ -34,10 +34,10 @@ ${tw}
 <script type="application/ld+json">${S.jsonLdWebSite()}</script>
 <script type="application/ld+json">${S.jsonLdWebPage(pagePath)}</script>
 ${breadcrumbs ? `<script type="application/ld+json">${breadcrumbs}</script>` : ''}
-<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
-<link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png">
-<link rel="shortcut icon" href="/icons/favicon.ico">
-<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png?v=2">
+<link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png?v=2">
+<link rel="shortcut icon" href="/icons/favicon.ico?v=2">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=2">
 <link rel="manifest" href="/manifest.json">
 <link rel="stylesheet" href="/vendor/fonts.css">
 <link rel="stylesheet" href="/css/glass.css">
@@ -65,7 +65,7 @@ function layout(pagePath, body, script) {
 ${headTags(pagePath)}
 </head>
 <body>
-<header class="lg-top"><a class="lg-brand" href="/">Wreddi</a><nav class="lg-nav" aria-label="Main">${nav}</nav></header>
+<header class="lg-top"><a class="lg-brand" href="/"><img src="/icons/logo-mark.png?v=2" alt="" width="28" height="28" style="vertical-align:middle;margin-right:8px">Wreddi</a><nav class="lg-nav" aria-label="Main">${nav}</nav></header>
 <main class="lg-wrap">
 ${body}
 </main>

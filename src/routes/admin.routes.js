@@ -490,7 +490,18 @@ router.get('/questions', async (req, res) => {
       if (courseDoc) { candidates.add(courseDoc.key); candidates.add(courseDoc.courseCode); }
       filter = { $or: [...candidates].map(c => ({ course: { $regex: new RegExp(`^${escapeRegex(c)}$`, 'i') } })) };
     }
-    const questions = await Question.find(filter).sort({ createdAt: -1 }).lean();
+    // Optional text search on the question itself.
+    const search = typeof req.query.search === 'string' ? req.query.search.trim().slice(0, 100) : '';
+    if (search) filter = { $and: [filter, { q: { $regex: new RegExp(escapeRegex(search), 'i') } }] };
+
+    // Always send one page, never the whole bank: thousands of rows freeze the admin panel.
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(200, Math.max(1, parseInt(req.query.limit, 10) || 50));
+    const [questions, total] = await Promise.all([
+      Question.find(filter).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit).lean(),
+      Question.countDocuments(filter),
+    ]);
+    res.set('X-Total-Count', String(total)); // total matches, for the pager
     res.json(questions);
   } catch (e) { res.status(500).json({ error: e.message }); }
 });

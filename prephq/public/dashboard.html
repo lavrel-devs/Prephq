@@ -2368,7 +2368,7 @@ function scheduleNotification(){
   target.setHours(hh,mm,0,0);
   if(target<=now)target.setDate(target.getDate()+1);
   setTimeout(()=>{
-    new Notification('PrepHQ — Study Reminder',{body:'Time to study! Open PrepHQ and hit your daily goal.',icon:'/icons/icon-192.png'});
+    new Notification('PrepHQ — Study Reminder',{body:'Time to study! Open PrepHQ and hit your daily goal.',icon:'/icons/icon-192.png?v=2'});
     scheduleNotification();
   },target-now);
 }

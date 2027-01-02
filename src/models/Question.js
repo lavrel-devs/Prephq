@@ -18,4 +18,7 @@ const QuestionSchema = new mongoose.Schema({
   createdAt: { type: Date, default: Date.now },
 });
 
+// Newest-first paging stays fast as the bank grows.
+QuestionSchema.index({ createdAt: -1 });
+
 module.exports = mongoose.model('Question', QuestionSchema);

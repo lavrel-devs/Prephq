@@ -7,10 +7,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#F3F4FC">
 <link rel="manifest" href="/manifest.json">
-<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
-<link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png">
-<link rel="shortcut icon" href="/icons/favicon.ico">
-<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png?v=2">
+<link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png?v=2">
+<link rel="shortcut icon" href="/icons/favicon.ico?v=2">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=2">
 <title>Wreddi — Exam Prep</title>
 <link rel="stylesheet" href="/vendor/fonts.css">
 <link rel="stylesheet" href="/vendor/fontawesome/css/all.min.css">
@@ -3162,7 +3162,7 @@ function scheduleNotification(){
   target.setHours(hh,mm,0,0);
   if(target<=now)target.setDate(target.getDate()+1);
   setTimeout(()=>{
-    new Notification('Wreddi — Study Reminder',{body:'Time to study! Open Wreddi and hit your daily goal.',icon:'/icons/icon-192.png'});
+    new Notification('Wreddi — Study Reminder',{body:'Time to study! Open Wreddi and hit your daily goal.',icon:'/icons/icon-192.png?v=2'});
     scheduleNotification();
   },target-now);
 }

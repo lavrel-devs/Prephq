@@ -26,7 +26,7 @@ function render(text) {
 
 function page({ title, desc, path, image, type = 'website', ld, body }) {
   const url = S.canonicalFor(path);
-  const img = image || S.SITE_URL + '/icons/icon-512.png';
+  const img = image || S.SITE_URL + '/icons/icon-512.png?v=2';
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -44,14 +44,14 @@ function page({ title, desc, path, image, type = 'website', ld, body }) {
 <meta property="og:site_name" content="Wreddi">
 <meta name="twitter:card" content="${image ? 'summary_large_image' : 'summary'}">
 ${ld ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>` : ''}
-<link rel="icon" href="/icons/favicon.ico">
+<link rel="icon" href="/icons/favicon.ico?v=2">
 <link rel="stylesheet" href="/vendor/fonts.css">
 <link rel="stylesheet" href="/css/tokens.css">
 <link rel="stylesheet" href="/css/legal.css">
 <style>.bl-img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:16px;margin:14px 0}.bl-item{display:block;text-decoration:none;margin:28px 0}.lg-wrap a.bl-item{color:var(--t1)}</style>
 </head>
 <body>
-<header class="lg-top"><a class="lg-brand" href="/">Wreddi</a><nav class="lg-nav" aria-label="Main"><a class="on" href="/blog">Blog</a><a href="/try">Try 10 questions</a><a href="/register">Sign up free</a></nav></header>
+<header class="lg-top"><a class="lg-brand" href="/"><img src="/icons/logo-mark.png?v=2" alt="" width="28" height="28" style="vertical-align:middle;margin-right:8px">Wreddi</a><nav class="lg-nav" aria-label="Main"><a class="on" href="/blog">Blog</a><a href="/try">Try 10 questions</a><a href="/register">Sign up free</a></nav></header>
 <main class="lg-wrap">
 ${body}
 </main>

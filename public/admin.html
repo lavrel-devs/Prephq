@@ -470,10 +470,10 @@ tbody td{padding:14px 16px;}
 }
 </style>
 <link rel="stylesheet" href="/css/admin-reference.css">
-<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
-<link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png">
-<link rel="shortcut icon" href="/icons/favicon.ico">
-<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png?v=2">
+<link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png?v=2">
+<link rel="shortcut icon" href="/icons/favicon.ico?v=2">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=2">
 </head>
 <body>
 <div class="glass-backdrop"></div>
@@ -490,7 +490,7 @@ tbody td{padding:14px 16px;}
 <!-- LOGIN -->
 <div id="login-screen">
   <div class="lc fade-up">
-    <div class="lc-logo"><svg viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg></div>
+    <div class="lc-logo"><img src="/icons/logo-mark.png?v=2" alt="Wreddi" style="width:100%;height:100%;border-radius:inherit"></div>
     <div class="lc-title">Wreddi Admin</div>
     <div class="lc-sub">Sign in to manage Wreddi</div>
     <div class="err" id="login-err">Invalid username or password.</div>
@@ -515,7 +515,7 @@ tbody td{padding:14px 16px;}
   <!-- Topbar -->
   <div class="topbar">
     <div class="tb-brand">
-      <div class="tb-dot"><svg viewBox="0 0 24 24"><path d="M12 3L1 9l11 6 9-4.91V17h2V9L12 3z"/></svg></div>
+      <img src="/icons/logo-mark.png?v=2" alt="" width="32" height="32">
       <span class="tb-name">Wreddi</span>
       <span class="tb-badge">Admin</span>
     </div>
@@ -535,7 +535,7 @@ tbody td{padding:14px 16px;}
   <div class="body">
     <!-- Sidebar -->
     <div class="sidebar" id="sidebar">
-      <div class="sidebar-brand"><img src="/icons/logo-mark.png" alt=""><span>Wreddi</span><small>ADMIN</small></div>
+      <div class="sidebar-brand"><img src="/icons/logo-mark.png?v=2" alt=""><span>Wreddi</span><small>ADMIN</small></div>
       <div class="nav-sec">Overview</div>
       <div class="nav-item on" data-v="dashboard" onclick="go('dashboard',this)">
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>Dashboard
@@ -764,9 +764,14 @@ tbody td{padding:14px 16px;}
         <!-- Course filter -->
         <div class="field" style="max-width:240px;margin-bottom:16px;">
           <label>Filter by Course</label>
-          <select id="q-course-filter" onchange="loadQuestions()">
+          <select id="q-course-filter" onchange="loadQuestions(1)">
             <option value="">All Courses</option>
           </select>
+        </div>
+
+        <div class="field" style="max-width:360px;margin-bottom:16px;">
+          <label for="q-search">Search questions</label>
+          <input class="f-input" id="q-search" type="search" placeholder="Type words from a question" oninput="searchQuestions()">
         </div>
 
         <div class="tw">
@@ -775,6 +780,11 @@ tbody td{padding:14px 16px;}
             <thead><tr><th>Course</th><th>Question</th><th>Options</th><th>Answer</th><th>Tag</th><th>Actions</th></tr></thead>
             <tbody id="q-body"></tbody>
           </table></div>
+          <div style="display:flex;gap:10px;align-items:center;justify-content:flex-end;padding:10px 18px;">
+            <button class="ab" id="q-prev" onclick="loadQuestions(qPage - 1)">Previous</button>
+            <span id="q-page" style="font-size:12px;color:var(--t3);"></span>
+            <button class="ab" id="q-next" onclick="loadQuestions(qPage + 1)">Next</button>
+          </div>
         </div>
       </div>
 
@@ -3745,32 +3755,55 @@ async function loadQuality() {
   } catch (e) { card.style.display = 'none'; }
 }
 
-async function loadQuestions() {
+const Q_LIMIT = 50;
+let qPage = 1, qTotal = 0, qRequest = 0, qTimer = null;
+
+// Wait until typing pauses before asking the server.
+function searchQuestions() {
+  clearTimeout(qTimer);
+  qTimer = setTimeout(() => loadQuestions(1), 300);
+}
+
+async function loadQuestions(page = qPage) {
+  const request = ++qRequest; // lets a slow, older reply be ignored
   try {
+    const params = new URLSearchParams({ page, limit: Q_LIMIT });
     const course = document.getElementById('q-course-filter').value;
-    const q = course ? `?course=${course}` : '';
-    const r = await adminFetch(`/api/admin/questions${q}`, { headers: {} });
-    allQuestions = await r.json();
+    const search = document.getElementById('q-search').value.trim();
+    if (course) params.set('course', course);
+    if (search) params.set('search', search);
+    const r = await adminFetch(`/api/admin/questions?${params}`, { headers: {} });
+    if (!r.ok) throw new Error('Request failed');
+    const list = await r.json();
+    if (request !== qRequest) return;
+    qTotal = Number(r.headers.get('X-Total-Count')) || list.length;
+    const pages = Math.max(1, Math.ceil(qTotal / Q_LIMIT));
+    if (page > pages) return loadQuestions(pages); // e.g. the last row on a page was deleted
+    qPage = page;
+    allQuestions = list;
     renderQuestions(allQuestions);
+    document.getElementById('q-page').textContent = `Page ${qPage} of ${pages}`;
+    document.getElementById('q-prev').disabled = qPage <= 1;
+    document.getElementById('q-next').disabled = qPage >= pages;
     if (!allCourses.length) loadCourses(); // make sure selects have data if this loaded first
   } catch(e) { toast('Failed to load questions'); }
 }
 
 function renderQuestions(list) {
-  document.getElementById('q-count').textContent = list.length + ' question' + (list.length!==1?'s':'') + ' (admin-added)';
+  document.getElementById('q-count').textContent = qTotal.toLocaleString() + ' question' + (qTotal!==1?'s':'') + ' (admin-added)';
   document.getElementById('q-body').innerHTML = list.length ? list.map(q => `
     <tr>
       <td><span class="badge b-brand">${courseLabel(q.course)}</span></td>
-      <td style="max-width:220px;font-size:13px">${q.q.slice(0,80)}${q.q.length>80?'…':''}</td>
-      <td style="font-size:11px;color:var(--t3)">${q.opts.map((o,i)=>`${String.fromCharCode(65+i)}.${o.slice(0,15)}`).join(' | ')}</td>
+      <td style="max-width:220px;font-size:13px">${escHtml(q.q.slice(0,80))}${q.q.length>80?'…':''}</td>
+      <td style="font-size:11px;color:var(--t3)">${q.opts.map((o,i)=>`${String.fromCharCode(65+i)}.${escHtml(o.slice(0,15))}`).join(' | ')}</td>
       <td style="font-weight:800;color:var(--ok)">${String.fromCharCode(65+q.ans)}</td>
-      <td>${q.tag?`<span class="badge b-teal">${q.tag}</span>`:'—'}</td>
+      <td>${q.tag?`<span class="badge b-teal">${escHtml(q.tag)}</span>`:'—'}</td>
       <td><div class="act-row">
         <button class="ab ab-edit" onclick="editQ('${q._id}')">Edit</button>
         <button class="ab ab-del" onclick="delQ('${q._id}')">Del</button>
       </div></td>
     </tr>`).join('')
-  : '<tr class="empty-row"><td colspan="6">No custom questions yet. Add some above!</td></tr>';
+  : '<tr class="empty-row"><td colspan="6">No questions found.</td></tr>';
 }
 
 function openAddQ() {
@@ -3887,7 +3920,7 @@ async function loadBulkRecent() {
   }
   body.innerHTML = `<div style="padding:32px;text-align:center;color:var(--t3);font-size:13px;"><i class="fa-solid fa-spinner fa-spin"></i> Loading…</div>`;
   try {
-    const r = await adminFetch(`/api/admin/questions?course=${key}`, { headers: {} });
+    const r = await adminFetch(`/api/admin/questions?course=${key}&limit=10`, { headers: {} });
     const list = (await r.json()).slice(0, 10);
     if (!list.length) {
       body.innerHTML = `<div style="padding:32px;text-align:center;color:var(--t4);font-style:italic;font-size:13px;">No questions for this course yet — add the first one.</div>`;

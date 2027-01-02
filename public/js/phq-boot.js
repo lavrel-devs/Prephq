@@ -53,7 +53,7 @@
       <div class="phq-boot-blob phq-boot-blob-a"></div>
       <div class="phq-boot-blob phq-boot-blob-b"></div>
       <div class="phq-boot-card">
-        <div class="phq-boot-mark"><i class="fa-solid fa-graduation-cap"></i></div>
+        <div class="phq-boot-mark"><img src="/icons/logo-mark.png?v=2" alt="Wreddi" style="width:100%;height:100%;border-radius:inherit"></div>
         <div class="phq-boot-word">Wreddi</div>
         <div class="phq-boot-bar"><div class="phq-boot-bar-fill"></div></div>
       </div>`;
