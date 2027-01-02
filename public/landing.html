@@ -113,6 +113,70 @@ footer{border-top:1px solid var(--bd);padding:40px 0;font-size:14px}footer a{dis
 @media(max-width:760px){.two,.row,.cols,.list,.price-grid{grid-template-columns:1fr}.two{gap:32px}section{padding:46px 0}.tbtn{display:none}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
+<style>
+/* Landing look: remove this block to return to the plain version. */
+body{overflow-x:hidden}ul:empty{display:none}
+nav{background:var(--bar);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){nav{background:var(--bar-solid)}}
+.links{scrollbar-width:none}.links::-webkit-scrollbar{display:none}.logo img{height:26px}
+.btn{border-radius:99px;transition:transform .18s,box-shadow .18s}.btn:not([disabled]):hover{transform:translateY(-2px)}
+.btn.pri{background:linear-gradient(105deg,#3A35D6,#6B3FE0);border-color:transparent;box-shadow:0 10px 26px rgba(74,58,218,.34)}
+h1,h2{font-weight:800}section{padding:80px 0}.kick{font-size:14px}
+
+/* Hero */
+main>section:first-child{position:relative;isolation:isolate;overflow:hidden;color:#fff;padding:78px 0 96px;
+ background:radial-gradient(620px 420px at 88% 8%,rgba(139,92,246,.55),transparent 70%),radial-gradient(560px 420px at -8% 92%,rgba(45,156,219,.42),transparent 70%),linear-gradient(155deg,#0F1240,#211C72 60%,#2D2390)}
+main>section:first-child::before{content:"";position:absolute;inset:0;z-index:-1;background-image:radial-gradient(rgba(255,255,255,.13) 1px,transparent 1px);background-size:26px 26px;-webkit-mask-image:linear-gradient(#000,transparent 75%);mask-image:linear-gradient(#000,transparent 75%)}
+main>section:first-child .kick{display:inline-block;color:#E4E2FF;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);border-radius:99px;padding:6px 14px;font-size:13px}
+h1{background:linear-gradient(100deg,#fff 35%,#B9B4FF 70%,#7FD4FF);-webkit-background-clip:text;background-clip:text;color:transparent;padding-bottom:.06em}
+main>section:first-child .lead{color:#D5D6F5}main>section:first-child .btns+small{color:#A9ACDA}
+main>section:first-child .btn{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.28);color:#fff}
+main>section:first-child .btn.pri{background:#fff;border-color:#fff;color:#2B27B5;box-shadow:0 12px 34px rgba(0,0,0,.3)}
+.mock{color:#10163A;gap:14px}.mock small{color:#626C8C}
+.mock .pane{background:#fff;border:0;border-radius:18px;box-shadow:0 24px 50px rgba(3,4,30,.42);animation:float 7s ease-in-out infinite}
+.mock .pane:nth-child(2){animation-delay:-1.5s}.mock .pane:nth-child(3){animation-delay:-3s}.mock .pane:nth-child(4){animation-delay:-4.5s;background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.22);box-shadow:none}
+.mock .opt{border-color:#E1E4F5}.mock .opt.ok{border-color:#217A57;background:#E3F4EC}.mock .bar{background:#E8E9F8}.mock .soon{color:#E4E2FF;border-color:rgba(255,255,255,.4)}
+@keyframes float{50%{transform:translateY(-7px)}}
+
+/* Growth areas */
+#explore .w{display:grid;grid-template-columns:1fr 1fr;gap:18px}#explore .w>:not(article){grid-column:1/-1}#explore .w>.lead{margin-bottom:12px!important}
+.row{grid-template-columns:1fr;gap:12px;align-content:start;border:1px solid var(--bd);border-radius:24px;padding:28px;background:var(--bg)}
+#learning{background:linear-gradient(150deg,var(--brand-lt),var(--bg) 70%)}#skills{background:linear-gradient(150deg,var(--teal-lt),var(--bg) 70%)}
+#opportunities{background:linear-gradient(150deg,var(--warn-lt),var(--bg) 70%)}#insights{background:linear-gradient(150deg,var(--purple-lt),var(--bg) 70%)}
+
+/* Study tools */
+#academics .list{gap:12px}#academics .list>div{border:1px solid var(--bd);border-radius:18px;padding:18px;background:var(--surf);box-shadow:var(--sh)}
+#academics .list>div::before{font:900 17px "Font Awesome 6 Free";color:var(--brand);background:var(--brand-lt);width:40px;height:40px;border-radius:12px;display:grid;place-items:center;margin-bottom:12px}
+#academics .list>:nth-child(1)::before{content:"\f46c"}#academics .list>:nth-child(2)::before{content:"\f304"}#academics .list>:nth-child(3)::before{content:"\f130"}
+#academics .list>:nth-child(4)::before{content:"\f02d"}#academics .list>:nth-child(5)::before{content:"\f0d0"}#academics .list>:nth-child(6)::before{content:"\f059"}
+#academics .list>:nth-child(7)::before{content:"\f249"}#academics .list>:nth-child(8)::before{content:"\f0c0"}#academics .list>:nth-child(9)::before{content:"\f06d"}
+#academics .two>.pane{position:sticky;top:130px;border-radius:24px;padding:24px;box-shadow:var(--sh-lg)}
+
+/* Exams, steps, posts */
+.cols{gap:16px}.cols>*{border:1px solid var(--bd);border-radius:20px;padding:24px;background:var(--bg);box-shadow:var(--sh)}
+a>h3{color:var(--brand)}.cols>a{transition:transform .18s}.cols>a:hover{transform:translateY(-4px)}
+#how .cols{counter-reset:s}#how .cols h3{font-size:18px}
+.chips li{border-radius:99px;background:var(--surf)}.alt .chips li{background:var(--bg)}
+.price-card{border-radius:24px;padding:30px 26px}.price-card.pop{box-shadow:0 20px 50px var(--brand-glow)}
+details{background:var(--bg);border:1px solid var(--bd);border-radius:14px;padding:0 18px;margin-bottom:10px}
+
+/* Dark bands */
+#advantage .w,main>section:last-child .w{background:linear-gradient(135deg,#1C1A66,#3A2FB8 70%,#6B3FE0);color:#fff;border-radius:28px;padding:48px 36px;max-width:1040px}
+:is(#advantage,main>section:last-child) :is(.kick,.lead,small,p){color:#DCDDFB}
+#advantage .list>div{border-color:rgba(255,255,255,.18)}
+:is(#advantage,main>section:last-child) .btn{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.3);color:#fff}
+main>section:last-child .w .btns .btn.pri:not(#_):not(#__){background:#fff;border-color:#fff;color:#2B27B5}
+
+@media(max-width:760px){
+ section{padding:52px 0}main>section:first-child{padding:44px 0 60px}#explore .w{grid-template-columns:1fr}
+ #academics .list{grid-template-columns:1fr 1fr;gap:10px}#academics .list p{font-size:13px}#academics .list>div{padding:14px}
+ #academics .two>.pane{position:static}.row{padding:22px}
+ #advantage .w,main>section:last-child .w{margin:0 12px;padding:32px 22px}
+}
+@media(max-width:420px){#academics .list{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.mock .pane{animation:none}.btn,.cols>a{transition:none}}
+html[data-lowpower] .mock .pane{animation:none}html[data-lowpower] nav{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--bar-solid)}
+</style>
 </head>
 <body>
 <nav aria-label="Main"><div class="w"><a class="logo" href="#top"><img class="wm-light" src="/icons/wreddi-wordmark.png" alt="Wreddi"><img class="wm-dark" src="/icons/wreddi-wordmark-white.png" alt=""></a>
