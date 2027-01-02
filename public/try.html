@@ -57,11 +57,26 @@ button:disabled{opacity:.5}
   }
   const link = text => { const a = el('a', text, 'btn main'); a.href = '/register'; return a; };
 
+  // one course a day, remembered on this device
+  const today = () => Math.floor((Date.now() + 3600000) / 86400000);   // Nigerian date, as on the server
+  function usedToday() {
+    try { const t = JSON.parse(localStorage.getItem('phq_try_day')); return t && t.day === today() ? t.course : ''; } catch (e) { return ''; }
+  }
+
   function start(key) {
+    const taken = usedToday();
+    if (taken && taken !== key) return used(taken);
     screen('Loading…', '', [], []);
     get('/api/try/questions?course=' + encodeURIComponent(key)).then(d => {
       course = d.course; list = d.questions; picks = list.map(() => null); at = 0; question();
+      try { localStorage.setItem('phq_try_day', JSON.stringify({ day: today(), course: key })); } catch (e) {}
     }).catch(() => fail('Could not load the questions.'));
+  }
+
+  function used(key) {
+    const c = courses.find(x => x.key === key);
+    screen('One free test a day', 'You’ve had today’s free test', [el('p', 'Create a free account to keep practising, or come back tomorrow.')],
+      [link('Create free account'), ...(c ? [button(`Retake ${c.code}`, () => start(c.key))] : [])]);
   }
 
   // pick, move on, and change your mind: nothing is marked until the end
@@ -93,7 +108,7 @@ button:disabled{opacity:.5}
     info.push(el('p', topics ? `${topics} topic${topics > 1 ? 's' : ''} pulled your score down.` : 'No weak topics in this set.'));
     const go = link(signedIn ? 'See my weak topics' : 'Sign up free to see your weak topics');
     if (signedIn) go.href = '/dashboard';
-    screen(course.code, `${course.code}: ${pct}% ready`, info, [go, button('Share and challenge a friend', () => share(pct)), button('Test another course', chooseCourse)]);
+    screen(course.code, `${course.code}: ${pct}% ready`, info, [go, button('Share and challenge a friend', () => share(pct))]);
   }
 
   function card(pct) {
