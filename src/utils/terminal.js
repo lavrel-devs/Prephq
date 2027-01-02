@@ -82,11 +82,7 @@ W   W   W  RRRR    EEEE   D   D  D   D    I
 
   footer() {
     console.log(
-      '\n' + chalk.hex('#64748B')('  WREDDI • IDEAS INTO REALITY.')
-    );
-
-    console.log(
-      chalk.hex('#475569')('  Built for students. Designed for progress.\n')
+      chalk.hex('#475569')('\n  Built for students. Designed for progress.\n')
     );
   }
 };

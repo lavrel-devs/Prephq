@@ -3,3 +3,4 @@ node_modules/
 *.log
 .DS_Store
 /bulk-upload-tool
+lighthouse-report.html

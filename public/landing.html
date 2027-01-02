@@ -190,10 +190,23 @@ main>section:last-child .w .btns .btn.pri:not(#_):not(#__){background:#fff;borde
 @media(max-width:420px){#academics .list{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.mock .pane{animation:none}.btn,.cols>a{transition:none}}
 html[data-lowpower] .mock .pane{animation:none}html[data-lowpower] nav{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--bar-solid)}
+
+/* Top bar: a floating frosted-glass pill with film grain */
+nav,html[data-lowpower] nav{background:none;border:0;backdrop-filter:none;-webkit-backdrop-filter:none;padding:10px 12px 0}
+nav .w{position:relative;overflow:hidden;border-radius:999px;background:rgba(255,255,255,.68);border:1px solid rgba(255,255,255,.75);box-shadow:0 0 0 1px rgba(16,24,40,.08),0 10px 30px rgba(16,24,40,.14),inset 0 1px 0 rgba(255,255,255,.8);backdrop-filter:blur(18px) saturate(180%);-webkit-backdrop-filter:blur(18px) saturate(180%);padding-left:20px;padding-right:12px}
+nav .w::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.22;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+[data-theme=dark] nav .w{background:rgba(18,24,40,.55);border-color:rgba(255,255,255,.14);box-shadow:0 10px 30px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.1)}
+nav.open .w{border-radius:28px}
+/* Show only the logo that matches the theme */
+.logo img.wm-dark{display:none}[data-theme=dark] .logo img.wm-light{display:none}[data-theme=dark] .logo img.wm-dark{display:block}
+.logo img,nav .logo img{height:36px;width:auto}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){nav .w{background:var(--bar-solid)}}
+html[data-lowpower] nav .w{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--bar-solid)}
+html{scroll-padding-top:90px}
 </style>
 </head>
 <body>
-<nav aria-label="Main"><div class="w"><a class="logo" href="#top"><img class="wm-light" src="/icons/wreddi-wordmark.png?v=2" alt="Wreddi"><img class="wm-dark" src="/icons/wreddi-wordmark-white.png?v=2" alt=""></a>
+<nav aria-label="Main"><div class="w"><a class="logo" href="#top"><img class="wm-light" src="/icons/wreddi-wordmark.png?v=3" alt="Wreddi"><img class="wm-dark" src="/icons/wreddi-wordmark-white.png?v=3" alt=""></a>
 <div class="links" id="menu"><a href="#explore">Explore</a><a href="#academics">Academics</a><a href="#skills">Skills &amp; Careers</a><a href="#opportunities">Opportunities</a><a href="/blog">Blog</a><a href="#top" class="m-theme" onclick="PhqTheme.toggle()">Light or dark mode</a></div>
 <div class="acts"><button class="tbtn" onclick="PhqTheme.toggle()" aria-label="Switch between light and dark"><svg id="theme-ico" viewBox="0 0 24 24" fill="currentColor" width="17" height="17"></svg></button><a href="/login" id="nav-login">Log in</a><a class="btn pri" href="/dashboard" id="nav-main">Open Wreddi</a>
 <button class="burger" type="button" aria-label="Menu" aria-controls="menu" aria-expanded="false"><i class="fa-solid fa-bars"></i></button></div></div></nav>
@@ -231,7 +244,7 @@ html[data-lowpower] .mock .pane{animation:none}html[data-lowpower] nav{backdrop-
 
 <section><div class="w"><h2>Your next step starts somewhere.</h2><p class="lead">Whether you’re preparing for an examination, working through university courses or exploring beyond the classroom, there’s something worth building. Start with Wreddi.</p><div class="btns"><a class="btn pri" href="/dashboard" id="final-main">Open Wreddi</a><a class="btn" href="#explore">Explore the student experience</a></div><small>Free to start. No card required.</small></div></section>
 </main>
-<footer><div class="w"><b>Wreddi</b><p class="kick">Ideas into reality.</p>
+<footer><div class="w"><b>Wreddi</b>
 <p style="margin:14px 0"><a href="#explore">Explore</a><a href="#academics">Academics</a><a href="#skills">Skills &amp; Careers</a><a href="#opportunities">Opportunities</a><a href="/blog">Blog</a><a href="/about">About</a><a href="/contact">Contact</a><a href="/jamb">JAMB</a><a href="/waec">WAEC</a><a href="/neco">NECO</a><a href="/pricing">Pricing</a><a href="/faq">FAQ</a></p>
 <p><a href="/login">Log in</a><a class="join" href="/register">Sign up free</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/legal">All policies</a><a href="mailto:hello@wreddi.com.ng">hello@wreddi.com.ng</a><a href="tel:+2349010902971">+234 901 090 2971</a></p>
 <small>© 2027 Wreddi. Made with care in Nigeria.</small></div></footer>

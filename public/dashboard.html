@@ -1662,6 +1662,7 @@ body .cg{gap:14px;}
   </div>
 </div>
 
+<script src="/vendor/dompurify/purify.min.js"></script>
 <script src="/questions.js"></script>
 <script>
 /* ══════════════════════════════════════════════════════════════
@@ -4669,7 +4670,7 @@ function renderNoteBody(t){
     else { closeList(); if(l.trim()) out += `<p>${l}</p>`; }
   }
   closeList();
-  return out;
+  return window.DOMPurify ? DOMPurify.sanitize(out) : out; // second safety net
 }
 
 // Course Notes = reading only. A list of the notes for a course, then a reader. (No practice links —

@@ -13,6 +13,7 @@ const { awardQuiz } = require('./rank.service');
 const GeneratedQuestion = require('../models/GeneratedQuestion');
 const Notification = require('../models/Notification');
 const FlashcardProgress = require('../models/FlashcardProgress');
+const { applyReview } = require('../utils/schedule');
 const TelegramReminder = require('../models/TelegramReminder');
 const { chat: tutorChat } = require('./brainiac.service');
 const { progress14, watDay } = require('./study.service');
@@ -475,8 +476,8 @@ async function flashcardCallback(chatId, callback) {
   if (!deck.revealed) return answerCallback(callback.id, 'Reveal the answer first.');
   const quality = Number(action); if (![0, 1, 2, 3].includes(quality)) return answerCallback(callback.id, 'Invalid review.');
   const p = await FlashcardProgress.findOneAndUpdate({ matric: deck.student, questionId: q._id }, { $setOnInsert: { course: deck.course } }, { upsert: true, new: true, setDefaultsOnInsert: true });
-  if (quality === 0) { p.repetitions = 0; p.interval = 0; p.dueDate = new Date(Date.now() + 10 * 60 * 1000); } else { p.repetitions += 1; p.interval = p.repetitions === 1 ? [0, 1, 2, 4][quality] : Math.max(p.interval + 1, Math.round(p.interval * (p.easeFactor || 2.5))); p.dueDate = new Date(Date.now() + p.interval * 86400000); }
-  p.lastReviewed = new Date(); p.lastQuality = quality; await p.save(); await answerCallback(callback.id, 'Saved');
+  applyReview(p, quality);
+  await p.save(); await answerCallback(callback.id, 'Saved');
   deck.index++; deck.revealed = false;
   if (deck.index >= deck.questions.length) { flashcards.delete(chatKey(chatId)); return send(chatId, 'Flashcard session complete. Your review schedule has been saved.'); }
   return sendFlashcard(chatId);

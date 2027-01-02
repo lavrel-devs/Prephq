@@ -16,6 +16,12 @@ const FlashcardProgressSchema = new mongoose.Schema({
   repetitions:  { type: Number, default: 0 },
   dueDate:      { type: Date, default: Date.now }, // due immediately until first review
   lastReviewed: { type: Date, default: null },
+  // FSRS memory state (ts-fsrs)
+  stability:     { type: Number, default: 0 },
+  difficulty:    { type: Number, default: 0 },
+  state:         { type: Number, default: 0 },
+  lapses:        { type: Number, default: 0 },
+  learningSteps: { type: Number, default: 0 },
   lastQuality:  { type: Number, default: null }, // 0-3, last self-rating (Again/Hard/Good/Easy)
 });
 

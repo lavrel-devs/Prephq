@@ -1833,6 +1833,7 @@ tbody td{padding:14px 16px;}
 
 <script src="/js/auth-guard.js"></script>
 <script src="/vendor/chartjs/chart.umd.js"></script>
+<script src="/vendor/dompurify/purify.min.js"></script>
 <script src="/js/admin-ui.js"></script>
 <script src="/js/admin-secondary.js"></script>
 <script src="/js/admin-system.js"></script>
@@ -2774,7 +2775,7 @@ function renderNoteHtml(t){
     else if(/^\s*[-•]\s+/.test(l)){ if(!inList){ out+='<ul style="margin:4px 0 8px 18px;padding:0;">'; inList=true; } out+=`<li>${l.replace(/^\s*[-•]\s+/,'')}</li>`; }
     else { close(); if(l.trim()) out+=`<p style="margin:0 0 8px;">${l}</p>`; }
   }
-  close(); return out;
+  close(); return window.DOMPurify ? DOMPurify.sanitize(out) : out;
 }
 function toggleNotePreview(){
   const el = document.getElementById('note-preview');

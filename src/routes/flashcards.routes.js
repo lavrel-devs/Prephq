@@ -2,6 +2,7 @@ const express = require('express');
 const Student = require('../models/Student');
 const Question = require('../models/Question');
 const FlashcardProgress = require('../models/FlashcardProgress');
+const { applyReview } = require('../utils/schedule');
 const { requireStudent } = require('../middleware/auth');
 const { generateQuiz } = require('../services/groq.service');
 const { checkDailyLimit, incrementDailyUsage, usageSnapshot } = require('../services/tier.service');
@@ -159,8 +160,8 @@ async function generateHandler(req, res) {
 
 // POST /api/flashcards/review  { questionId, course, quality }
 // quality: 0 = Again, 1 = Hard, 2 = Good, 3 = Easy — drives a simple
-// SM-2-style schedule. "Again" always resets the card to be seen
-// again within the same day; everything else grows the interval.
+// FSRS schedule (utils/schedule.js). "Again" brings the card back
+// within minutes; better ratings wait longer.
 router.post('/review', requirePaidTier, async (req, res) => {
   try {
     const matric = req.student.sub;
@@ -175,20 +176,7 @@ router.post('/review', requirePaidTier, async (req, res) => {
       { upsert: true, new: true, setDefaultsOnInsert: true },
     );
 
-    if (quality === 0) {
-      p.repetitions = 0;
-      p.interval = 0;
-      p.easeFactor = Math.max(1.3, p.easeFactor - 0.2);
-      p.dueDate = new Date(Date.now() + 10 * 60 * 1000); // resurface in 10 minutes
-    } else {
-      p.repetitions += 1;
-      p.easeFactor = Math.max(1.3, p.easeFactor + (0.1 - (3 - quality) * (0.08 + (3 - quality) * 0.02)));
-      if (p.repetitions === 1) p.interval = quality === 1 ? 1 : quality === 2 ? 2 : 4;
-      else p.interval = Math.max(p.interval + 1, Math.round(p.interval * p.easeFactor)); // always grows — rounding used to freeze 1-day cards at 1 day forever
-      p.dueDate = new Date(Date.now() + p.interval * 24 * 60 * 60 * 1000);
-    }
-    p.lastReviewed = new Date();
-    p.lastQuality = quality;
+    applyReview(p, quality); // FSRS schedule
     await p.save();
 
     res.json({ interval: p.interval, dueDate: p.dueDate, easeFactor: p.easeFactor });
