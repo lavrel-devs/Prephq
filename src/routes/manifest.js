@@ -13,6 +13,7 @@ module.exports = function mountRoutes(app) {
   app.use('/api/admin', require('./admin/admin.admins.routes'));
   app.use('/api/admin', require('./admin/admin.activity.routes'));
   app.use('/api/admin', require('./admin.routes'));
+  app.use('/api/admin', require('./admin/admin.blog.routes'));
   app.use('/api/admin', require('./admin/admin.plansettings.routes'));
   app.use('/api/admin', require('./admin/admin.contests.routes'));
   app.use('/api/admin', require('./admin/admin.users.routes'));

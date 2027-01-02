@@ -19,7 +19,7 @@ const withTimeout = (promise, ms) => Promise.race([
   new Promise((_, rej) => setTimeout(() => rej(new Error(`timed out after ${ms}ms`)), ms).unref()),
 ]);
 
-module.exports = function seoPublic({ Course, dbWaitMs = DB_WAIT_MS, getConfig = () => CFG.get() } = {}) {
+module.exports = function seoPublic({ Course, BlogPost, dbWaitMs = DB_WAIT_MS, getConfig = () => CFG.get() } = {}) {
   const router = express.Router();
 
   router.get('/robots.txt', (req, res) => {
@@ -208,6 +208,16 @@ All public pages are accessible without authentication. No API keys, internal en
   router.get('/sitemap.xml', async (req, res) => {
     const cfg = await liveConfig();
     const entries = S.staticEntries().filter(e => !['jamb', 'waec', 'neco'].some(k => examOff(cfg, k) && e.loc === S.canonicalFor('/' + k)));
+    // other real public pages, then the blog and every published post
+    const EXTRA = { '/try': 'try.html', '/register': 'register.html', '/about': 'about.html', '/contact': 'contact.html', '/terms': 'legal/terms.html', '/privacy': 'legal/privacy.html' };
+    entries.push(...Object.entries(EXTRA).map(([x, f]) => ({ loc: S.canonicalFor(x), lastmod: S.pageLastmod({ sources: ['public/' + f] }) })));
+    if (BlogPost) try {
+      const posts = await withTimeout(BlogPost.find({ published: true }).select({ slug: 1, updatedAt: 1 }).lean(), dbWaitMs);
+      entries.push({ loc: S.canonicalFor('/blog'), lastmod: S.isoDate(Math.max(0, ...posts.map(x => new Date(x.updatedAt).getTime())) || Date.now()) });
+      entries.push(...posts.map(x => ({ loc: S.canonicalFor('/blog/' + x.slug), lastmod: S.isoDate(x.updatedAt) })));
+    } catch (e) {
+      console.error('[sitemap] blog query failed:', e.message);
+    }
     if (Course) {
       try {
         const docs = await withTimeout(

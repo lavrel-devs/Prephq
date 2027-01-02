@@ -416,7 +416,8 @@ app.use('/w', require('./src/routes/embed.public'));
 
 app.use(require('./src/services/seo.service').privateNoindex);
 
-app.use(require('./src/routes/seo.public')({ Course }));
+app.use(require('./src/routes/blog.public'));
+app.use(require('./src/routes/seo.public')({ Course, BlogPost: require('./src/models/BlogPost') }));
 
 // ══════════════════════════════════════════════════════════════
 // CLEAN ROUTES

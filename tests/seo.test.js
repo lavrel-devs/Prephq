@@ -52,7 +52,7 @@ const keepAlive = setInterval(() => {}, 1000);
   assert.strictEqual(r.body, 'User-agent: *\nContent-Signal: search=yes, ai-input=yes, ai-train=no\nAllow: /\nDisallow: /dashboard\nDisallow: /profile\nDisallow: /api/\nDisallow: /login\n\nSitemap: https://wreddi.com.ng/sitemap.xml\n');
 
   // ── 2. sitemap.xml ─────────────────────────────────────────
-  const STATIC = ['/', '/jamb', '/waec', '/neco', '/pricing', '/faq'].map(p => 'https://wreddi.com.ng' + p);
+  const STATIC = ['/', '/jamb', '/waec', '/neco', '/pricing', '/faq', '/try', '/register', '/about', '/contact', '/terms', '/privacy'].map(p => 'https://wreddi.com.ng' + p);
   const locs = xml => [...xml.matchAll(/<loc>([^<]*)<\/loc>/g)].map(m => m[1]);
   const checkXml = xml => {
     assert.ok(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>'));

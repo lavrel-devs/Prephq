@@ -28,6 +28,7 @@ const AREAS = [
   { key: 'links',         label: 'Short links',             desc: 'Create, edit, switch off and delete short links, and see how many times each was opened' },
   // v1.19 Web pages
   { key: 'sites',         label: 'Web pages',               desc: 'Create, edit, switch off and delete web pages that show another website under our domain' },
+  { key: 'blog',          label: 'Blog',                    desc: 'Write, publish and delete public blog posts' },
   { key: 'email',         label: 'Email',                   desc: 'Send offers and updates to students who opted in, and see (not change) opt-in status' },
   { key: 'access',        label: 'Access control',          desc: 'Block network addresses, see and end student sessions' },
 ];
@@ -40,6 +41,7 @@ const RULES = [
   [/^\/support(\/|$)/, ['support']],
   [/^\/followups(\/|$)/, ['students']],
   [/^\/course-notes(\/|$)/, ['courses']],
+  [/^\/blog(\/|$)/, ['blog']],
   [/^\/source-pages(\/|$)/, ['courses']],
   [/^\/admins(\/|$)/, 'FULL'],
   [/^\/activity(\/|$)/, 'OWNER'],

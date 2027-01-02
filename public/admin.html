@@ -579,6 +579,9 @@ tbody td{padding:14px 16px;}
       <div class="nav-item" data-v="followups" onclick="go('followups',this)">
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>Follow-ups
       </div>
+      <div class="nav-item" data-v="blog" onclick="go('blog',this)">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 17.25V21h3.75L17.8 9.94l-3.75-3.75zM20.7 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75z"/></svg>Blog
+      </div>
       <div class="nav-item" data-v="course-notes" onclick="go('course-notes',this)">
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 4h5v8l-2.5-1.5L6 12V4z"/></svg>Course Notes
       </div>
@@ -1259,6 +1262,7 @@ tbody td{padding:14px 16px;}
       </div>
 
       <!-- ═══ COURSE NOTES ══════════════════════════════════ -->
+      <div id="v-blog" class="view"></div>
       <div id="v-course-notes" class="view">
         <div class="ph"><div><div class="ph-title">Course Notes</div><div class="ph-sub">Notes and topic outlines students read inside each course</div></div>
           <button class="btn-main" style="width:auto;padding:9px 18px;font-size:13px;" onclick="openNoteModal()">+ New Note</button></div>
@@ -1826,6 +1830,7 @@ tbody td{padding:14px 16px;}
 <script src="/js/admin-links.js"></script>
 <script src="/js/admin-sites.js"></script>
 <script src="/js/admin-email.js"></script>
+<script src="/js/admin-blog.js"></script>
 <script src="/js/pdf-extract.js"></script>
 <script src="/js/admin-sources.js"></script>
 <script>
@@ -2073,7 +2078,7 @@ const VIEW_AREA = {
   dashboard:'analytics', analytics:'analytics', students:'students', payments:'payments',
   courses:'courses', questions:'questions', 'bulk-upload':'questions', 'ai-review':'questions', contests:'contests', recurring:'contests',
   announcements:'announcements', 'plan-settings':'settings', admins:'FULL', activity:'OWNER', support:'support', followups:'students', 'course-notes':'courses',
-  secondary:'secondary', security:'students', system:'system', command:'COMMAND', links:'links', sites:'sites', sources:'courses', email:'email',
+  secondary:'secondary', security:'students', system:'system', command:'COMMAND', links:'links', sites:'sites', sources:'courses', email:'email', blog:'blog',
 };
 function canView(area){
   if(area==='COMMAND') return ['analytics','bulk','crm','data','access'].some(a => canView(a));   // v1.15 Command centre: any of its four tools
@@ -3050,6 +3055,7 @@ function go(v, el) {
   if(v==='sites') AdminSites.open();
   if(v==='email') AdminEmail.open();
   if(v==='sources') AdminSources.open();
+  if(v==='blog') AdminBlog.open();
   if(v==='followups') loadFollowups();
   if(v==='course-notes') loadJob();
   if(v==='course-notes') loadNotesAdmin();
