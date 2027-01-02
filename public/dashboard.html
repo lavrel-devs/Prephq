@@ -4675,6 +4675,85 @@ function renderNoteBody(t){
 // Course Notes = reading only. A list of the notes for a course, then a reader. (No practice links —
 // practice questions live in the rest of the app.)
 let cnList = [], cnCourseKey = '', myNotes = [], myNoteOpts = null, myNoteBusy = false;
+// Notes are kept in memory so switching course or tapping "All notes" is instant. Anything older than
+// CN_FRESH_MS is shown straight away and then quietly refreshed.
+const CN_FRESH_MS = 2 * 60 * 1000;
+let cnCache = {}, cnPending = {}, cnShared = null, cnSharedPending = null, cnOwner = null, cnPrefetching = false;
+
+async function cnJson(url){
+  const r = await PhqAuth.authFetch(url, {}, 'student');
+  return { ok: r.ok, d: await r.json().catch(()=>({})) };
+}
+function cnForget(key){ delete cnCache[key]; delete cnPending[key]; cnShared = null; cnSharedPending = null; }
+function cnFresh(x){ return !!x && Date.now() - x.at < CN_FRESH_MS; }
+
+function cnLoadCourse(key){
+  if(cnPending[key]) return cnPending[key];
+  const q = encodeURIComponent(key);
+  const p = Promise.all([cnJson(`/api/course-notes/${q}`), cnJson(`/api/my-notes?course=${q}`).catch(()=>null)]).then(([n, mine])=>{
+    const fail = !n.ok ? (n.d.error || 'Could not load') : !Array.isArray(n.d.notes) ? 'Course notes are being updated. Please try again in a moment.' : '';
+    if(fail) throw Object.assign(new Error(fail), { shown: fail });
+    const entry = { at: Date.now(), course: n.d.course, notes: n.d.notes, mine: mine && mine.ok ? (mine.d.notes || []) : (cnCache[key]?.mine || []) };
+    if(cnPending[key] === p) cnCache[key] = entry;
+    return entry;
+  }).finally(()=>{ if(cnPending[key] === p) delete cnPending[key]; });
+  return (cnPending[key] = p);
+}
+// Note counts and today's allowance are the same for every course.
+function cnLoadShared(){
+  if(cnFresh(cnShared)) return Promise.resolve();
+  if(cnSharedPending) return cnSharedPending;
+  const p = Promise.all([cnJson('/api/course-notes').catch(()=>null), cnJson('/api/my-notes/options').catch(()=>null)]).then(([c, o])=>{
+    if(cnSharedPending !== p) return;
+    cnShared = { at: c && c.ok ? Date.now() : 0, counts: c && c.ok ? (c.d.counts || {}) : null, opts: o && o.ok ? o.d : null };
+  }).finally(()=>{ if(cnSharedPending === p) cnSharedPending = null; });
+  return (cnSharedPending = p);
+}
+// Fetch the other courses one at a time, so the next one picked is already there.
+async function cnPrefetch(){
+  const c = navigator.connection;
+  if(cnPrefetching || (c && (c.saveData || /(^|-)2g$/.test(c.effectiveType || '')))) return;
+  cnPrefetching = true;
+  for(const k of Object.keys(COURSES).slice(0, 12)){
+    if(!cnCache[k]){ try{ await cnLoadCourse(k); }catch(e){ /* loaded again when picked */ } }
+  }
+  cnPrefetching = false;
+}
+
+function cnRenderList(cur, error){
+  const box = document.getElementById('cn-body');
+  const keys = Object.keys(COURSES);
+  const entry = cnCache[cur], counts = cnShared && cnShared.counts;
+  const count = k => !counts ? '' : counts[k] ? ` (${counts[k]} note${counts[k]===1?'':'s'})` : ' (no notes yet)';
+  const chips = `<label class="cn-pick"><span>Course</span><select class="f-input" onchange="openCourseNotes(this.value)">${keys.map(k=>`<option value="${escapeHtml(k)}"${k===cur?' selected':''}>${escapeHtml(COURSES[k].code)}${count(k)}</option>`).join('')}</select></label>`;
+  let html;
+  if(!entry){
+    html = chips + `<div class="np-empty">${error ? escapeHtml(error) : 'Loading…'}</div>`;
+  } else {
+    myNoteOpts = cnShared ? cnShared.opts : null;
+    myNotes = entry.mine;
+    cnList = entry.notes;
+    const d = entry;
+    html = chips + (d.notes.length
+      ? `<div class="np-h">${escapeHtml(d.course.code)} — ${d.notes.length} note${d.notes.length===1?'':'s'}</div>` + d.notes.map((n,i)=>`
+        <div class="np-card np-row" style="cursor:pointer;" onclick="openNoteReader(${i})">
+          <div class="np-check on" style="font-size:12px;">${i+1}</div>
+          <div style="flex:1;min-width:0;"><div style="font-weight:700;font-size:14.5px;">${escapeHtml(n.title)}</div><div style="font-size:12px;color:var(--t3);margin-top:2px;">${n.readMinutes} min read</div></div>
+          <div style="color:var(--t4);font-size:18px;">›</div></div>`).join('')
+      : `<div class="np-card np-empty">No notes for ${escapeHtml(d.course.code)} yet — they'll appear here as soon as they're published.</div>`)
+      + myNotesBlock(d.course.code);
+  }
+  // A background refresh that changes nothing must not wipe what the student is typing.
+  if(box.querySelector('.cn-pick') && box._cnHtml === html) return;
+  const typed = document.getElementById('mn-topic')?.value, depth = document.getElementById('mn-depth')?.value;
+  const sameCourse = box._cnKey === cur;
+  box.innerHTML = html; box._cnHtml = html; box._cnKey = cur;
+  if(sameCourse && typed && document.getElementById('mn-topic')){
+    document.getElementById('mn-topic').value = typed;
+    document.getElementById('mn-depth').value = depth;
+  }
+}
+
 async function openCourseNotes(key){
   if(!paywallFeature('courseNotes', 'Course notes are a Premium feature.')) return;
   showScr('course-notes');
@@ -4683,31 +4762,22 @@ async function openCourseNotes(key){
   const cur = (typeof key==='string' && COURSES[key]) ? key : (cnCourseKey && COURSES[cnCourseKey] ? cnCourseKey : keys[0]);
   cnCourseKey = cur || '';
   if(!cur){ box.innerHTML = '<div class="np-empty">Register for courses to see their notes.</div>'; return; }
-  box.innerHTML = '<div class="np-empty">Loading…</div>';
-  try{
-    const [cr, nr, mo, mn] = await Promise.all([
-      PhqAuth.authFetch('/api/course-notes', {}, 'student'),
-      PhqAuth.authFetch(`/api/course-notes/${encodeURIComponent(cur)}`, {}, 'student'),
-      PhqAuth.authFetch('/api/my-notes/options', {}, 'student').catch(()=>null),
-      PhqAuth.authFetch(`/api/my-notes?course=${encodeURIComponent(cur)}`, {}, 'student').catch(()=>null),
-    ]);
-    myNoteOpts = (mo && mo.ok) ? await mo.json() : null;
-    myNotes = (mn && mn.ok) ? ((await mn.json()).notes || []) : [];
-    const counts = cr.ok ? (await cr.json()).counts || {} : {};
-    const chips = `<label class="cn-pick"><span>Course</span><select class="f-input" onchange="openCourseNotes(this.value)">${keys.map(k=>`<option value="${escapeHtml(k)}"${k===cur?' selected':''}>${escapeHtml(COURSES[k].code)}${counts[k]?` (${counts[k]} note${counts[k]===1?'':'s'})`:' (no notes yet)'}</option>`).join('')}</select></label>`;
-    const d = await nr.json();
-    if(!nr.ok){ box.innerHTML = chips + `<div class="np-empty">${escapeHtml(d.error||'Could not load')}</div>`; return; }
-    if(!Array.isArray(d.notes)){ box.innerHTML = chips + '<div class="np-card np-empty">Course notes are being updated. Please try again in a moment.</div>'; return; }
-    cnList = d.notes;
-    box.innerHTML = chips + (d.notes.length
-      ? `<div class="np-h">${escapeHtml(d.course.code)} — ${d.notes.length} note${d.notes.length===1?'':'s'}</div>` + d.notes.map((n,i)=>`
-        <div class="np-card np-row" style="cursor:pointer;" onclick="openNoteReader(${i})">
-          <div class="np-check on" style="font-size:12px;">${i+1}</div>
-          <div style="flex:1;min-width:0;"><div style="font-weight:700;font-size:14.5px;">${escapeHtml(n.title)}</div><div style="font-size:12px;color:var(--t3);margin-top:2px;">${n.readMinutes} min read</div></div>
-          <div style="color:var(--t4);font-size:18px;">›</div></div>`).join('')
-      : `<div class="np-card np-empty">No notes for ${escapeHtml(d.course.code)} yet — they'll appear here as soon as they're published.</div>`)
-      + myNotesBlock(d.course.code);
-  }catch(e){ box.innerHTML = '<div class="np-empty">Could not connect. Please try again.</div>'; }
+  const owner = curUser?.matric || '';
+  if(owner !== cnOwner){ cnCache = {}; cnPending = {}; cnShared = null; cnSharedPending = null; cnOwner = owner; }
+  box._cnHtml = null;
+  cnRenderList(cur);
+  box.scrollTop = 0;
+  // Only redraw if the student is still looking at this course's list (not a note they've opened since).
+  const stillHere = () => cnCourseKey === cur && !!box.querySelector('.cn-pick');
+  if(!(cnFresh(cnCache[cur]) && cnFresh(cnShared))){
+    try{
+      await Promise.all([cnLoadCourse(cur), cnLoadShared()]);
+      if(stillHere()) cnRenderList(cur);
+    }catch(e){
+      if(stillHere() && !cnCache[cur]) cnRenderList(cur, e.shown || 'Could not connect. Please try again.');
+    }
+  }
+  cnPrefetch();
 }
 // ── Write-your-own notes (limited per day; the AI writes notes on any topic you type) ──
 // ". 1 left today" for a capped plan, nothing for an unlimited one.
@@ -4725,7 +4795,7 @@ function myNotesBlock(code){
         <option value="standard" selected>Standard notes</option>
         <option value="detailed">Detailed + worked examples + self-test</option>
       </select>
-      <button class="np-btn" id="mn-btn" style="width:100%;padding:12px;" onclick="generateMyNote()">Write my notes</button>
+      <button class="np-btn" id="mn-btn" style="width:100%;padding:12px;" onclick="generateMyNote()"${myNoteBusy?' disabled':''}>Write my notes</button>
     </div>` + (myNotes.length ? myNotesList() : '');
 }
 function myNotesList(){
@@ -4747,9 +4817,10 @@ async function generateMyNote(){
     const r = await PhqAuth.authFetch('/api/my-notes/generate', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ course: cnCourseKey, topic, depth }) }, 'student');
     const d = await r.json().catch(()=>({}));
     if(d.code === 'LIMIT_REACHED' && curUser.tier !== 'premium'){ showPaywall(d.error); }
-    else if(!r.ok){ toast(d.error || 'Could not write the notes'); if(d.code === 'NOTE_EXISTS') openCourseNotes(cnCourseKey); }
+    else if(!r.ok){ toast(d.error || 'Could not write the notes'); if(d.code === 'NOTE_EXISTS'){ cnForget(cnCourseKey); openCourseNotes(cnCourseKey); } }
     else {
       toast(d.cached ? 'You already have these notes, so none of today’s limit was used' : `Notes ready${leftToday(d.usage)}`);
+      cnForget(cnCourseKey);
       await openCourseNotes(cnCourseKey);
       const i = myNotes.findIndex(n => String(n.id) === String(d.note.id)); if(i >= 0) openMyNote(i);
       return;
@@ -4773,7 +4844,7 @@ function openMyNote(i){
 async function deleteMyNote(i){
   const n = myNotes[i]; if(!n || !confirm('Delete these notes? Writing them again uses your daily limit.')) return;
   const r = await PhqAuth.authFetch(`/api/my-notes/${n.id}`, { method:'DELETE' }, 'student');
-  toast(r.ok ? 'Deleted' : 'Could not delete'); openCourseNotes(cnCourseKey);
+  toast(r.ok ? 'Deleted' : 'Could not delete'); cnForget(cnCourseKey); openCourseNotes(cnCourseKey);
 }
 function openNoteReader(i){
   const n = cnList[i]; if(!n) return;
@@ -4971,10 +5042,34 @@ function voiceQuizFinished(sum){
   if(typeof refreshStats === 'function') refreshStats();
 }
 
+// Slide the new screen in from the side its tab sits on: a tab further right enters from the right,
+// a tab further left enters from the left. Numbers follow the order in js/shared-nav.js.
+const TAB_ORDER = { home:0, 'view-secondary':0, 'course-notes':2, 'notes-screen':2, 'view-contests':3, 'view-study-rooms':4, 'view-chat':5, 'view-profile':6 };
+let slideFrom;
+function queueTabSlide(from){
+  // Some taps pass through Home on the way (e.g. Contests → Notes), so wait a frame and compare
+  // where we started with where we ended up.
+  if(slideFrom !== undefined) return;
+  slideFrom = from;
+  requestAnimationFrame(()=>{
+    const a = TAB_ORDER[slideFrom]; slideFrom = undefined;
+    const el = document.querySelector('.scr.on'), b = el && TAB_ORDER[el.id];
+    document.querySelectorAll('.tab-in-right,.tab-in-left').forEach(x=>x.classList.remove('tab-in-right','tab-in-left'));
+    if(a === undefined || b === undefined || a === b || document.documentElement.hasAttribute('data-lowpower')) return;
+    const cls = b > a ? 'tab-in-right' : 'tab-in-left';
+    el.classList.add(cls);
+    el.addEventListener('animationend', function done(e){
+      if(e.target !== el) return;
+      el.classList.remove(cls); el.removeEventListener('animationend', done);
+    });
+  });
+}
+
 function showScr(id){
   // v1.13.1: Secondary / JAMB accounts never land on the university home (e.g. Back from Settings or Notifications).
   if(id==='home' && window.curUser && window.curUser.track==='secondary' && window.PhqShell && PhqShell.current() && PhqShell.current()!=='/secondary'){ PhqShell.go('/secondary', { replace:true }); return; }
   if(id!=='quiz') clearAutoAdvance();
+  queueTabSlide(document.querySelector('.scr.on')?.id || null);
   document.querySelectorAll('.scr').forEach(s=>s.classList.remove('on'));
   document.getElementById(id).classList.add('on');
   window.scrollTo(0,0);
