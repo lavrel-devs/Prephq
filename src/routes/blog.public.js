@@ -61,6 +61,14 @@ ${body}
 const missing = res => res.status(404).send(page({ title: 'Post not found | Wreddi', desc: 'This post is not available.', path: '/blog', body: '<h1>Post not found</h1><p><a href="/blog">See all posts</a></p>' }));
 const fail = (res, e) => { console.error('[blog]', e.message); res.status(503).send('The blog is not available right now. Please try again shortly.'); };
 
+// One post's content. The admin preview uses this too, so it matches the live page.
+function article(p, cover, url) {
+  return `<article><h1>${esc(p.title)}</h1><div class="lg-meta">${esc(p.author)}, ${esc(day(p.publishedAt || new Date()))}</div>${cover ? `<img class="bl-img" alt="" src="${esc(cover)}">` : ''}${render(p.body)}</article>
+<div class="lg-box"><b>How ready are you?</b> <a href="/try">Try 10 free questions</a>.</div>
+<p><a href="https://wa.me/?text=${encodeURIComponent(`${p.title} ${url}`)}">Share on WhatsApp</a></p><p>Link to this post: <a href="${esc(url)}">${esc(url)}</a></p>`;
+}
+const preview = (p, cover) => page({ title: p.title, desc: p.summary, path: '/blog/preview', body: article(p, cover, S.canonicalFor(`/blog/${p.slug || 'your-post'}`)) });
+
 router.get('/blog', async (req, res) => {
   try {
     const n = Math.max(1, parseInt(req.query.page, 10) || 1), size = 10;
@@ -86,12 +94,11 @@ router.get('/blog/:slug', async (req, res) => {
     const path = `/blog/${p.slug}`, url = S.canonicalFor(path), image = p.hasCover ? S.SITE_URL + coverPath(p) : '';
     const desc = p.summary || p.body.replace(/[#*\-\[\]]/g, '').replace(/\s+/g, ' ').slice(0, 155);
     const ld = { '@context': 'https://schema.org', '@type': 'BlogPosting', headline: p.title, description: desc, mainEntityOfPage: url, datePublished: p.publishedAt, dateModified: p.updatedAt, author: { '@type': p.author === 'Wreddi' ? 'Organization' : 'Person', name: p.author }, ...(image ? { image } : {}) };
-    const body = `<article><h1>${esc(p.title)}</h1><div class="lg-meta">${esc(p.author)}, ${esc(day(p.publishedAt))}</div>${p.hasCover ? `<img class="bl-img" alt="" src="${esc(coverPath(p))}">` : ''}${render(p.body)}</article>
-<div class="lg-box"><b>How ready are you?</b> <a href="/try">Try 10 free questions</a>.</div>
-<p><a href="https://wa.me/?text=${encodeURIComponent(`${p.title} ${url}`)}">Share on WhatsApp</a></p><p>Link to this post: <a href="${esc(url)}">${esc(url)}</a></p>`;
+    const body = article(p, p.hasCover ? coverPath(p) : '', url);
     res.send(page({ title: `${p.title} | Wreddi`, desc, path, image, type: 'article', ld, body }));
   } catch (e) { fail(res, e); }
 });
 
 module.exports = router;
 module.exports.render = render;
+module.exports.preview = preview;

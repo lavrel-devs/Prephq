@@ -2,6 +2,7 @@
 const express = require('express');
 const BlogPost = require('../../models/BlogPost');
 const { isObjectId } = require('../../utils/validate');
+const { preview } = require('../blog.public');
 
 const router = express.Router();
 const str = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
@@ -25,6 +26,18 @@ router.get('/blog/:id', async (req, res) => {
     const p = isObjectId(req.params.id) && await BlogPost.findById(req.params.id).select('-cover').lean();
     if (!p) return res.status(404).json({ error: 'Post not found' });
     res.json({ post: p });
+  } catch (e) { fail(res); }
+});
+
+// Renders what is in the editor right now. Nothing is saved.
+router.post('/blog/preview', async (req, res) => {
+  try {
+    const b = req.body || {}, data = fields(b);
+    const saved = isObjectId(b.id) ? await BlogPost.findById(b.id).select('slug publishedAt cover coverType').lean() : null;
+    let cover = '';
+    if (data.cover) cover = `data:${data.coverType};base64,${data.cover}`;
+    else if (!b.removeCover && saved && saved.cover) cover = `data:${saved.coverType};base64,${saved.cover}`;
+    res.json({ html: preview({ ...data, slug: saved && saved.slug, publishedAt: saved && saved.publishedAt }, cover) });
   } catch (e) { fail(res); }
 });
 

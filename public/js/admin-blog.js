@@ -33,8 +33,10 @@
       <label><input type="checkbox" id="bl-pub"${p.published ? ' checked' : ''}> Published (leave unticked to keep as a draft)</label>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btn-main" id="bl-save" style="width:auto;padding:9px 20px;" onclick="AdminBlog.save()">Save</button>
+        <button class="btn-main" style="width:auto;padding:9px 20px;" onclick="AdminBlog.preview()">Preview</button>
         <button class="btn-main" style="width:auto;padding:9px 20px;" onclick="AdminBlog.open()">Back</button>
-        ${id ? '<button class="btn-main" style="width:auto;padding:9px 20px;" onclick="AdminBlog.remove()">Delete</button>' : ''}</div></div>`;
+        ${id ? '<button class="btn-main" style="width:auto;padding:9px 20px;" onclick="AdminBlog.remove()">Delete</button>' : ''}</div>
+      <iframe id="bl-frame" title="Post preview" sandbox="allow-same-origin" hidden style="width:100%;height:70vh;border:1px solid var(--bd);border-radius:14px;background:#fff;"></iframe></div>`;
   }
 
   // Shrink photos in the browser so uploads stay small and pages load quickly.
@@ -47,12 +49,26 @@
     return c.toDataURL('image/jpeg', 0.8);
   }
 
+  // what is in the editor at this moment
+  async function draft() {
+    const file = $('bl-file').files[0];
+    return { title: $('bl-title').value, summary: $('bl-summary').value, author: $('bl-author').value, body: $('bl-body').value,
+      published: $('bl-pub').checked, removeCover: !!$('bl-remove')?.checked, cover: file ? await shrink(file) : '' };
+  }
+
+  async function preview() {
+    try {
+      const d = await api('/preview', 'POST', { ...(await draft()), id: editing });
+      const frame = $('bl-frame');
+      frame.hidden = false; frame.srcdoc = d.html;
+      frame.scrollIntoView({ behavior: 'smooth' });
+    } catch (e) { if (e.message !== 'blog') toast('Could not preview. Check the image and your connection.', 'warn'); }
+  }
+
   async function save() {
     const button = $('bl-save'); button.disabled = true;
     try {
-      const file = $('bl-file').files[0];
-      const body = { title: $('bl-title').value, summary: $('bl-summary').value, author: $('bl-author').value, body: $('bl-body').value,
-        published: $('bl-pub').checked, removeCover: !!$('bl-remove')?.checked, cover: file ? await shrink(file) : '' };
+      const body = await draft();
       await api(editing ? '/' + editing : '', editing ? 'PUT' : 'POST', body);
       toast('Saved'); await open();
     } catch (e) { if (e.message !== 'blog') toast('Could not save. Check the image and your connection.', 'warn'); }
@@ -64,5 +80,5 @@
     await api('/' + editing, 'DELETE'); await open();
   }
 
-  window.AdminBlog = { open, edit, save, remove };
+  window.AdminBlog = { open, edit, preview, save, remove };
 })();
